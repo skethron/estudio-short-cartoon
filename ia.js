@@ -8,10 +8,10 @@
   window.IA_LOCAL = true;
 
   const PROV = {
-    openai: { nome: 'ChatGPT (OpenAI)', tipo: 'oai', base: 'https://api.openai.com/v1', modelo: 'gpt-4o-mini', visao: true, ondeChave: 'https://platform.openai.com/api-keys' },
-    gemini: { nome: 'Gemini (Google)', tipo: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', modelo: 'gemini-2.5-flash', visao: true, ondeChave: 'https://aistudio.google.com/apikey' },
-    gemma: { nome: 'Gemma 3 27B (Google, grátis, roda na nuvem)', tipo: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', modelo: 'gemma-3-27b-it', visao: true, semJSON: true, ondeChave: 'https://aistudio.google.com/apikey' },
-    groq: { nome: 'Llama 3.3 70B (Groq)', tipo: 'oai', base: 'https://api.groq.com/openai/v1', modelo: 'llama-3.3-70b-versatile', visao: false, ondeChave: 'https://console.groq.com/keys' },
+    openai: { nome: 'ChatGPT (OpenAI)', tipo: 'oai', base: 'https://api.openai.com/v1', modelo: 'gpt-4o-mini', visao: true, ondeChave: 'https://platform.openai.com/api-keys', pref: [/^gpt-4o-mini$/, /^gpt-4\.1-mini$/, /^gpt-5-mini$/, /^gpt-4o$/, /^gpt-/] },
+    gemini: { nome: 'Gemini (Google)', tipo: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', modelo: 'gemini-2.5-flash', visao: true, ondeChave: 'https://aistudio.google.com/apikey', pref: [/^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-2\.0-flash$/, /^gemini-.*flash/, /^gemini-/] },
+    gemma: { nome: 'Gemma 3 27B (Google, grátis, roda na nuvem)', tipo: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', modelo: 'gemma-3-27b-it', visao: true, semJSON: true, ondeChave: 'https://aistudio.google.com/apikey', pref: [/^gemma-3-27b/, /^gemma-3n/, /^gemma-3/, /gemma/], aviso: 'O Gemma não está liberado para essa chave; usei o Gemini Flash, que também é grátis.', alt: [/^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-.*flash/] },
+    groq: { nome: 'Llama 3.3 70B (Groq)', tipo: 'oai', base: 'https://api.groq.com/openai/v1', modelo: 'llama-3.3-70b-versatile', visao: false, ondeChave: 'https://console.groq.com/keys', pref: [/llama-3\.3-70b/, /llama.*70b/, /llama-3\.1-8b/, /llama/] },
     openrouter: { nome: 'OpenRouter (entrar com login: GPT, Gemini, Llama, Gemma...)', tipo: 'oai', base: 'https://openrouter.ai/api/v1', modelo: 'openai/gpt-4o-mini', visao: true, login: true, ondeChave: 'https://openrouter.ai/keys' },
     ollama: { nome: 'Ollama no computador (Gemma 3; só no PC ou pelo Termux)', tipo: 'ollama', base: 'http://localhost:11434', modelo: 'gemma3', visao: true, semChave: true },
     outro: { nome: 'Outro compatível com a API da OpenAI', tipo: 'oai', base: '', modelo: '', visao: false }
@@ -48,8 +48,36 @@
     return j;
   }
 
+  // ---------- descobrir quais modelos a chave realmente pode usar ----------
+  const RUIM = /embed|whisper|tts|guard|moderation|dall|audio|realtime|transcribe|image|imagen|veo|aqa|learnlm|robotics|computer-use|-live|preview-\d|-exp|vision-preview/i;
+  async function getJ(url, cab = {}) {
+    let r; try { r = await fetch(url, { headers: cab }); } catch (e) { throw erro('upstream_error', 'Sem conexão com ' + new URL(url).host); }
+    const j = await r.json().catch(() => null);
+    if (!r.ok) throw erro(r.status === 401 || r.status === 403 ? 'not_granted' : 'upstream_error', `${r.status}: ${(j && j.error && (j.error.message || j.error)) || 'erro'}`);
+    return j;
+  }
+  async function listaModelos(f) {
+    const p = PROV[f.prov], base = (f.base || p.base || '').replace(/\/+$/, '');
+    if (p.tipo === 'gemini') { const j = await getJ(`${base}/models?pageSize=300`, { 'x-goog-api-key': f.chave });
+      return (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => String(m.name).replace(/^models\//, '')).filter(id => !RUIM.test(id)); }
+    if (p.tipo === 'ollama') { const j = await getJ(`${base}/api/tags`); return (j.models || []).map(m => m.name); }
+    const j = await getJ(`${base}/models`, { Authorization: 'Bearer ' + f.chave });
+    return (j.data || j.models || []).map(m => m.id || m.name).filter(id => id && !RUIM.test(id));
+  }
+  function escolhe(ids, prefs) { for (const re of prefs || []) { const m = ids.filter(x => re.test(x)).sort((a, b) => a.length - b.length || (a < b ? 1 : -1)); if (m.length) return m[0]; } return null; }
+  // se o modelo escolhido não existe mais, acha outro que existe e já guarda
+  async function conserta(f) {
+    const p = PROV[f.prov]; if (!p.pref) return null;
+    const ids = await listaModelos(f); if (!ids.length) return null;
+    if (ids.includes(f.modelo)) return { modelo: f.modelo, ids, igual: true };
+    let novo = escolhe(ids, p.pref), aviso = '';
+    if (!novo && p.alt) { novo = escolhe(ids, p.alt); aviso = p.aviso || ''; }
+    return novo ? { modelo: novo, ids, aviso } : { modelo: null, ids };
+  }
+  const SEM_MODELO = /^404|not found|not supported|decommission|does not exist|model_not_found|invalid model|no longer|deprecat/i;
+
   // ---------- a chamada, no formato que o Estúdio já usa ----------
-  async function sample(input, op = {}) {
+  async function chama(input, op = {}) {
     if (!ativo()) { abre(); throw erro('not_granted', 'Nenhuma IA conectada. Toque em "IA" no topo e conecte uma.'); }
     const c = conf(), M = msgs(input), ultimo = M[M.length - 1].content, fmt = formato(ultimo);
     const imgs = op.images ? Array.from(op.images.length !== undefined ? op.images : [op.images]) : [];
@@ -77,6 +105,16 @@
     if (!String(texto).trim()) throw erro('empty_completion', 'A IA devolveu uma resposta vazia.');
     if (typeof op.onText === 'function') try { op.onText({ text: texto, delta: texto }); } catch (e) { }
     return { text: texto, truncated: false, modelTierApplied: 'default' };
+  }
+  async function sample(input, op = {}) {
+    try { return await chama(input, op); }
+    catch (e) {
+      if (!ativo() || !SEM_MODELO.test(String(e && e.message)) || PROV[cfg.prov].semChave && cfg.prov !== 'ollama') throw e;
+      let c; try { c = await conserta({ ...cfg, base: cfg.base || PROV[cfg.prov].base, modelo: conf().modelo }); } catch (x) { throw e; }
+      if (!c || !c.modelo || c.modelo === conf().modelo) throw e;
+      cfg = { ...cfg, modelo: c.modelo }; grava(cfg); rotulo(); aviso('Troquei o modelo para ' + c.modelo + '.', 'ok');
+      return await chama(input, op);
+    }
   }
   sample.json = async (input, op) => { const r = await sample(input, op), s = r.text, i = Math.min(...['[', '{'].map(x => { const k = s.indexOf(x); return k < 0 ? 1e9 : k; })), f = Math.max(s.lastIndexOf(']'), s.lastIndexOf('}'));
     try { return JSON.parse(i < 1e9 && f > i ? s.slice(i, f + 1) : s); } catch (e) { throw Object.assign(erro('invalid_json', 'A resposta não é JSON.'), { text: s }); } };
@@ -125,7 +163,7 @@
   <label for="iaProv">Qual IA</label><select id="iaProv">${Object.entries(PROV).map(([k, p]) => `<option value="${k}">${p.nome}</option>`).join('')}</select>
   <div id="iaLogin" hidden><div class="ia-linha"><button id="iaEntrar" class="prim" type="button">Entrar com OpenRouter</button></div><p class="peq">Entre com a sua conta (Google, GitHub ou e-mail) e a chave é criada sozinha. Pelo OpenRouter você usa GPT, Gemini, Llama 70B, Gemma e outros com o mesmo login.</p></div>
   <div id="iaChaveBox"><label for="iaChave">Chave da API</label><input id="iaChave" type="password" autocomplete="off" placeholder="cole aqui a chave"><p class="peq" id="iaOnde"></p></div>
-  <label for="iaModelo">Modelo</label><input id="iaModelo" autocomplete="off">
+  <label for="iaModelo">Modelo</label><input id="iaModelo" list="iaLista" autocomplete="off"><datalist id="iaLista"></datalist><div class="ia-linha"><button id="iaBusca" type="button">Buscar os modelos da minha chave</button></div>
   <label for="iaBase">Endereço (só mude se souber)</label><input id="iaBase" autocomplete="off">
   <label class="peq ia-chk"><input type="checkbox" id="iaVisao"> Este modelo vê imagens (necessário para o coordenador revisar o storyboard)</label>
   <div class="ia-linha"><button id="iaTesta" type="button">Testar</button><button id="iaSalva" class="prim" type="button">Salvar e usar</button></div>
@@ -145,6 +183,18 @@
   function abre() { preenche(cfg.prov || 'openrouter'); msg(ativo() ? 'Conectado: ' + PROV[cfg.prov].nome + ' · ' + conf().modelo : 'Nenhuma IA conectada ainda.', ativo() ? 'ok' : ''); fundo.hidden = false; }
   $i('#iaProv').onchange = () => { preenche($i('#iaProv').value); msg(''); };
   $i('#iaEntrar').onclick = () => entrarOpenRouter();
+  async function busca(automatico) {
+    const f = doForm(); if (!PROV[f.prov].semChave && !f.chave) { msg('Cole a chave primeiro.', 'erro'); return null; }
+    msg('Buscando os modelos que a sua chave pode usar...');
+    try { const c = await conserta({ ...f, base: f.base || PROV[f.prov].base });
+      if (!c) { msg('Esse provedor não lista modelos. Digite o nome do modelo.', 'erro'); return null; }
+      $i('#iaLista').innerHTML = c.ids.map(x => `<option value="${x.replace(/"/g, '')}">`).join('');
+      if (!c.modelo) { msg(`A chave funciona, mas não achei um modelo de texto nela. Modelos: ${c.ids.slice(0, 8).join(', ') || 'nenhum'}.`, 'erro'); return null; }
+      if (!c.igual) $i('#iaModelo').value = c.modelo;
+      msg(c.igual ? `Modelo ok: ${c.modelo}. (${c.ids.length} disponíveis; toque no campo para ver a lista.)` : `Usei ${c.modelo}. ${c.aviso || ''}`.trim(), 'ok'); return c; }
+    catch (e) { msg('Não consegui listar os modelos: ' + (e.message || e), 'erro'); return null; }
+  }
+  $i('#iaBusca').onclick = () => busca(false);
   $i('#iaFecha').onclick = () => { fundo.hidden = true; };
   fundo.onclick = e => { if (e.target === fundo) fundo.hidden = true; };
   $i('#iaSai').onclick = () => { cfg = {}; grava(cfg); msg('Desconectado.', ''); rotulo(); };
@@ -152,9 +202,13 @@
   $i('#iaTesta').onclick = async () => {
     const velho = cfg, f = doForm(); if (!PROV[f.prov].semChave && !f.chave) { msg('Cole a chave primeiro.', 'erro'); return; }
     cfg = f; msg('Testando...');
-    try { const r = await sample('Responda SOMENTE com JSON neste formato: {"ok": true, "frase": "uma frase curta em português"}'); const j = JSON.parse(r.text); msg('Funcionou! A IA respondeu: ' + (j.frase || 'ok') + (f.visao ? '' : ' (sem imagens: o coordenador fica desligado)'), 'ok'); }
+    try { const r = await sample('Responda SOMENTE com JSON neste formato: {"ok": true, "frase": "uma frase curta em português"}'); const j = JSON.parse(r.text); const usado = cfg.modelo;
+      if (usado && usado !== f.modelo) $i('#iaModelo').value = usado;   // o modelo antigo não existia: o campo já mostra o que funcionou
+      msg('Funcionou! A IA respondeu: ' + (j.frase || 'ok') + (usado && usado !== f.modelo ? ` (usei o modelo ${usado}: o ${f.modelo || 'anterior'} não existe para essa chave)` : '') + (f.visao ? '' : ' (sem imagens: o coordenador fica desligado)'), 'ok'); }
     catch (e) { msg('Não funcionou: ' + (e.message || e), 'erro'); }
     finally { cfg = velho; }
+    // "Testar" já corrige sozinho um modelo que não existe: o campo Modelo é atualizado
+    if (/^404|not found|not supported|decommission|does not exist/i.test($i('#iaMsg').textContent.replace('Não funcionou: ', ''))) { const c = await busca(true); if (c && c.modelo && !c.igual) msg(`O modelo antigo não existia. Troquei para ${c.modelo}: toque em Testar de novo.`, 'ok'); }
   };
   const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'ia-bt'; bt.onclick = abre;
   function rotulo() {
