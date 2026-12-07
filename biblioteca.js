@@ -208,6 +208,7 @@ Aplique as correções e mantenha todo o resto como está. Continue sendo uma hi
   // ---------- ligação com o coordenador (revisão das imagens) ----------
   function relatorio(rel) {
     const U = $('#cerCoord'); if (!rel) { U.hidden = true; U.innerHTML = ''; chips(); return; }
+    if (rel.pulado) { U.innerHTML = `<li class="erro">⚠ O coordenador NÃO rodou: ${esc(rel.pulado)}. Conecte uma IA que veja imagens (Gemini, por exemplo).</li>`; U.hidden = false; chips(); return; }
     const L = [`<li class="${rel.fiel === false ? 'aviso' : 'ok'}">${rel.fiel === false ? '!' : '✓'} ${rel.fiel === false ? 'História refeita: ' + esc(rel.motivo || 'não atendia ao pedido') : 'A história atende ao pedido'}</li>`,
       `<li class="ok">✓ Imagens revisadas: ${rel.corrigidas ? rel.corrigidas + ' cena' + (rel.corrigidas > 1 ? 's corrigidas' : ' corrigida') : 'nada fora do lugar'}</li>`,
       ...(rel.sem || []).slice(0, 12).map(t => `<li class="erro">⚠ Sem solução no estúdio — ${esc(t)}</li>`),

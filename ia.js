@@ -115,7 +115,10 @@
   const SEM_MODELO = /^404|not found|not supported|decommission|does not exist|model_not_found|invalid model|no longer|deprecat/i;
 
   // ---------- a chamada, no formato que o Estúdio já usa ----------
+  // criatividade por etapa: história e ideias soltas; direção de arte, objetos e revisão precisam de precisão (menos "invenção")
+  const TEMP = { historia: .8, ideias: .9, titulo: .7, pergunta: .6, cenas: .3, ajuste: .3, cerebro: .3, objetos: .4, arte: .2, coordenador: .1 };
   async function chama(cx, input, op = {}) {
+    const temp = op.etapa && TEMP[op.etapa] !== undefined ? TEMP[op.etapa] : .7;
     if (!ativoCx(cx)) throw erro('not_granted', 'Essa IA não está conectada.');
     const c = conf(cx), M = msgs(input), ultimo = M[M.length - 1].content, fmt = formato(ultimo);
     const imgs = op.images ? Array.from(op.images.length !== undefined ? op.images : [op.images]) : [];
@@ -125,18 +128,18 @@
     if (c.tipo === 'gemini') {
       const semJ = c.semJSON || /gemma/i.test(c.modelo);
       const contents = M.map((m, i) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content + (semJ && fmt && i === M.length - 1 ? EMBRULHO : '') }, ...(i === M.length - 1 ? urls.map(u => ({ inline_data: { mime_type: u.slice(5, u.indexOf(';')), data: u.slice(u.indexOf(',') + 1) } })) : [])] }));
-      const j = await http(`${c.base}/models/${encodeURIComponent(c.modelo)}:generateContent`, { contents, generationConfig: { temperature: .8, maxOutputTokens: 16384, ...(fmt && !semJ ? { responseMimeType: 'application/json' } : {}) } }, { 'x-goog-api-key': cx.chave });
+      const j = await http(`${c.base}/models/${encodeURIComponent(c.modelo)}:generateContent`, { contents, generationConfig: { temperature: temp, maxOutputTokens: 16384, ...(fmt && !semJ ? { responseMimeType: 'application/json' } : {}) } }, { 'x-goog-api-key': cx.chave });
       const cand = j && j.candidates && j.candidates[0];
       if (!cand) throw erro(j && j.promptFeedback ? 'refused' : 'empty_completion', 'O Gemini não respondeu.');
       texto = ((cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
     } else if (c.tipo === 'ollama') {
       const messages = M.map((m, i) => ({ role: m.role, content: m.content + (fmt && i === M.length - 1 ? EMBRULHO : ''), ...(i === M.length - 1 && urls.length ? { images: urls.map(u => u.slice(u.indexOf(',') + 1)) } : {}) }));
-      const j = await http(`${c.base}/api/chat`, { model: c.modelo, messages, stream: false, ...(fmt ? { format: 'json' } : {}), options: { num_ctx: 16384, num_predict: -1, temperature: .8 } });
+      const j = await http(`${c.base}/api/chat`, { model: c.modelo, messages, stream: false, ...(fmt ? { format: 'json' } : {}), options: { num_ctx: 16384, num_predict: -1, temperature: temp } });
       texto = (j && j.message && j.message.content) || '';
     } else {
       const messages = M.map((m, i) => i === M.length - 1 ? { role: m.role, content: urls.length ? [{ type: 'text', text: m.content + (fmt ? EMBRULHO : '') }, ...urls.map(u => ({ type: 'image_url', image_url: { url: u } }))] : m.content + (fmt ? EMBRULHO : '') } : m);
       const cab = { Authorization: 'Bearer ' + cx.chave }; if (cx.prov === 'openrouter') { cab['HTTP-Referer'] = location.origin; cab['X-Title'] = 'Estudio Short Cartoon'; }
-      const corpo = { model: c.modelo, messages, temperature: .8, ...(fmt ? { response_format: { type: 'json_object' } } : {}) }; let j;
+      const corpo = { model: c.modelo, messages, temperature: temp, ...(fmt ? { response_format: { type: 'json_object' } } : {}) }; let j;
       try { j = await http(`${c.base}/chat/completions`, corpo, cab); }
       catch (e) { if (fmt && /^(400|422)/.test(String(e.message))) { delete corpo.response_format; j = await http(`${c.base}/chat/completions`, corpo, cab); } else throw e; }   // alguns modelos grátis não têm modo JSON: o pedido já manda o JSON no texto
       texto = (j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';

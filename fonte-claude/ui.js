@@ -6,14 +6,14 @@ window.instrumenta=sample=>{if(!sample||sample.__i)return sample;
  const f=async(input,op={})=>{const o={...op},t0=Date.now(),env=(typeof input==='string'?input:(input||[]).map(m=>m.content).join('')).length,et=o.etapa||'outros';if(!window.IA_LOCAL){delete o.etapa;delete o.revisaDe;delete o.dificil;}
   if(o.nivel){o.modelTier=o.nivel==='leve'?'quick':(o.modelTier||'default');if(!window.IA_LOCAL){delete o.nivel;delete o.espalha;}}
   const U=window.IAUSO,E=U.etapas[et]||(U.etapas[et]={n:0,env:0,rec:0,ms:0});
-  try{const r=await sample(input,o),ms=Date.now()-t0,rec=String((r&&r.text)||'').length;for(const x of[U,E]){x.n++;x.env+=env;x.rec+=rec;x.ms+=ms;}const ia=(r&&r.ia)||'Claude';U.ias[ia]=(U.ias[ia]||0)+1;return r;}
+  try{const r=await sample(input,o),ms=Date.now()-t0,rec=String((r&&r.text)||'').length;for(const x of[U,E]){x.n++;x.env+=env;x.rec+=rec;x.ms+=ms;}const ia=(r&&r.ia)||'Claude';U.ias[ia]=(U.ias[ia]||0)+1;(E.quem||(E.quem={}))[ia]=((E.quem||{})[ia]||0)+1;return r;}
   catch(e){U.erros++;E.n++;E.env+=env;E.ms+=Date.now()-t0;throw e;}};
  f.json=sample.json&&sample.json.bind(sample);f.limits=sample.limits&&sample.limits.bind(sample);f.__i=true;return f;};
 window.usaSample=async()=>{try{const s=window.claude&&window.claude.use?await claude.use('sample'):null;return s?window.instrumenta(s):null;}catch(e){return null;}};
 // roda várias tarefas ao mesmo tempo, no máximo n por vez (as que são independentes entre si)
 window.emParalelo=async(tarefas,n)=>{const r=[];let i=0;const w=async()=>{while(i<tarefas.length){const k=i++;r[k]=await tarefas[k]();}};await Promise.all([...Array(Math.max(1,Math.min(n,tarefas.length)))].map(w));return r;};
 window.relatorioIA=()=>{const U=window.IAUSO;if(!U.n&&!U.erros)return '';const tk=c=>Math.round(c/3.6/100)/10,NOMES={historia:'história',cenas:'cenas',arte:'direção de arte',objetos:'objetos novos',coordenador:'coordenador',cerebro:'cérebro',titulo:'título',ideias:'ideias',pergunta:'pergunta final',ajuste:'ajustes',outros:'outros'};
- const et=Object.entries(U.etapas).filter(([,v])=>v.n).sort((a,b)=>b[1].env-a[1].env).map(([k,v])=>`${NOMES[k]||k}: ${v.n}× (~${tk(v.env)} mil tokens)`).join(' · ');
+ const et=Object.entries(U.etapas).filter(([,v])=>v.n).sort((a,b)=>b[1].env-a[1].env).map(([k,v])=>`${NOMES[k]||k}: ${v.n}× (~${tk(v.env)} mil tokens) por ${Object.entries(v.quem||{}).map(([q,n])=>q.split(' · ')[0]+(n>1?' '+n+'×':'')).join(' e ')||'?'}`).join(' · ');
  const ia=Object.entries(U.ias).map(([k,v])=>`${k} ${v}×`).join(' · ');
  return `Uso de IA (estimativa): ${U.n} chamadas${U.erros?` + ${U.erros} com erro`:''}, ~${tk(U.env)} mil tokens enviados e ~${tk(U.rec)} mil recebidos, ${Math.round(U.ms/1000)} s de IA somados. Por etapa: ${et}. Quem respondeu: ${ia}.`;};
 // ===== Interface =====
@@ -617,7 +617,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
  async function coordenar(sample,tema,aviso=()=>{},progresso=()=>{}){
   await DIRECAO.carregou;if(!lista.length)return null;lista.forEach(c=>{delete c._alerta;});const semSolucao=[];
   const L0=await sample.limits().catch(()=>null),maxImg=L0&&L0.images?Math.max(1,Math.min(L0.images.maxCount||1,6)):0;
-  if(!maxImg){aviso('Coordenador indisponível neste aparelho; seguindo sem a revisão.');return null;}
+  if(!maxImg){aviso('Coordenador indisponível: nenhuma IA conectada vê imagens; seguindo sem a revisão.');window.COORDENADOR={corrigidas:0,notas:[],fiel:true,motivo:'',sem:[],pulado:'nenhuma IA conectada vê imagens'};return window.COORDENADOR;}
   const historia=lista.map(c=>c.fala||'').join(' ').replace(/\s+/g,' ').slice(0,6000),histCurta=historia.slice(0,450)+'...';   // a história inteira só vai na 1ª chamada; as outras recebem o começo (o contexto de cada cena já vem na lista)
   let alvo=lista.map((_,i)=>i);const corrigidas=new Set(),notas=[];let fiel=true,motivo='',feitas=0,total=0;
   for(let rodada=0;rodada<2&&alvo.length;rodada++){
@@ -729,7 +729,7 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
    vai('video',1,'Pronto!');alvo=100;tique();
    if(pSug)await Promise.race([pSug,dorme(8000)]);mostraSugestao();
    const v=$('#videoFinal');if(v.src&&v.src.startsWith('blob:'))URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(window.__ultimoMP4);
-   $('#msgFinal').textContent=`${(QUADROS/30).toFixed(1).replace('.',',')} s, ${(window.__ultimoMP4.size/1048576).toFixed(1).replace('.',',')} MB. Ficou guardado em Meus vídeos.`+(window.COORDENADOR?(window.COORDENADOR.corrigidas?` O coordenador corrigiu ${window.COORDENADOR.corrigidas} cena${window.COORDENADOR.corrigidas>1?'s':''}.`:' O coordenador revisou todas as cenas.'):'');
+   $('#msgFinal').textContent=`${(QUADROS/30).toFixed(1).replace('.',',')} s, ${(window.__ultimoMP4.size/1048576).toFixed(1).replace('.',',')} MB. Ficou guardado em Meus vídeos.`+(window.COORDENADOR&&window.COORDENADOR.pulado?` ATENÇÃO: o coordenador NÃO rodou (${window.COORDENADOR.pulado}).`:window.COORDENADOR?(window.COORDENADOR.corrigidas?` O coordenador corrigiu ${window.COORDENADOR.corrigidas} cena${window.COORDENADOR.corrigidas>1?'s':''}.`:' O coordenador revisou todas as cenas.'):'');
    $('#relIA').textContent=window.relatorioIA();
    await window.guardaMeuVideo(window.__ultimoMP4);
    await dorme(500);$('#pipe').hidden=true;$('#pronto').hidden=false;$('#pronto').scrollIntoView({block:'start',behavior:'smooth'});
