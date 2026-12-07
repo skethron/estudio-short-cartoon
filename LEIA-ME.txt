@@ -52,11 +52,11 @@ Toque em "Testar" e depois em "Salvar e usar". Deixe o seletor "Assistente" na p
 
 3b) VÁRIAS IAs EM FILA (TROCA AUTOMÁTICA)
 -----------------------------------------
-Cada IA que você conecta (OpenRouter, Puter, Google, Groq, ChatGPT...) entra numa fila, em "Conectar IA".
+Cada IA que você conecta (OpenRouter, Google, Groq, ChatGPT...) entra numa fila, em "Conectar IA".
 Quando uma chega no limite (erro 429, cota diária ou mensal), sai do ar ou recusa a chave, o Estúdio passa sozinho
 para o próximo MODELO da mesma plataforma e depois para a próxima IA da fila, e avisa na tela.
 A que chegou no limite fica de castigo pelo tempo que o serviço informar (ou até a meia-noite UTC, se o limite for diário).
-Pedidos com imagens só vão para IAs que veem imagens (o Puter aceita uma imagem por vez).
+Pedidos com imagens só vão para IAs que veem imagens.
 Na fila você vê o estado de cada uma, quantos pedidos fez hoje, e pode subir uma posição (↑) ou remover (×).
 
 4) JSON ESTRUTURADO
