@@ -30,7 +30,7 @@
   const PRONTOS = [
     [/\b(trator)\b/, () => trator(), 1.6], [/\bporta (de|da) casa|fachada|frente da casa\b/, () => casaTipo(2), 4.2],
     [/\b(escrivaninha|mesa de estudo|mesa de trabalho)\b/, escrivaninha, .75], [/\b(cadeira|banquinho)\b/, cadeira, .9], [/\b(caderno|livro|apostila)\b/, caderno, .3, 1], [/\b(celeiro)\b/, () => celeiro(), 2.8],
-    [/\b(grama|capim|mato)\b/, grama, .25], [/\bformiga/, formiga, .012], [/\bfolha/, folha, .12], [/\b(poca|lago|lagoa|agua parada)\b/, agua, 1.2, 1], [/\b(gota|gotas|pingo)\b/, gota, .006],
+    [/\b(grama|capim|mato)\b/, grama, .25], [/\bfolha/, folha, .12], [/\b(poca|lago|lagoa|agua parada)\b/, agua, 1.2, 1], [/\b(gota|gotas|pingo)\b/, gota, .006],
     [/\bporta\b/, porta, 2.1], [/\bcogumelo/, cogumelo, .1], [/\b(pedra|rocha|pedregulho)/, pedra, .4],
     [/\b(pinheiro)/, f => arvPinheiro(f), 3.6], [/\b(palmeira|coqueiro)/, f => arvPalmeira(f), 3.4], [/\b(arbusto|moita)/, f => arvArbusto(f), .9], [/\b(arvore|ipe|carvalho)/, f => arvCarvalho(f), 3.4],
     [/\b(flor|flores)\b/, () => flowers(5), .3], [/\b(cacto)/, () => cacto(), 1.7], [/\b(casa)\b/, () => casaTipo(0), 4.2], [/\b(predio|edificio)/, f => predio(1, f), 8],
@@ -52,12 +52,47 @@
   // valida o que o Claude mandou: só formas conhecidas, números finitos e no máximo 60 peças
   const COR = /^#[0-9a-f]{6}$/i, FORMAS = new Set(['box', 'sph', 'cyl', 'cone', 'roof']);
   function validaReceita(nome, j) {
+    if (j && Array.isArray(j.formas)) return valida2D(nome, j);
+    if (ehVivo(nome)) return null;   // ser vivo em 3D é recusado
     if (!j || !Array.isArray(j.pecas) || !j.pecas.length) return null; const num = v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 100;
     const pecas = j.pecas.slice(0, 60).filter(o => o && FORMAS.has(o.m || 'box') && Array.isArray(o.p) && Array.isArray(o.s) && o.p.length === 3 && o.s.length === 3 && o.p.every(num) && o.s.every(v => num(v) && v > 0) && COR.test(o.c || ''))
       .map(o => ({ m: o.m || 'box', p: o.p, s: o.s, c: o.c, ...(num(o.ry) ? { ry: o.ry } : {}), ...(num(o.rz) ? { rz: o.rz } : {}), ...(o.glow ? { glow: true } : {}) }));
     if (pecas.length < 2) return null; const alt = num(j.altura) && j.altura > 0 ? j.altura : 1;
     return { chave: chaveDe(nome), nome: String(j.nome || nome).slice(0, 40), altura: alt, chata: !!j.chata, pecas, quando: Date.now() };
   }
+  // REGRA DO ESTÚDIO: cenário e objetos são 3D; tudo o que é vivo é desenho 2D no traço dos personagens.
+  // Receita 2D criada pela IA: formas no espaço 600x1000 (chão em y=975, de lado, virado para a direita).
+  const T2 = new Set(['elipse', 'circulo', 'poli', 'linha']);
+  function valida2D(nome, j) {
+    if (!j || !Array.isArray(j.formas) || !j.formas.length) return null; const n = v => typeof v === 'number' && isFinite(v) && v > -200 && v < 1200, pt = q => Array.isArray(q) && q.length === 2 && q.every(n);
+    const formas = j.formas.slice(0, 70).filter(f => f && T2.has(f.t) && (f.t === 'linha' || COR.test(f.cor || '')) && (
+      f.t === 'elipse' ? [f.x, f.y, f.rx, f.ry].every(n) && f.rx > 0 && f.ry > 0 : f.t === 'circulo' ? [f.x, f.y, f.r].every(n) && f.r > 0 : Array.isArray(f.p) && f.p.length >= 2 && f.p.length <= 40 && f.p.every(pt)))
+      .map(f => ({ t: f.t, cor: COR.test(f.cor || '') ? f.cor : INK, ...(f.t === 'elipse' ? { x: f.x, y: f.y, rx: f.rx, ry: f.ry, rot: n(f.rot) ? f.rot : 0 } : f.t === 'circulo' ? { x: f.x, y: f.y, r: f.r } : { p: f.p, w: n(f.w) ? Math.max(3, Math.min(40, f.w)) : 10 }), ...(f.sem_contorno ? { sc: 1 } : {}) }));
+    if (formas.length < 3) return null;
+    const olhos = (Array.isArray(j.olhos) ? j.olhos : []).filter(o => Array.isArray(o) && o.length >= 2 && o.slice(0, 3).every(n)).slice(0, 4).map(o => [o[0], o[1], o[2] > 0 ? Math.min(40, o[2]) : 20]);
+    let topo = 975; for (const f of formas) topo = Math.min(topo, f.t === 'elipse' ? f.y - f.ry : f.t === 'circulo' ? f.y - f.r : Math.min(...f.p.map(q => q[1])));
+    const alt = n(j.altura) && j.altura > 0 ? j.altura : .5;
+    return { chave: chaveDe(nome), nome: String(j.nome || nome).slice(0, 40), doisD: true, altura: alt, topo: Math.max(0, Math.min(940, topo)), formas, olhos, voa: !!j.voa, quando: Date.now() };
+  }
+  function desenha2D(c, r, o) {
+    const t = (o && o.t) || 0, b = Math.sin(t * .3) * 6 + (r.voa ? Math.sin(t * .2) * 14 : 0); c.save(); c.translate(0, b);
+    for (const f of r.formas) {
+      if (f.t === 'linha') { line(c, f.p, f.w + 8, INK); if (f.cor !== INK) line(c, f.p, f.w, f.cor); continue; }
+      blob(c, f.cor, () => { if (f.t === 'elipse') c.ellipse(f.x, f.y, f.rx, f.ry, f.rot || 0, 0, 7); else if (f.t === 'circulo') c.arc(f.x, f.y, f.r, 0, 7); else { c.moveTo(...f.p[0]); f.p.slice(1).forEach(q => c.lineTo(...q)); c.closePath(); } }, f.sc ? 0 : 14);
+    }
+    for (const [x, y, rr] of r.olhos || []) olhoBicho(c, x, y, (o && o.face) || 'neutro', (o && o.lid) ?? 1, rr);
+    c.restore();
+  }
+  // seres vivos: sempre o desenho 2D do estúdio (nunca peça 3D, nunca emoji)
+  const VIVOS = [[/\bformigas?\b/, 'formiga'], [/\bjoaninhas?\b/, 'joaninha'], [/\babelhas?\b/, 'abelha'], [/\bborboletas?\b/, 'borboleta'], [/\b(passarinhos?|passaros?|canario|ave|aves)\b/, 'passaro'],
+    [/\b(pombo|pombos|pomba)\b/, 'pombo'], [/\bpeix(e|es|inho)\b/, 'peixe'], [/\bminhocas?\b/, 'minhoca'], [/\baranhas?\b/, 'aranha'], [/\b(cobras?|serpente)\b/, 'cobra'], [/\b(ratos?|ratinho|camundongo)\b/, 'rato'],
+    [/\b(coelhos?|coelhinho)\b/, 'coelho'], [/\b(galinhas?|galo|pintinho)\b/, 'galinha'], [/\b(patos?|patinho)\b/, 'pato'], [/\b(sapos?|ra|perereca)\b/, 'sapo'], [/\b(tartarugas?|jabuti)\b/, 'tartaruga'],
+    [/\b(caracol|caramujo|lesma)\b/, 'caracol'], [/\b(porco|porquinho)\b/, 'porco'], [/\b(boi|touro)\b/, 'boi'],
+    [/\b(bebe|nenem)\b/, 'bebe'], [/\b(menina|garota)\b/, 'menina'], [/\b(crianca|criancas|menino|garoto)\b/, 'crianca'], [/\b(idosa|vovozinha)\b/, 'idosa'], [/\b(idoso|vovo|avo)\b/, 'idoso'], [/\b(mulher|moca|senhora)\b/, 'mulher'], [/\b(homem|rapaz|senhor|pessoa|pessoas|gente)\b/, 'cidadao']];
+  const VIVO_RE = /\b(bicho|animal|inseto|mosca|mosquito|grilo|gafanhoto|barata|lagarta|vagalume|libelula|cigarra|besouro|cupim|escorpiao|caranguejo|siri|polvo|lula|agua-?viva|estrela-do-mar|tubarao|baleia|golfinho|foca|pinguim|urso|leao|tigre|onca|lobo|raposa|macaco|gorila|elefante|girafa|zebra|hipopotamo|rinoceronte|camelo|canguru|coala|panda|esquilo|hamster|ovelha|cabra|bode|lhama|veado|cervo|jacare|crocodilo|lagarto|camaleao|dinossauro|dragao|coruja|aguia|gaviao|papagaio|arara|tucano|beija-?flor|gaivota|morcego|unicornio|alien|extraterrestre|fantasma|monstro|zumbi)\b/;
+  const ehVivo = nome => VIVO_RE.test(norm(nome)) || VIVOS.some(([re]) => re.test(norm(nome)));
+  const GENTE_IDS = new Set(['bebe', 'menina', 'crianca', 'idosa', 'idoso', 'mulher', 'cidadao']);
+  const ehBicho = txt => VIVO_RE.test(norm(txt)) || VIVOS.some(([re, id]) => !GENTE_IDS.has(id) && re.test(norm(txt)));
   // veículos e bichos grandes do estúdio (desenho 2D, em tamanho real ao lado do personagem)
   const VEICULOS = [[/\b(onibus|micro-?onibus|busao)\b/, 'onibus'], [/\b(taxi)\b/, 'taxi'], [/\b(ambulancia)\b/, 'ambulancia'], [/\b(viatura|carro de policia)\b/, 'viatura'], [/\b(carro|automovel)\b/, 'carro_sedan'],
     [/\b(moto|motocicleta)\b/, 'moto_esportiva'], [/\b(bicicleta|bike)\b/, 'bicicleta'], [/\b(aviao)\b/, 'aviao_comercial'], [/\b(helicoptero)\b/, 'helicoptero_resgate'],
@@ -65,7 +100,11 @@
   // ---------- resolver um item ----------
   function resolve(nome) {
     const t = norm(nome), k = chaveDe(nome);
+    for (const [re, id] of VIVOS) if (re.test(t) && CHARS[id]) return { tipo: 'char', id, tam: 1.65 * (CHARS[id].escala || 1), vivo: true };
     for (const [re, id] of VEICULOS) if (re.test(t) && CHARS[id]) return { tipo: 'char', id, tam: 1.65 * (CHARS[id].escala || 1) };
+    const r2 = RECEITAS[k] || (Object.keys(RECEITAS).filter(key => key && (k.includes(key) || key.includes(k))).map(key => RECEITAS[key])[0]);
+    if (r2 && r2.doisD) return { tipo: 'vivo2d', rec: r2, tam: r2.altura * 1000 / Math.max(60, 975 - r2.topo) };
+    if (ehVivo(nome)) return null;   // ser vivo sem desenho ainda: a IA desenha em 2D (nunca vira peça 3D nem emoji)
     for (const [re, fn, tam, chata] of PRONTOS) if (re.test(t)) return { tipo: '3d', fn, tam, chata: !!chata };
     if (window.ACOES) { const a = ACOES.acaoDe({ fala: nome, obj: '' }); if (a && a.peca && ACOES.P3[a.peca]) return { tipo: '3d', fn: ACOES.P3[a.peca], tam: DE_ACOES[a.peca] || 1 }; }
     if (RECEITAS[k]) { const r = RECEITAS[k]; return { tipo: '3d', fn: () => r.pecas, tam: r.altura, chata: r.chata }; }
@@ -82,7 +121,8 @@
     const lado = /esquerd/.test(onde) ? -1 : /direit/.test(onde) ? 1 : (sd % 2 ? 1 : -1), gap = .3 * hc + .55 * larg;
     return [...Array(n)].map((_, i) => {
       if (/fila/.test(norm(it.arranjo || ''))) return [x - lado * (gap + i * larg * 1.6) + lado * n * larg * .3, 0, z - .15 - i * larg * .25];
-      if (/ceu|alto|cima/.test(onde)) return [x + (R(i, 1) - .5) * (hc * 3 + larg * 2), hc * 1.6 + larg + R(i, 2) * hc, z - 1 - R(i, 3)];
+      if (/ceu|alto|cima/.test(onde)) return larg < hc * .5 ? [x + (R(i, 1) - .5) * hc * 1.6, hc * (.78 + R(i, 2) * .3), z - .3 - R(i, 3) * .5]   // bicho pequeno voando: perto da cabeça, dentro do quadro
+        : [x + (R(i, 1) - .5) * (hc * 3 + larg * 2), hc * 1.6 + larg + R(i, 2) * hc, z - 1 - R(i, 3)];
       if (/fundo|atras|longe/.test(onde)) return [x + (R(i, 1) - .5) * Math.max(3, larg * 3) * (n > 1 ? 1 : .2), 0, z - Math.max(1.2, larg * 1.5) - R(i, 2) * larg];
       if (/volta|redor|chao|espalh/.test(onde + ' ' + norm(it.arranjo || '')) || n > 2) { const a = (i / n) * Math.PI * 2 + R(i, 4), rr = gap * (.9 + R(i, 5) * .7); return [x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr * .6 - .1]; }
       if (/frente/.test(onde)) return [x + lado * larg * .5, 0, z + Math.min(.6 * hc, .5)];
@@ -127,6 +167,13 @@
       const res = resolve(it.nome); if (!res) continue;
       // tamanho vem em múltiplos da altura do personagem na cena (1 = da altura dele); sem tamanho, usa o natural em metros
       const tam = Math.max(.003, Math.min(DE_MESA.test(norm(it.nome || '')) ? .4 : 40, +it.tamanho > 0 ? +it.tamanho * hc : res.tam)), qtd = Math.max(1, Math.min(14, Math.round(+it.qtd || 1)));
+      if (res.tipo === 'vivo2d' || (res.tipo === 'char' && !(CHARS[res.id].move && !CHARS[res.id].voa && !CHARS[res.id].navega))) {
+        const ch = res.tipo === 'char' ? CHARS[res.id] : null, voa = ch ? ch.voa : res.rec.voa, h = +it.tamanho > 0 ? tam * (ch ? 1 : 1) : res.tam, larg = h * .6 * .8, n = Math.min(qtd, 8);
+        const onde = voa && !it.onde ? { ...it, onde: 'alto' } : it;
+        posicoes(onde, n, base, hc, larg, sd).forEach((p, i) => { const o = { ...((ch && ch.o) || {}), t: f + i * 7, face: (s.vis.face || 'neutro') };
+          const dr = !ch ? { draw: c => desenha2D(c, res.rec, o) } : ch.draw ? { draw: c => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...o }) } : undefined;   // gente usa o desenho padrão dos personagens
+          r.actors.push(Object.assign(ator(o, [p[0], p[1], p[2]], h, dr), { gray: r.gray || 0 })); });
+        continue; }
       if (res.tipo === 'char') { const ch = CHARS[res.id], h = res.tam, o = { ...(ch.o || {}), t: f };
         const comp = h * .6, lado = sd % 2 ? 1 : -1;
         // REGRA: veículo de rua sempre no centro da pista, subindo ou descendo a rua (de frente ou de costas para a câmera), nunca atravessa de lado
@@ -182,7 +229,7 @@
         x2.save(); x2.translate(x, y); x2.lineWidth = 7; x2.strokeStyle = INK; x2.fillStyle = 'rgba(150,210,255,.85)'; x2.beginPath(); x2.moveTo(0, -s * 1.6); x2.quadraticCurveTo(s, 0, 0, s); x2.quadraticCurveTo(-s, 0, 0, -s * 1.6); x2.fill(); x2.stroke();
         x2.fillStyle = 'rgba(255,255,255,.8)'; x2.beginPath(); x2.ellipse(-s * .3, -s * .1, s * .15, s * .3, -.3, 0, 7); x2.fill(); x2.restore(); }
     }; }
-  window.DIRECAO = { resolve, existe, validaReceita, guarda, apaga, carrega, carregou, RECEITAS, chaveDe, PRONTOS, catalogo: () => [
-    'grama', 'formiga', 'folha', 'poça/lago', 'gota de água', 'porta', 'cogumelo', 'pedra', 'árvore', 'pinheiro', 'palmeira', 'arbusto', 'flores', 'cacto', 'casa', 'prédio', 'poste', 'semáforo', 'placa de pare', 'cone', 'banco de praça', 'lixeira', 'hidrante', 'caixote', 'baú', 'cofre', 'cerca', 'nuvem',
+  window.DIRECAO = { resolve, existe, ehVivo, ehBicho, desenha2D, validaReceita, guarda, apaga, carrega, carregou, RECEITAS, chaveDe, PRONTOS, catalogo: () => [
+    'grama', 'folha', 'poça/lago', 'gota de água', 'porta', 'cogumelo', 'pedra', 'árvore', 'pinheiro', 'palmeira', 'arbusto', 'flores', 'cacto', 'casa', 'prédio', 'poste', 'semáforo', 'placa de pare', 'cone', 'banco de praça', 'lixeira', 'hidrante', 'caixote', 'baú', 'cofre', 'cerca', 'nuvem',
     'piano', 'computador', 'fogão', 'cama', 'mesa', 'televisão', 'plantas', 'caixas de mudança', 'microfone', 'aparelho de musculação', 'cavalete de pintura', ...Object.values(RECEITAS).map(r => r.nome)] };
 })();

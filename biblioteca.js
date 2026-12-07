@@ -7,7 +7,7 @@
   const CAMPOS = ['dur', 'fala', 'mundo', 'p1', 'p2', 'rosto', 'pose', 'camera', 'placa', 'parado', 'mov', 'obj'];
   const limpa = l => l.map(c => Object.fromEntries(CAMPOS.map(k => [k, c[k] === undefined ? (k === 'parado' ? false : '') : c[k]])));
   const ANIMAIS = new Set(['pombo', 'cachorro', 'gato', 'vaca', 'boi', 'cavalo', 'porco']);
-  const tipoChar = (k, ch) => ANIMAIS.has(k) ? 'Animais' : ch.navega ? 'Barcos e navios' : (ch.move || ch.voa) ? 'Veículos' : 'Personagens';
+  const tipoChar = (k, ch) => ANIMAIS.has(k) || ch.vivo || ch.bicho2d ? 'Animais' : ch.navega ? 'Barcos e navios' : (ch.move || ch.voa) ? 'Veículos' : 'Personagens';
   let MANIFEST = { pecas: [] };
 
   // ---------- estilo ----------
@@ -304,10 +304,11 @@ Aplique as correções e mantenha todo o resto como está. Continue sendo uma hi
   async function criados(C) {
     if (!window.DIRECAO) { C.innerHTML = '<p class="peq">Ainda carregando.</p>'; return; }
     await DIRECAO.carregou; const L = Object.values(DIRECAO.RECEITAS).sort((a, b) => b.quando - a.quando);
-    C.innerHTML = L.length ? '<p class="peq">Objetos que o estúdio criou sozinho quando um roteiro pediu algo que ainda não existia. Eles ficam guardados neste aparelho e são reaproveitados nos próximos vídeos.</p>' : '<p class="peq">Nenhum ainda. Quando um roteiro citar algo que o estúdio não tem, ele cria e guarda aqui.</p>';
+    C.innerHTML = L.length ? '<p class="peq">Objetos (3D) e seres vivos (2D) que o estúdio criou sozinho quando um roteiro pediu algo que ainda não existia. Eles ficam guardados neste aparelho e são reaproveitados nos próximos vídeos.</p>' : '<p class="peq">Nenhum ainda. Quando um roteiro citar algo que o estúdio não tem, ele cria e guarda aqui.</p>';
     const g = document.createElement('div'); g.className = 'bib-grade'; C.appendChild(g);
     for (const r of L) { const d = document.createElement('div'); d.className = 'bib-card'; const cv = document.createElement('canvas'); cv.width = 180; cv.height = 320; cv.style.cssText = 'width:100%;height:auto;border-radius:6px;display:block';
       const sp = document.createElement('span'); sp.textContent = r.nome; d.append(cv, sp); g.appendChild(d);
+      if (r.doisD) { const g2 = cv.getContext('2d'); g2.fillStyle = '#e8f0e0'; g2.fillRect(0, 0, 180, 320); g2.save(); g2.translate(0, 40); g2.scale(.3, .3); DIRECAO.desenha2D(g2, r, { t: 7 }); g2.restore(); sp.textContent = r.nome + ' (2D)'; await new Promise(ok => setTimeout(ok, 0)); continue; }
       try { const b = DIRECAO.resolve(r.nome), pecas = r.pecas.map(o => ({ ...o, p: [o.p[0] * 1.2, o.p[1] * 1.2, o.p[2] * 1.2], s: o.s.map(v => v * 1.2), ink: .02 }));
         renderScene({ f: 30, hand: 0, sky: CEUS.dia, sun: '#b8a070', amb: '#9a94a0', fogDist: 80, back: [...hills('#7a9a58', -30)], near: [ground('#7aa04e', 'grass', 24), ...pecas], rim: { c: '#fff2c0', lado: 1 }, dof: 0, cam: { pos: [.5, 1.1, 2.6], at: [0, .55, 0], fov: 40 } });
         cv.getContext('2d').drawImage(out, 0, 0, 180, 320); } catch (e) { }

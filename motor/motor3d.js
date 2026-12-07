@@ -122,9 +122,10 @@ void main(){float z=zEm(vUv),coc=cocDe(z),r=coc*raio;vec4 cor=texture2D(tCor,vUv
  return{rt,mat,cena,cam:new T3.OrthographicCamera(-1,1,1,-1,0,1)};})();
 // matriz câmera·projeção no mesmo formato de antes (coluna por coluna), para projetar pontos 3D na tela
 const VPm=new T3.Matrix4();
-function camera(c){CAM3.fov=c.fov||40;CAM3.near=c.near||.1;CAM3.updateProjectionMatrix();CAM3.position.set(...c.pos);CAM3.up.set(0,1,0);CAM3.lookAt(c.at[0],c.at[1],c.at[2]);CAM3.updateMatrixWorld(true);
+function camera(c){CAM3.fov=c.fov||40;CAM3.near=c.near||.1;PROJ_MIN=Math.min(.05,CAM3.near*.5);CAM3.updateProjectionMatrix();CAM3.position.set(...c.pos);CAM3.up.set(0,1,0);CAM3.lookAt(c.at[0],c.at[1],c.at[2]);CAM3.updateMatrixWorld(true);
  VPm.multiplyMatrices(CAM3.projectionMatrix,CAM3.matrixWorldInverse);return Float32Array.from(VPm.elements);}
-function project(M,p){const [x,y,w]=[0,1,3].map(r=>M[r]*p[0]+M[4+r]*p[1]+M[8+r]*p[2]+M[12+r]);return w>.05?[(x/w+1)*W/2,(1-y/w)*H/2,w]:null;}
+let PROJ_MIN=.05;
+function project(M,p){const [x,y,w]=[0,1,3].map(r=>M[r]*p[0]+M[4+r]*p[1]+M[8+r]*p[2]+M[12+r]);return w>PROJ_MIN?[(x/w+1)*W/2,(1-y/w)*H/2,w]:null;}
 const lum=h=>{const [r,g,b]=rgb(h.length>7?h.slice(0,7):h);return .3*r+.59*g+.11*b;};
 function luzes(S,cam){const amb=new T3.Color(S.amb||'#8a8a96'),sol=new T3.Color(S.sun||'#8c8878');
  HEMI.color.copy(amb).lerp(new T3.Color(S.sky[0]),.18);HEMI.groundColor.copy(amb).multiplyScalar(.62);HEMI.intensity=Math.PI*1.2;

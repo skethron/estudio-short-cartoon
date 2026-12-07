@@ -70,11 +70,8 @@
     [/\btambor|\bbateria\b/, 'tambor', '🥁', 1.2], [/\bmartelo/, 'martelo', '🔨', 1], [/\btesoura/, 'tesoura', '✂️', .9], [/\bescada\b/, 'escada', '🪜', 2], [/\bbalde\b/, 'balde', '🪣', 1], [/\bvassoura/, 'vassoura', '🧹', 1.6],
     [/\bremedio|\bpilula|\bcomprimido/, 'remedio', '💊', .7], [/\bseringa|\binjecao|\bvacina/, 'seringa', '💉', 1], [/\bdinheiro|\bgrana\b|\bnotas\b/, 'dinheiro', '💵', 1], [/\bmoedas?\b/, 'moeda', '🪙', .8], [/\bdiamante|\bjoia/, 'diamante', '💎', .9],
     [/\bcaixa\b|\bpacote\b|\bencomenda/, 'caixa', '📦', 1.1], [/\bcarta\b|\benvelope/, 'envelope', '✉️', .9], [/\bjornal\b/, 'jornal', '📰', 1], [/\bespelho/, 'espelho', '🪞', 1.6], [/\bcama\b/, 'cama', '🛏️', 1.8], [/\bsofa\b/, 'sofa', '🛋️', 1.8],
-    [/\bcadeira\b/, 'cadeira', '🪑', 1.4], [/\bporta\b/, 'porta', '🚪', 2.2], [/\bbola de cristal/, 'cristal', '🔮', 1], [/\bfantasma/, 'fantasma', '👻', 1.5], [/\bcaveira|\besqueleto/, 'caveira', '💀', 1.2], [/\brobo\b/, 'robo', '🤖', 1.6],
-    [/\balien|\bextraterrestre|\bovni/, 'alien', '👽', 1.6], [/\bdragao/, 'dragao', '🐉', 2], [/\bpeixe/, 'peixe', '🐟', 1], [/\bcobra\b/, 'cobra', '🐍', 1], [/\b(passarinho|passaro)\b/, 'passaro', '🐦', 1], [/\brato\b|\bratinho/, 'rato', '🐭', .9],
-    [/\babelha/, 'abelha', '🐝', .7], [/\bborboleta/, 'borboleta', '🦋', .9], [/\baranha\b/, 'aranha', '🕷️', .9], [/\btubarao/, 'tubarao', '🦈', 1.8], [/\bbaleia/, 'baleia', '🐋', 2.2], [/\bpolvo\b/, 'polvo', '🐙', 1.4],
-    [/\bcaranguejo/, 'caranguejo', '🦀', 1], [/\btartaruga/, 'tartaruga', '🐢', 1], [/\bmacaco/, 'macaco', '🐒', 1.4], [/\bleao\b/, 'leao', '🦁', 1.6], [/\belefante/, 'elefante', '🐘', 2.4], [/\burso\b/, 'urso', '🐻', 1.8],
-    [/\blobo\b/, 'lobo', '🐺', 1.5], [/\bcoelho/, 'coelho', '🐰', 1], [/\bgalinha|\bgalo\b/, 'galinha', '🐔', 1.2], [/\bpato\b/, 'pato', '🦆', 1], [/\bovelha/, 'ovelha', '🐑', 1.3], [/\bpneu\b/, 'pneu', '🛞', 1.1],
+    [/\bcadeira\b/, 'cadeira', '🪑', 1.4], [/\bporta\b/, 'porta', '🚪', 2.2], [/\bbola de cristal/, 'cristal', '🔮', 1], [/\bcaveira|\besqueleto/, 'caveira', '💀', 1.2], [/\brobo\b/, 'robo', '🤖', 1.6],
+                [/\bpneu\b/, 'pneu', '🛞', 1.1],
     [/\btrem\b/, 'trem', '🚆', 2.4], [/\bonibus\b/, 'onibus', '🚌', 2.4], [/\bviolino/, 'violino', '🎻', 1.1], [/\bbarraca|\bacampamento/, 'barraca', '⛺', 2], [/\btelescopio/, 'telescopio', '🔭', 1.4], [/\blupa\b/, 'lupa', '🔍', 1],
     [/\bsabonete|\bsabao/, 'sabonete', '🧼', .8], [/\bfaca\b/, 'faca', '🔪', .9], [/\bgarfo\b|\bcolher\b|\bprato\b|\bpanela/, 'panela', '🍳', 1.1], [/\bgarrafa|\bsuco\b|\bagua\b/, 'garrafa', '🍼', 1], [/\bcerveja|\bchopp/, 'cerveja', '🍺', 1],
     [/\bmusica\b|\bnota musical/, 'musica', '🎵', 1], [/\bfesta\b|\bconfete/, 'festa', '🎉', 1.3], [/\bfogos?\b|\bfogos de artificio/, 'fogos', '🎆', 1.8], [/\bnuvem de chuva/, 'chuvanuvem', '🌧️', 1.5]

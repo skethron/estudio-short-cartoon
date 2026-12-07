@@ -59,7 +59,9 @@
     [/\b(varr|vassoura|limp(ou|ar|ava|eza))/, null, 'segura', 'vassoura'], [/\b(violao|guitarra)/, null, 'frente', 'violao']
   ];
   const DESABA = /\b(desab|despenc|desmoron|tombou|caiu|cairam|quebrou|ruiu|desabou)/, MULTIDAO = /\b(multid|plateia|torcida|o povo|todo mundo|a cidade inteira|a corte inteira|a turma|a escola inteira|a sala inteira|a vila inteira|a familia inteira|a plateia|o publico|a galera|riram|vaiou|vaiaram|aplaud)/;
-  const acaoDe = s => { const t = norm(s.fala) + ' ' + norm(s.obj); for (const [re, peca, gesto, mao] of ACOES) if (re.test(t)) return { peca, gesto, mao }; return null; };
+  // quem faz a ação é um bicho ("o passarinho cantou")? então o personagem não ganha o objeto da ação
+  const doBicho = (t, re) => { const m = t.match(re); if (!m || !window.DIRECAO || !DIRECAO.ehBicho) return false; const antes = t.slice(0, m.index).split(/[.!?;]/).pop(); return DIRECAO.ehBicho(antes); };
+  const acaoDe = s => { const t = norm(s.fala) + ' ' + norm(s.obj); for (const [re, peca, gesto, mao] of ACOES) if (re.test(t) && !doBicho(norm(s.fala), re)) return { peca, gesto, mao }; return null; };
   // gira a lista em volta de um pivô no chão (tombar para o lado)
   const tomba = (L, a, px) => L.map(o => { const dx = o.p[0] - px, dy = o.p[1], c = Math.cos(-a), s = Math.sin(-a); return { ...o, p: [px + dx * c - dy * s, Math.max(.02, dx * s + dy * c), o.p[2]], rz: (o.rz || 0) - a }; });
   const GENTE = ['cidadao', 'mulher', 'jovem', 'idosa', 'idoso', 'mulher2', 'menina', 'crianca', 'garcom', 'professor', 'padeiro', 'chefe'];
