@@ -19,10 +19,19 @@
   };
   const K = 'ssc_ia';
   const ler = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
-  const grava = c => { try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) { } };
+  const grava = c => { try { localStorage.setItem(K, JSON.stringify(c)); } catch (e) { } if (ativoCx(c)) guardaConexao(c); };
   let cfg = ler();
-  const ativo = () => cfg.prov && PROV[cfg.prov] && (PROV[cfg.prov].semChave || cfg.chave);
-  const conf = () => ({ ...PROV[cfg.prov], base: (cfg.base || PROV[cfg.prov].base || '').replace(/\/+$/, ''), modelo: cfg.modelo || PROV[cfg.prov].modelo, visao: cfg.visao !== undefined ? !!cfg.visao : PROV[cfg.prov].visao });
+  // várias IAs conectadas ao mesmo tempo, em fila: quando uma chega no limite, o Estúdio passa para a próxima
+  const LK = 'ssc_ia_lista', PK = 'ssc_ia_pausa', CK = 'ssc_ia_cont';
+  const lerJ = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } };
+  const gravaJ = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
+  const ativoCx = c => !!(c && c.prov && PROV[c.prov] && (PROV[c.prov].semChave || c.chave));
+  const conf = (c = cfg) => ({ ...PROV[c.prov], base: (c.base || PROV[c.prov].base || '').replace(/\/+$/, ''), modelo: c.modelo || PROV[c.prov].modelo, visao: c.visao !== undefined ? !!c.visao : PROV[c.prov].visao });
+  let LISTA = lerJ(LK, []).filter(ativoCx); if (!LISTA.length && ativoCx(cfg)) LISTA = [{ ...cfg }];
+  const guardaLista = () => gravaJ(LK, LISTA);
+  const atual = k => LISTA.find(x => x.prov === k);
+  const ativo = () => LISTA.some(ativoCx);
+  function guardaConexao(c) { const velho = atual(c.prov), novo = { ...c }; if (velho && velho.alts && velho.modelo === novo.modelo) novo.alts = velho.alts; LISTA = [novo, ...LISTA.filter(x => x.prov !== c.prov)]; guardaLista(); }
 
   // ---------- utilidades ----------
   const erro = (code, message) => Object.assign(new Error(message), { code, message });
@@ -121,14 +130,15 @@
     const prefImg = [/gemini.*flash/, /gemma-3-27b/, /llama-4/, /mistral-small/, /qwen.*vl/, /gemma-3/, /./], prefTxt = [/llama-3\.3-70b/, /deepseek.*(v3|chat)/, /qwen.*(72|32)b/, /gpt-oss/, /mistral/, /gemma-3/, /llama/, /./];
     const pick = (L, prefs) => { for (const re of prefs) { const m = L.filter(x => re.test(x.id)).sort((a, b) => b.ctx - a.ctx); if (m.length) return m[0]; } return null; };
     const comImg = g.filter(m => m.img), esc = pick(comImg, prefImg) || pick(g, prefTxt);
-    return { ids: g.map(m => m.id), todosIds: todos.map(m => m.id), modelo: esc.id, visao: !!esc.img };
+    const ord = [], add = (L, prefs) => { for (const re of prefs) for (const m of L.filter(x => re.test(x.id)).sort((a, b) => b.ctx - a.ctx)) if (!ord.includes(m)) ord.push(m); }; add(comImg, prefImg); add(g.filter(m => !m.img), prefTxt);
+    return { ids: g.map(m => m.id), todosIds: todos.map(m => m.id), modelo: esc.id, visao: !!esc.img, lista: ord };
   }
   const SEM_MODELO = /^404|not found|not supported|decommission|does not exist|model_not_found|invalid model|no longer|deprecat/i;
 
   // ---------- a chamada, no formato que o Estúdio já usa ----------
-  async function chama(input, op = {}) {
-    if (!ativo()) { abre(); throw erro('not_granted', 'Nenhuma IA conectada. Toque em "IA" no topo e conecte uma.'); }
-    const c = conf(), M = msgs(input), ultimo = M[M.length - 1].content, fmt = formato(ultimo);
+  async function chama(cx, input, op = {}) {
+    if (!ativoCx(cx)) throw erro('not_granted', 'Essa IA não está conectada.');
+    const c = conf(cx), M = msgs(input), ultimo = M[M.length - 1].content, fmt = formato(ultimo);
     const imgs = op.images ? Array.from(op.images.length !== undefined ? op.images : [op.images]) : [];
     if (imgs.length && !c.visao) throw erro('images_unavailable', 'O modelo escolhido não vê imagens.');
     const urls = await Promise.all(imgs.map(b64));
@@ -136,7 +146,7 @@
     if (c.tipo === 'gemini') {
       const semJ = c.semJSON || /gemma/i.test(c.modelo);
       const contents = M.map((m, i) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content + (semJ && fmt && i === M.length - 1 ? EMBRULHO : '') }, ...(i === M.length - 1 ? urls.map(u => ({ inline_data: { mime_type: u.slice(5, u.indexOf(';')), data: u.slice(u.indexOf(',') + 1) } })) : [])] }));
-      const j = await http(`${c.base}/models/${encodeURIComponent(c.modelo)}:generateContent`, { contents, generationConfig: { temperature: .8, maxOutputTokens: 16384, ...(fmt && !semJ ? { responseMimeType: 'application/json' } : {}) } }, { 'x-goog-api-key': cfg.chave });
+      const j = await http(`${c.base}/models/${encodeURIComponent(c.modelo)}:generateContent`, { contents, generationConfig: { temperature: .8, maxOutputTokens: 16384, ...(fmt && !semJ ? { responseMimeType: 'application/json' } : {}) } }, { 'x-goog-api-key': cx.chave });
       const cand = j && j.candidates && j.candidates[0];
       if (!cand) throw erro(j && j.promptFeedback ? 'refused' : 'empty_completion', 'O Gemini não respondeu.');
       texto = ((cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
@@ -148,7 +158,7 @@
       texto = (j && j.message && j.message.content) || '';
     } else {
       const messages = M.map((m, i) => i === M.length - 1 ? { role: m.role, content: urls.length ? [{ type: 'text', text: m.content + (fmt ? EMBRULHO : '') }, ...urls.map(u => ({ type: 'image_url', image_url: { url: u } }))] : m.content + (fmt ? EMBRULHO : '') } : m);
-      const cab = { Authorization: 'Bearer ' + cfg.chave }; if (cfg.prov === 'openrouter') { cab['HTTP-Referer'] = location.origin; cab['X-Title'] = 'Estudio Short Cartoon'; }
+      const cab = { Authorization: 'Bearer ' + cx.chave }; if (cx.prov === 'openrouter') { cab['HTTP-Referer'] = location.origin; cab['X-Title'] = 'Estudio Short Cartoon'; }
       const corpo = { model: c.modelo, messages, temperature: .8, ...(fmt ? { response_format: { type: 'json_object' } } : {}) }; let j;
       try { j = await http(`${c.base}/chat/completions`, corpo, cab); }
       catch (e) { if (fmt && /^(400|422)/.test(String(e.message))) { delete corpo.response_format; j = await http(`${c.base}/chat/completions`, corpo, cab); } else throw e; }   // alguns modelos grátis não têm modo JSON: o pedido já manda o JSON no texto
@@ -159,19 +169,87 @@
     if (typeof op.onText === 'function') try { op.onText({ text: texto, delta: texto }); } catch (e) { }
     return { text: texto, truncated: false, modelTierApplied: 'default' };
   }
-  async function sample(input, op = {}) {
-    try { return await chama(input, op); }
+  // ----- uma IA só, com conserto de modelo que não existe -----
+  async function sampleCom(u, input, op = {}) {
+    try { return await chama(u, input, op); }
     catch (e) {
-      if (!ativo() || !SEM_MODELO.test(String(e && e.message)) || PROV[cfg.prov].semChave && cfg.prov !== 'ollama' || (cfg.prov === 'openrouter' && !cfg.auto)) throw e;
-      let c; try { c = await conserta({ ...cfg, base: cfg.base || PROV[cfg.prov].base, modelo: conf().modelo }); } catch (x) { throw e; }
-      if (!c || !c.modelo || c.modelo === conf().modelo) throw e;
-      cfg = { ...cfg, modelo: c.modelo, ...(c.visao !== undefined ? { visao: c.visao } : {}) }; grava(cfg); rotulo(); aviso('Troquei o modelo para ' + c.modelo + '.', 'ok');
-      return await chama(input, op);
+      if (!ativoCx(u) || !SEM_MODELO.test(String(e && e.message)) || (PROV[u.prov].semChave && u.prov !== 'ollama') || (u.prov === 'openrouter' && !u.auto)) throw e;
+      let c; try { c = await conserta({ ...u, base: u.base || PROV[u.prov].base, modelo: conf(u).modelo }); } catch (x) { throw e; }
+      if (!c || !c.modelo || c.modelo === conf(u).modelo) throw e;
+      u.modelo = c.modelo; if (c.visao !== undefined) u.visao = c.visao; aviso('Troquei o modelo para ' + c.modelo + '.', 'ok');
+      return await chama(u, input, op);
     }
+  }
+  // ----- pausas: quanto tempo cada IA/modelo fica de castigo depois de chegar no limite -----
+  const pausas = lerJ(PK, {});
+  const pausaDe = (cx, m) => Math.max(pausas[cx.prov + '|*'] || 0, pausas[cx.prov + '|' + (m || '')] || 0);
+  const emPausa = (cx, m) => pausaDe(cx, m) > Date.now();
+  const pausar = (cx, m, ms) => { pausas[cx.prov + '|' + (m === '*' ? '*' : (m || ''))] = Date.now() + ms; gravaJ(PK, pausas); };
+  const segAteMeiaNoiteUTC = () => { const d = new Date(); return Math.ceil((Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1) - d.getTime()) / 1000); };
+  function duracao(m, cx) {   // lê "tente de novo em 23s", "retry in 2 min"; limite diário vai até a meia-noite UTC; senão 90 s (Puter: 1 h)
+    const t = String(m), x = t.match(/(?:retry|try again|wait|aguarde|reset(?:s)?)[^\d]{0,30}(\d+(?:\.\d+)?)\s*(ms|s|sec\w*|m|min\w*|h|hours?)?/i); let s = 0;
+    if (x) { const n = +x[1], u = (x[2] || 's').toLowerCase(); s = u === 'ms' ? n / 1000 : /^m(in\w*)?$/.test(u) ? n * 60 : /^h/.test(u) ? n * 3600 : n; }
+    if (!s) s = /per day|daily|\bRPD\b|por dia|di[aá]ri|requests per day|per.?day/i.test(t) ? segAteMeiaNoiteUTC() : (cx && cx.prov === 'puter' ? 3600 : 90);
+    return Math.round(Math.min(Math.max(s, 20), 12 * 3600) * 1000);
+  }
+  function classifica(e, cx) {
+    const m = String((e && e.message) || ''), c = e && e.code;
+    if (c === 'cancelled') return { t: 'cancelado', ms: 0 };
+    if (c === 'rate_limited' || /\b429\b|quota|rate.?limit|too many requests|resource.?exhausted|usage.?limit|insufficient|out of credits/i.test(m)) return { t: 'limite', ms: duracao(m, cx) };
+    if (c === 'not_granted') return { t: 'chave', ms: 3600e3 };
+    if (c === 'images_unavailable') return { t: 'semvisao', ms: 0 };
+    if (c === 'prompt_too_large' || /^413|context.?length|maximum context|too many tokens|reduce the length/i.test(m)) return { t: 'grande', ms: 0 };
+    if (c === 'upstream_error' || /^5\d\d\b|Sem conexão|Failed to fetch|NetworkError|timeout|overloaded|unavailable/i.test(m)) return { t: 'fora', ms: 60e3 };
+    return { t: 'outro', ms: 0 };
+  }
+  const MOTIVO = { limite: 'chegou no limite', fora: 'saiu do ar', chave: 'recusou a chave', grande: 'não aceitou o tamanho do pedido', semvisao: 'não vê imagens', outro: 'não respondeu direito' };
+  const topo = (ids, prefs, n, fora) => { const r = []; for (const re of prefs) { const m = ids.filter(x => re.test(x) && x !== fora && !r.includes(x)).sort((a, b) => a.length - b.length || (a < b ? 1 : -1)); if (m.length) r.push(m[0]); if (r.length >= n) break; } return r; };
+  // outros modelos da MESMA plataforma (o limite costuma ser por modelo), buscados só quando o primeiro cai
+  async function buscaAlts(cx) {
+    const p = PROV[cx.prov], atual0 = conf(cx).modelo;
+    if (cx.prov === 'openrouter') { if (!cx.auto) return []; const g = await gratisOR(); return (g.lista || []).filter(m => (cx.visao === false || m.img) && m.id !== atual0).slice(0, 3).map(m => m.id); }
+    if (cx.prov === 'puter') { const m = await escolhePuter(); return topo(m.ids, [/gemini.*flash(?!.*lite)/, /gpt-.*mini/, /claude.*haiku/, /gemma-3/, /llama.*(70|90)b/, /flash-lite/, /nano/, /mini/], 3, atual0); }
+    if (!p.pref) return [];
+    return topo(await listaModelos({ ...cx, base: cx.base || p.base }), [...p.pref, /flash-lite/], 3, atual0);
+  }
+  let ultimaOk = '', ultimoToast = 0;
+  const nomeCx = cx => PROV[cx.prov].nome.split(' (')[0];
+  function sucesso(cx, m, r, falhas) {
+    const d = new Date().toISOString().slice(0, 10), c = lerJ(CK, {}); if (c.d !== d) { c.d = d; c.n = {}; } c.n[cx.prov] = (c.n[cx.prov] || 0) + 1; gravaJ(CK, c);
+    ultimaOk = cx.prov + '|' + m;
+    if (falhas.length && Date.now() - ultimoToast > 20e3) { ultimoToast = Date.now(); const f = falhas[0]; aviso(`${f.nome} ${MOTIVO[f.t] || 'não respondeu'}: usando ${nomeCx(cx)}${m ? ' (' + m + ')' : ''}.`, 'ok'); }
+    try { rotulo(); desenhaFila(); } catch (e) { }
+    return r;
+  }
+  // ----- a chamada pública: tenta a fila inteira, na ordem, trocando de IA ou de modelo quando uma chega no limite -----
+  async function sample(input, op = {}) {
+    if (!LISTA.some(ativoCx)) { abre(); throw erro('not_granted', 'Nenhuma IA conectada. Toque em "Conectar IA" no topo e conecte uma.'); }
+    const nImg = op.images ? (op.images.length !== undefined ? op.images.length : 1) : 0, falhas = []; let tentou = 0, ultimo = null, algum = false;
+    for (const cx of [...LISTA]) {
+      if (!ativoCx(cx)) continue;
+      if (nImg && (conf(cx).visao === false || (nImg > 1 && cx.prov === 'puter'))) continue;   // quem não vê imagens (ou o Puter, 1 imagem por vez) fica de fora
+      algum = true; const fila = [cx.modelo || '', ...(cx.alts || [])]; let buscou = cx.alts !== undefined;
+      for (let i = 0; i < fila.length; i++) {
+        const m = fila[i];
+        if (!emPausa(cx, m) && tentou < 8) {
+          tentou++; const u = { ...cx, modelo: m };
+          try { const r = await sampleCom(u, input, op);
+            if (u.modelo !== m) { if (m === (cx.modelo || '')) cx.modelo = u.modelo; else cx.alts[cx.alts.indexOf(m)] = u.modelo; if (u.visao !== undefined) cx.visao = u.visao; guardaLista(); }
+            return sucesso(cx, u.modelo, r, falhas); }
+          catch (e) { const k = classifica(e, cx); if (k.t === 'cancelado') throw e; ultimo = { e, k }; falhas.push({ nome: nomeCx(cx) + (m ? ' ' + m : ''), t: k.t }); if (k.ms) pausar(cx, k.t === 'chave' ? '*' : m, k.ms); if (k.t === 'chave') break; }
+        }
+        if (i === fila.length - 1 && !buscou) { buscou = true; try { cx.alts = (await buscaAlts(cx)).filter(a => a && !fila.includes(a)); } catch (x) { cx.alts = []; } guardaLista(); fila.push(...cx.alts); }
+      }
+    }
+    if (!algum) throw erro('images_unavailable', 'Nenhuma IA conectada vê imagens (ou aceita várias de uma vez).');
+    const volta = Math.min(...LISTA.filter(ativoCx).flatMap(cx => [cx.modelo || '', ...(cx.alts || [])].map(m => pausaDe(cx, m)).filter(t => t > Date.now())), Infinity), min = isFinite(volta) ? Math.max(1, Math.round((volta - Date.now()) / 60000)) : 0;
+    if (ultimo && ultimo.k.t === 'chave' && falhas.every(f => f.t === 'chave')) throw erro('not_granted', 'A chave foi recusada: ' + (ultimo.e.message || ''));
+    if (ultimo && !/limite|fora/.test(ultimo.k.t) && !tentou) throw ultimo.e;
+    throw erro('rate_limited', `Todas as IAs conectadas estão no limite agora.${min ? ` A primeira volta em cerca de ${min} min.` : ''} Conecte mais uma IA (botão Conectar IA) para continuar já.${ultimo ? ' Último erro: ' + String(ultimo.e.message).slice(0, 140) : ''}`);
   }
   sample.json = async (input, op) => { const r = await sample(input, op), s = r.text, i = Math.min(...['[', '{'].map(x => { const k = s.indexOf(x); return k < 0 ? 1e9 : k; })), f = Math.max(s.lastIndexOf(']'), s.lastIndexOf('}'));
     try { return JSON.parse(i < 1e9 && f > i ? s.slice(i, f + 1) : s); } catch (e) { throw Object.assign(erro('invalid_json', 'A resposta não é JSON.'), { text: s }); } };
-  sample.limits = async () => ({ maxPromptBytes: 262144, ...(ativo() && conf().visao ? { images: { maxCount: cfg.prov === 'puter' ? 1 : 6, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp'] } } : {}) });
+  sample.limits = async () => { const vis = LISTA.filter(x => ativoCx(x) && conf(x).visao !== false); return { maxPromptBytes: 262144, ...(vis.length ? { images: { maxCount: vis.some(x => x.prov !== 'puter') ? 6 : 1, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp'] } } : {}) }; };
 
   // baixar: download comum do navegador
   const downloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement('a'); a.href = u; a.download = filename || 'arquivo'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } };
@@ -190,7 +268,7 @@
     const q = new URLSearchParams(location.search), code = q.get('code'), s = sessionStorage.getItem('ssc_or'); if (!code || !s) return;
     history.replaceState(null, '', location.pathname); sessionStorage.removeItem('ssc_or');
     try { const { v, met } = JSON.parse(s), j = await http('https://openrouter.ai/api/v1/auth/keys', { code, code_verifier: v, code_challenge_method: met });
-      if (!j || !j.key) throw new Error('sem chave'); cfg = { ...cfg, prov: 'openrouter', chave: j.key, base: '', modelo: cfg.prov === 'openrouter' && cfg.modelo && !cfg.auto ? cfg.modelo : '', auto: !(cfg.prov === 'openrouter' && cfg.modelo && !cfg.auto) }; grava(cfg); aviso('Conectado ao OpenRouter pelo login.', 'ok');
+      if (!j || !j.key) throw new Error('sem chave'); const ex = atual('openrouter') || {}; cfg = { prov: 'openrouter', chave: j.key, base: '', modelo: ex.modelo && !ex.auto ? ex.modelo : '', auto: !(ex.modelo && !ex.auto) }; grava(cfg); aviso('Conectado ao OpenRouter pelo login.', 'ok');
       try { const g = await gratisOR(); if (g && g.modelo && !(cfg.modelo)) { cfg = { ...cfg, modelo: g.modelo, visao: g.visao, auto: true }; grava(cfg); aviso('Usando o modelo grátis ' + g.modelo + (g.visao ? '' : ' (sem imagens: o coordenador fica desligado)') + '.', 'ok'); } } catch (e) { } }
     catch (e) { aviso('Não consegui concluir o login do OpenRouter: ' + (e.message || e), 'erro'); }
   }
@@ -210,6 +288,7 @@
   .ia-caixa{background:var(--card,#fff);color:inherit;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px 22px;box-shadow:0 -6px 30px rgba(0,0,0,.25)}
   .ia-caixa h2{margin:0 0 6px;font-size:18px}.ia-caixa label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}.ia-caixa input,.ia-caixa select{width:100%;box-sizing:border-box}.ia-caixa label.ia-chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.ia-caixa label.ia-chk input{width:auto;min-height:0;margin-top:3px}
   .ia-linha{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ia-linha button{flex:1 1 140px}.ia-msg{font-size:13px;margin:10px 0 0;min-height:1.2em}.ia-msg.ok{color:#2e8a4e}.ia-msg.erro{color:#c0392b}
+  .ia-fila{margin:8px 0}.ia-fila .lin{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.25);font-size:13px}.ia-fila .lin span{flex:1}.ia-fila .lin button{min-height:32px;padding:2px 10px;flex:0 0 auto}.ia-fila .est-ok{color:#2e8a4e}.ia-fila .est-pz{color:#c0392b}
   .ia-aviso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:60;max-width:92vw}`;
   document.head.appendChild(st);
   function aviso(t, tipo) { const d = document.createElement('div'); d.className = 'ia-aviso'; d.textContent = t; if (tipo === 'erro') d.style.background = '#a93226'; document.body.appendChild(d); setTimeout(() => d.remove(), 5000); }
@@ -219,6 +298,7 @@
   <div id="iaLogin"><div class="ia-linha"><button id="iaEntrar" class="prim" type="button">Entrar e usar IA grátis (OpenRouter)</button></div><p class="peq">Entre com Google, GitHub ou e-mail. A chave é criada sozinha e o Estúdio escolhe um modelo grátis (que veja imagens, se houver). O plano grátis tem limite de pedidos por dia.</p></div>
   <div class="ia-linha"><button id="iaPuter" class="prim" type="button">Entrar com Puter (sem chave)</button></div><p class="peq">Outro jeito sem chave: o Puter é um serviço de terceiros. Os seus pedidos passam por ele e o uso conta na sua conta do Puter, com uma cota grátis por mês (depois pode ser cobrado). O código dele só carrega quando você toca aqui.</p>
   <div class="ia-linha"><button id="iaCola" type="button">Colar minha chave (reconhece sozinho)</button></div><p class="peq">Já tem uma chave do Google (Gemini/Gemma), Groq, OpenAI ou OpenRouter? Copie e toque aqui: o Estúdio acha o serviço e o modelo, testa e conecta.</p>
+  <div id="iaFila" class="ia-fila"></div>
   <label for="iaProv">Qual IA</label><select id="iaProv">${Object.entries(PROV).map(([k, p]) => `<option value="${k}">${p.nome}</option>`).join('')}</select>
 
   <div id="iaChaveBox"><label for="iaChave">Chave da API</label><input id="iaChave" type="password" autocomplete="off" placeholder="cole aqui a chave"><p class="peq" id="iaOnde"></p></div>
@@ -226,20 +306,31 @@
   <label for="iaBase">Endereço (só mude se souber)</label><input id="iaBase" autocomplete="off">
   <label class="peq ia-chk"><input type="checkbox" id="iaVisao"> Este modelo vê imagens (necessário para o coordenador revisar o storyboard)</label>
   <div class="ia-linha"><button id="iaTesta" type="button">Testar</button><button id="iaSalva" class="prim" type="button">Salvar e usar</button></div>
-  <div class="ia-linha"><button id="iaSai" type="button">Desconectar</button><button id="iaFecha" type="button">Fechar</button></div>
+  <div class="ia-linha"><button id="iaSai" type="button">Remover esta IA</button><button id="iaFecha" type="button">Fechar</button></div>
   <p class="ia-msg" id="iaMsg" role="status"></p></div>`;
   const $i = s => fundo.querySelector(s);
   function preenche(k) {
-    const p = PROV[k], mesmo = k === cfg.prov;
+    const p = PROV[k], ex = atual(k) || {}, mesmo = !!atual(k);
     $i('#iaProv').value = k; $i('#iaChaveBox').hidden = !!p.semChave;
-    $i('#iaChave').value = mesmo ? (cfg.chave || '') : ''; $i('#iaModelo').value = (mesmo && cfg.modelo) || p.modelo; $i('#iaBase').value = (mesmo && cfg.base) || p.base;
-    $i('#iaVisao').checked = mesmo && cfg.visao !== undefined ? !!cfg.visao : p.visao;
+    $i('#iaChave').value = mesmo ? (ex.chave || '') : ''; $i('#iaModelo').value = (mesmo && ex.modelo) || p.modelo; $i('#iaBase').value = (mesmo && ex.base) || p.base;
+    $i('#iaVisao').checked = mesmo && ex.visao !== undefined ? !!ex.visao : p.visao;
     $i('#iaOnde').innerHTML = p.ondeChave ? `Sem chave? <a href="${p.ondeChave}" target="_blank" rel="noopener">Criar a chave aqui</a> (abre outra aba), copie e volte para tocar em <b>Colar minha chave</b>.` : '';
-    if (k === 'ollama') achaOllama($i('#iaBase').value).then(o => { if (!o) msg('Não achei o Ollama aberto neste endereço. Veja o LEIA-ME.', 'erro'); else { msg(`Ollama encontrado: ${o.nomes.join(', ') || 'nenhum modelo baixado'}.${o.gemma ? '' : ' Baixe o Gemma 3 com: ollama pull gemma3'}`, o.gemma ? 'ok' : 'erro'); if (o.gemma && !(mesmo && cfg.modelo)) $i('#iaModelo').value = o.gemma; } });
+    if (k === 'ollama') achaOllama($i('#iaBase').value).then(o => { if (!o) msg('Não achei o Ollama aberto neste endereço. Veja o LEIA-ME.', 'erro'); else { msg(`Ollama encontrado: ${o.nomes.join(', ') || 'nenhum modelo baixado'}.${o.gemma ? '' : ' Baixe o Gemma 3 com: ollama pull gemma3'}`, o.gemma ? 'ok' : 'erro'); if (o.gemma && !(mesmo && ex.modelo)) $i('#iaModelo').value = o.gemma; } });
   }
   const msg = (t, c = '') => { $i('#iaMsg').textContent = t; $i('#iaMsg').className = 'ia-msg ' + c; };
   const doForm = () => ({ prov: $i('#iaProv').value, chave: $i('#iaChave').value.trim(), modelo: $i('#iaModelo').value.trim(), base: $i('#iaBase').value.trim(), visao: $i('#iaVisao').checked });
-  function abre() { preenche(cfg.prov || 'openrouter'); msg(ativo() ? 'Conectado: ' + PROV[cfg.prov].nome + ' · ' + conf().modelo : 'Nenhuma IA conectada ainda.', ativo() ? 'ok' : ''); fundo.hidden = false; }
+  function desenhaFila() {
+    const U = $i('#iaFila'); if (!U) return; U.textContent = ''; if (!LISTA.length) return;
+    const c = lerJ(CK, {}), hoje = c.d === new Date().toISOString().slice(0, 10) ? (c.n || {}) : {};
+    const t = document.createElement('div'); t.innerHTML = '<b>IAs na fila</b> <span class="peq">Quando uma chega no limite, o Estúdio passa para a próxima sozinho.</span>'; U.appendChild(t);
+    const hh = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    LISTA.forEach((x, i) => { const l = document.createElement('div'); l.className = 'lin'; const sp = document.createElement('span');
+      const pz = pausaDe(x, x.modelo || ''), cv = pausas[x.prov + '|*'] > Date.now(), est = cv ? ['recusou a chave até ' + hh(pausas[x.prov + '|*']), 'est-pz'] : pz > Date.now() ? ['no limite até ' + hh(pz) + (x.alts && x.alts.length ? ' (usa outro modelo)' : ''), 'est-pz'] : ['pronta', 'est-ok'];
+      sp.append(document.createTextNode(`${i + 1}. ${nomeCx(x)}${x.modelo ? ' · ' + x.modelo : ''} · `)); const e = document.createElement('b'); e.className = est[1]; e.textContent = est[0]; sp.append(e, document.createTextNode(` · ${hoje[x.prov] || 0} hoje`)); l.appendChild(sp);
+      if (i > 0) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '↑'; b.title = 'Usar antes'; b.onclick = () => { [LISTA[i - 1], LISTA[i]] = [LISTA[i], LISTA[i - 1]]; guardaLista(); rotulo(); desenhaFila(); }; l.appendChild(b); }
+      const r = document.createElement('button'); r.type = 'button'; r.textContent = '×'; r.title = 'Remover'; r.onclick = () => { LISTA = LISTA.filter(y => y.prov !== x.prov); guardaLista(); rotulo(); desenhaFila(); }; l.appendChild(r); U.appendChild(l); });
+  }
+  function abre() { preenche((LISTA[0] && LISTA[0].prov) || 'openrouter'); desenhaFila(); msg(ativo() ? `${LISTA.length} IA${LISTA.length > 1 ? 's' : ''} na fila: ${LISTA.map(nomeCx).join(' → ')}.` : 'Nenhuma IA conectada ainda.', ativo() ? 'ok' : ''); fundo.hidden = false; }
   $i('#iaProv').onchange = () => { preenche($i('#iaProv').value); msg(''); };
   $i('#iaEntrar').onclick = () => entrarOpenRouter();
   $i('#iaPuter').onclick = async () => {
@@ -278,16 +369,15 @@
   };
   $i('#iaFecha').onclick = () => { fundo.hidden = true; };
   fundo.onclick = e => { if (e.target === fundo) fundo.hidden = true; };
-  $i('#iaSai').onclick = () => { cfg = {}; grava(cfg); msg('Desconectado.', ''); rotulo(); };
-  $i('#iaSalva').onclick = () => { const f = doForm(); if (!PROV[f.prov].semChave && !f.chave) { msg('Cole a chave da API (ou use o login, no OpenRouter).', 'erro'); return; } cfg = { ...f, ...(cfg.auto && f.prov === 'openrouter' && f.modelo === cfg.modelo ? { auto: true } : {}) }; grava(cfg); rotulo(); msg('Salvo. Conectado: ' + PROV[f.prov].nome + ' · ' + conf().modelo, 'ok'); setTimeout(() => { fundo.hidden = true; }, 700); };
+  $i('#iaSai').onclick = () => { const k = $i('#iaProv').value; LISTA = LISTA.filter(x => x.prov !== k); guardaLista(); if (cfg.prov === k) { cfg = {}; gravaJ(K, cfg); } msg('Removi ' + PROV[k].nome.split(' (')[0] + ' da fila.', ''); rotulo(); desenhaFila(); };
+  $i('#iaSalva').onclick = () => { const f = doForm(); if (!PROV[f.prov].semChave && !f.chave) { msg('Cole a chave da API (ou use o login, no OpenRouter).', 'erro'); return; } const ex = atual(f.prov); cfg = { ...f, ...(ex && ex.auto && f.prov === 'openrouter' && f.modelo === ex.modelo ? { auto: true } : {}) }; grava(cfg); rotulo(); desenhaFila(); msg('Salvo. Conectado: ' + PROV[f.prov].nome + ' · ' + conf().modelo, 'ok'); setTimeout(() => { fundo.hidden = true; }, 700); };
   async function testa() {
-    let ok = false; const velho = cfg, f = doForm(); if (!PROV[f.prov].semChave && !f.chave) { msg('Cole a chave primeiro.', 'erro'); return false; }
-    cfg = f; msg('Testando...');
-    try { const r = await sample('Responda SOMENTE com JSON neste formato: {"ok": true, "frase": "uma frase curta em português"}'); const j = JSON.parse(r.text); const usado = cfg.modelo;
-      if (usado && usado !== f.modelo) $i('#iaModelo').value = usado;   // o modelo antigo não existia: o campo já mostra o que funcionou
-      msg('Funcionou! A IA respondeu: ' + (j.frase || 'ok') + (usado && usado !== f.modelo ? ` (usei o modelo ${usado}: o ${f.modelo || 'anterior'} não existe para essa chave)` : '') + (f.visao ? '' : ' (sem imagens: o coordenador fica desligado)'), 'ok'); ok = true; }
+    let ok = false; const f = doForm(); if (!PROV[f.prov].semChave && !f.chave) { msg('Cole a chave primeiro.', 'erro'); return false; }
+    msg('Testando...');
+    try { const antes = f.modelo, r = await sampleCom(f, 'Responda SOMENTE com JSON neste formato: {"ok": true, "frase": "uma frase curta em português"}'); const j = JSON.parse(r.text); const usado = f.modelo; f._antes = antes;
+      if (usado && usado !== f._antes) $i('#iaModelo').value = usado;   // o modelo antigo não existia: o campo já mostra o que funcionou
+      msg('Funcionou! A IA respondeu: ' + (j.frase || 'ok') + (usado && usado !== f._antes ? ` (usei o modelo ${usado}: o ${f._antes || 'anterior'} não existe para essa chave)` : '') + (f.visao ? '' : ' (sem imagens: o coordenador fica desligado)'), 'ok'); ok = true; }
     catch (e) { msg('Não funcionou: ' + (e.message || e), 'erro'); }
-    finally { cfg = velho; }
     // "Testar" já corrige sozinho um modelo que não existe: o campo Modelo é atualizado
     if (/^404|not found|not supported|decommission|does not exist/i.test($i('#iaMsg').textContent.replace('Não funcionou: ', ''))) { const c = await busca(true); if (c && c.modelo && !c.igual) msg(`O modelo antigo não existia. Troquei para ${c.modelo}: toque em Testar de novo.`, 'ok'); }
     return ok;
@@ -295,8 +385,9 @@
   $i('#iaTesta').onclick = () => testa();
   const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'ia-bt'; bt.onclick = abre;
   function rotulo() {
-    bt.textContent = ativo() ? 'IA: ' + PROV[cfg.prov].nome.split(' (')[0] : 'Conectar IA'; bt.classList.toggle('ok', !!ativo());
-    const op = document.querySelector('#assist option[value=claude]'); if (op) op.textContent = ativo() ? PROV[cfg.prov].nome.split(' (')[0] + ' (automático)' : 'IA automática';
+    const n = LISTA.filter(ativoCx).length, cx = atual((ultimaOk || '').split('|')[0]) || LISTA[0], nome = n ? nomeCx(cx) + (n > 1 ? ' +' + (n - 1) : '') : '';
+    bt.textContent = n ? 'IA: ' + nome : 'Conectar IA'; bt.classList.toggle('ok', n > 0);
+    const op = document.querySelector('#assist option[value=claude]'); if (op) op.textContent = n ? nome + ' (automático)' : 'IA automática';
   }
   function monta() {
     document.body.appendChild(fundo);
@@ -315,5 +406,5 @@
   })();
   // app instalável (PWA): funciona em https ou localhost
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-  window.IA = { sample, abre, PROV, config: () => ({ ...cfg, chave: cfg.chave ? '••••' : '' }) };
+  window.IA = { sample, abre, PROV, config: () => ({ ...cfg, chave: cfg.chave ? '••••' : '', lista: LISTA.map(x => ({ prov: x.prov, modelo: x.modelo, alts: x.alts, auto: x.auto })), pausas: { ...pausas } }) };
 })();
