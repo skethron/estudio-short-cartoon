@@ -3,7 +3,7 @@ window.IAUSO={n:0,env:0,rec:0,ms:0,erros:0,etapas:{},ias:{}};
 window.zeraIAUSO=()=>{window.IAUSO={n:0,env:0,rec:0,ms:0,erros:0,etapas:{},ias:{}};};
 // embrulha a função de IA: mede cada chamada (etapa, caracteres, tempo, qual IA) e traduz "nivel" para a IA que existe (Claude: rápido/padrão)
 window.instrumenta=sample=>{if(!sample||sample.__i)return sample;
- const f=async(input,op={})=>{const o={...op},t0=Date.now(),env=(typeof input==='string'?input:(input||[]).map(m=>m.content).join('')).length,et=o.etapa||'outros';if(!window.IA_LOCAL){delete o.etapa;delete o.revisaDe;}
+ const f=async(input,op={})=>{const o={...op},t0=Date.now(),env=(typeof input==='string'?input:(input||[]).map(m=>m.content).join('')).length,et=o.etapa||'outros';if(!window.IA_LOCAL){delete o.etapa;delete o.revisaDe;delete o.dificil;}
   if(o.nivel){o.modelTier=o.nivel==='leve'?'quick':(o.modelTier||'default');if(!window.IA_LOCAL){delete o.nivel;delete o.espalha;}}
   const U=window.IAUSO,E=U.etapas[et]||(U.etapas[et]={n:0,env:0,rec:0,ms:0});
   try{const r=await sample(input,o),ms=Date.now()-t0,rec=String((r&&r.text)||'').length;for(const x of[U,E]){x.n++;x.env+=env;x.rec+=rec;x.ms+=ms;}const ia=(r&&r.ia)||'Claude';U.ias[ia]=(U.ias[ia]||0)+1;return r;}
@@ -191,11 +191,11 @@ $('#gera').onclick=async()=>{cancelaAuto();if(gerando||ocupado())return;const te
  gerando=true;$('#gera').disabled=true;m.className='';m.textContent='Claude está escrevendo as cenas...';
  try{let r,novas=[],narr='',sinop='';
   m.textContent='Etapa 1 de 2: Claude está criando a história...';
-  for(let t=1;t<=2;t++){try{const h=await sample(HISTORIA(tema),{modelTier:'default',cache:false,nivel:'forte',etapa:'historia'});const tx=String(h.text||'');const ms=tx.match(/SINOPSE:\s*([\s\S]*?)(?=\n\s*NARRA)/i),mn=tx.match(/NARRA[ÇC][ÃA]O:\s*([\s\S]+)/i);
+  for(let t=1;t<=2;t++){try{const h=await sample(HISTORIA(tema),{modelTier:'default',cache:false,nivel:'forte',dificil:true,etapa:'historia'});const tx=String(h.text||'');const ms=tx.match(/SINOPSE:\s*([\s\S]*?)(?=\n\s*NARRA)/i),mn=tx.match(/NARRA[ÇC][ÃA]O:\s*([\s\S]+)/i);
     if(mn){const nn=mn[1].replace(/[*_#>`]/g,'').trim();if(nn.split(/\s+/).length>=110){narr=nn;sinop=ms?ms[1].replace(/\s+/g,' ').trim():'';break;}}}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))throw e;}}
   const extra=narr?`\n\nNARRAÇÃO JÁ ESCRITA (obrigatória). A história já foi criada e revisada. Use EXATAMENTE este texto, na mesma ordem, sem acrescentar, trocar nem tirar palavras: divida-o em cenas seguidas (42 a 48, no máximo 5 palavras cada) e escolha, para cada cena, o cenário, o personagem, a expressão, o gesto, a câmera, o movimento e o objeto que combinam com o que a frase diz. Não invente falas novas.\nSINOPSE: ${sinop}\nNARRAÇÃO:\n${narr}`:'';
   m.textContent=narr?'Etapa 2 de 2: dividindo a história em cenas...':'Claude está escrevendo as cenas...';
-  for(let t=1;t<=3;t++){r=await sample(PROMPT(tema)+extra,{modelTier:'default',cache:false,nivel:'forte',etapa:'cenas',onText:({text})=>{const n=text.split('\n').filter(l=>l.includes('|')).length;m.textContent=`${narr?'Etapa 2 de 2: dividindo em cenas':'Claude está escrevendo as cenas'}${t>1?' (tentativa '+t+')':''}... ${n} até agora.`;}});
+  for(let t=1;t<=3;t++){r=await sample(PROMPT(tema)+extra,{modelTier:'default',cache:false,nivel:'forte',dificil:true,etapa:'cenas',onText:({text})=>{const n=text.split('\n').filter(l=>l.includes('|')).length;m.textContent=`${narr?'Etapa 2 de 2: dividindo em cenas':'Claude está escrevendo as cenas'}${t>1?' (tentativa '+t+')':''}... ${n} até agora.`;}});
    novas=parseLinhas(r.text||'',true).novas;if(novas.length>=20)break;console.warn('resposta curta',novas.length,(r.text||'').slice(0,300));}
   const sm=(r.text||'').match(/SINOPSE:\s*(.+)/i);$('#sinopse').textContent=sinop||(sm?sm[1].trim():'');
   if(novas.length<20){m.textContent=`A resposta veio incompleta (${novas.length} cenas lidas, mesmo depois de 3 tentativas). Toque em Criar de novo.`;m.className='erro';}
@@ -230,7 +230,7 @@ ${linhasAtuais()}
 MUDANÇA PEDIDA PELO USUÁRIO: "${ins}"
 
 Aplique a mudança e mantenha todo o resto como está. Continue sendo uma história contínua e coerente. Cada cena dura de 1,0 a 1,5 s e a soma deve ficar entre 58 e 62 s. Fala com no máximo 5 palavras por cena e narração total de 170 a 185 palavras, com pontuação onde a voz deve pausar. Responda SOMENTE com as linhas de TODAS as cenas no mesmo formato, sem comentários.`;
- try{const r=await sample(P,{modelTier:'default',cache:false,nivel:'forte',etapa:'ajuste'});const {novas}=parseLinhas(r.text||'',true);
+ try{const r=await sample(P,{modelTier:'default',cache:false,nivel:'forte',dificil:true,etapa:'ajuste'});const {novas}=parseLinhas(r.text||'',true);
   if(novas.length<20){m.textContent='A resposta veio incompleta. Tente de novo, com o pedido mais claro.';m.className='peq erro';}
   else{anterior=lista;ajustaTempo(novas);if($('#narrAuto').checked){piperAtivo=true;piperSig='';}novaLista(novas);agendaPiperAuto();$('#desfaz').hidden=false;m.textContent='Mudança aplicada. Veja a prévia. Se não gostou, toque em Desfazer.';m.className='peq ok';}
  }catch(e){const c=e&&e.code;m.textContent=c==='not_granted'?'Você não permitiu que a página use o Claude.':c==='rate_limited'?'Muitos pedidos seguidos. Espere um pouco.':'Não foi possível agora ('+(c||e.message||'erro')+').';m.className='peq erro';}
@@ -541,7 +541,7 @@ Objeto (modelo 3D): cabe numa caixa de 1 x 1 x 1: base no chão (y de 0 a 1), ce
 Cada peça: {"m":"box"|"sph"|"cyl"|"cone"|"roof","p":[x,y,z] (centro),"s":[largura,altura,profundidade],"c":"#rrggbb"} e, se precisar, "ry" e "rz" (giro em radianos). "altura": tamanho real típico do objeto em metros. "chata": true se o objeto é baixo e largo (tapete, poça, mancha).
 REGRA DO ESTÚDIO: cenário e objetos são 3D, mas SERES VIVOS (bicho, inseto, peixe, ave, monstro, alien, fantasma) NUNCA são 3D: para eles faça um DESENHO 2D no mesmo traço dos personagens (desenho animado, cores chapadas e alegres, contorno preto grosso que o estúdio põe sozinho em cada forma).
 Desenho 2D: área de 600 de largura por 1000 de altura, chão em y = 975, visto de LADO e virado para a DIREITA (cabeça à direita), ocupando x de 40 a 560 e com os pés/base encostando em y = 975 (se voa, pode ficar no alto). Formas, da mais de trás para a mais da frente: {"t":"elipse","x","y","rx","ry","rot","cor"}, {"t":"circulo","x","y","r","cor"}, {"t":"poli","p":[[x,y],...],"cor"} (polígono fechado) ou {"t":"linha","p":[[x,y],...],"w":10,"cor"} (pernas, antenas, bigodes). Não desenhe os olhos: diga onde ficam em "olhos": [[x,y,raio]] (raio 14 a 30). De 8 a 40 formas, com os detalhes que identificam o bicho.
-Responda SOMENTE com JSON neste formato: {"nome do objeto":{"nome":"...","altura":0.3,"chata":false,"pecas":[...]}, "nome do ser vivo":{"nome":"...","altura":0.5,"voa":false,"formas":[...],"olhos":[[420,800,22]]}} ("altura" = altura real em metros)`,{modelTier:'default',cache:false,nivel:'forte',etapa:'objetos',espalha:true});
+Responda SOMENTE com JSON neste formato: {"nome do objeto":{"nome":"...","altura":0.3,"chata":false,"pecas":[...]}, "nome do ser vivo":{"nome":"...","altura":0.5,"voa":false,"formas":[...],"olhos":[[420,800,22]]}} ("altura" = altura real em metros)`,{modelTier:'default',cache:false,nivel:'forte',dificil:true,etapa:'objetos'});
     const j=lerJSON(r.text);if(j&&typeof j==='object')for(const n of grupo){const chave=Object.keys(j).find(x=>DIRECAO.chaveDe(x)===DIRECAO.chaveDe(n))||Object.keys(j).find(x=>DIRECAO.chaveDe(x).includes(DIRECAO.chaveDe(n))||DIRECAO.chaveDe(n).includes(DIRECAO.chaveDe(x)));
      const rec=chave&&DIRECAO.validaReceita(n,j[chave]);if(rec){await DIRECAO.guarda(rec);feitos++;}}}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))parar=true;}}),window.IA_LOCAL?3:2);
   return feitos;}
@@ -567,7 +567,7 @@ Regras:
 - Cenas sem nada novo para mostrar podem repetir os itens da cena anterior, para manter a continuidade.
 Itens que o estúdio já tem prontos (prefira estes nomes): ${DIRECAO.catalogo().join(', ')}. Pode pedir qualquer outro objeto: ele será criado.
 
-Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"cena":1,"mundo":"...","escala":1,"postura":"em_pe","itens":[{"nome":"...","tamanho":1,"onde":"perto","qtd":1,"arranjo":""}],"efeito":""}]`,{modelTier:'default',cache:false,nivel:'forte',etapa:'arte'});
+Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"cena":1,"mundo":"...","escala":1,"postura":"em_pe","itens":[{"nome":"...","tamanho":1,"onde":"perto","qtd":1,"arranjo":""}],"efeito":""}]`,{modelTier:'default',cache:false,nivel:'forte',dificil:true,etapa:'arte'});
     j=lerJSON(r.text);}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))break;}}
   if(!Array.isArray(j)){aviso('A direção de arte não respondeu; seguindo com as cenas como estão.');return;}
   const nomes=[];

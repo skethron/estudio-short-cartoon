@@ -30,7 +30,16 @@
   const guardaLista = () => gravaJ(LK, LISTA);
   // nível da IA: "leve" (rápida e barata: título, ideias, pergunta final) ou "forte" (história, cenas, direção de arte, revisão). Automático pelo nome do modelo; dá para mudar na fila.
   const LEVE = /(^|[-/_.])(lite|nano|mini|haiku|small|scout|instant)($|[-/_.:])|\b[1-9]b\b|gemma-3n/i;
-  const nivelDe = c => c.nivel && c.nivel !== 'auto' ? c.nivel : (LEVE.test(conf(c).modelo || '') ? 'leve' : 'forte');
+  const nivelDe = c => c.nivel === 'topo' ? 'forte' : c.nivel && c.nivel !== 'auto' ? c.nivel : (LEVE.test(conf(c).modelo || '') ? 'leve' : 'forte');
+  // força estimada da IA (0-100) pelo nome do modelo: tamanho em bilhões de parâmetros e família. É uma estimativa; "Mais forte" na fila força o topo.
+  function forcaDe(c) {
+    if (c.nivel === 'topo') return 100; const m = String(conf(c).modelo || '').toLowerCase(); let f = 50;
+    const b = m.match(/(\d{1,3})b\b/); if (b) f = Math.min(90, +b[1]);
+    if (/(^|[-/_.])pro($|[-/_.:])|opus|sonnet|gpt-5(?!.*(mini|nano))|gpt-4o$|gpt-4\.1$|large|maverick|405b|ultra/.test(m)) f = Math.max(f, 95);
+    else if (/flash(?!.*lite)|gpt-4o|gpt-4\.1|medium|llama-4|gpt-oss/.test(m)) f = Math.max(f, 75);
+    if (LEVE.test(m)) f = Math.min(f, 30);
+    return f;
+  }
   const atual = k => LISTA.find(x => x.prov === k);
   const ativo = () => LISTA.some(ativoCx);
   function guardaConexao(c) { const velho = atual(c.prov), novo = { ...c }; if (velho && velho.alts && velho.modelo === novo.modelo) novo.alts = velho.alts; if (velho && velho.nivel) novo.nivel = velho.nivel; LISTA = [novo, ...LISTA.filter(x => x.prov !== c.prov)]; guardaLista(); }
@@ -195,12 +204,19 @@
     const nImg = op.images ? (op.images.length !== undefined ? op.images.length : 1) : 0, falhas = []; let tentou = 0, ultimo = null, algum = false;
     let ordem = [...LISTA];
     const autor = op.revisaDe && ultimaPorEtapa[op.revisaDe];   // revisão: quem escreveu não revisa o próprio trabalho (se houver outra IA do mesmo nível)
-    if (op.nivel || autor) ordem = ordem.map((cx, i) => [cx, i]).sort((a, b) => ((op.nivel ? (nivelDe(a[0]) === op.nivel ? 0 : 1) - (nivelDe(b[0]) === op.nivel ? 0 : 1) : 0) || ((autor && a[0].prov === autor ? 1 : 0) - (autor && b[0].prov === autor ? 1 : 0)) || a[1] - b[1])).map(x => x[0]);   // tarefa leve: IAs leves primeiro; tarefa forte: IAs fortes primeiro
-    if (op.espalha) {   // tarefas que rodam juntas: cada uma começa por uma IA diferente (a cota de cada uma dura mais)
-      const livres = ordem.filter(cx => ativoCx(cx) && !emPausa(cx, cx.modelo || '') && (!op.nivel || nivelDe(cx) === op.nivel) && (!nImg || conf(cx).visao !== false));
-      const sem = autor && livres.some(x => x.prov !== autor) ? livres.filter(x => x.prov !== autor) : livres;   // o autor fica de fora do rodízio da revisão
-      if (sem !== livres) { livres.length = 0; livres.push(...sem); }
-      if (livres.length > 1) { const k = (rodizio++) % livres.length, alvo = [...livres.slice(k), ...livres.slice(0, k)]; ordem = [...alvo, ...ordem.filter(x => !alvo.includes(x))]; }
+    const nv = op.nivel, dificil = !!op.dificil;
+    // ordem: nível pedido primeiro; trabalho DIFÍCIL → a IA mais forte primeiro; trabalho LEVE → a mais fraca primeiro (poupa a forte); autor por último na revisão
+    if (nv || dificil || autor) ordem = ordem.map((cx, i) => [cx, i]).sort((a, b) => {
+      const ka = [nv ? (nivelDe(a[0]) === nv ? 0 : 1) : 0, dificil ? -forcaDe(a[0]) : nv === 'leve' ? forcaDe(a[0]) : 0, autor && a[0].prov === autor ? 1 : 0, a[1]],
+        kb = [nv ? (nivelDe(b[0]) === nv ? 0 : 1) : 0, dificil ? -forcaDe(b[0]) : nv === 'leve' ? forcaDe(b[0]) : 0, autor && b[0].prov === autor ? 1 : 0, b[1]];
+      for (let i = 0; i < 4; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return 0; }).map(x => x[0]);
+    // revezamento: tarefas LEVES e as que rodam juntas se alternam entre as IAs adequadas (a cota de cada uma dura mais). Trabalho difícil nunca reveza.
+    if (!dificil && (op.espalha || nv === 'leve')) {
+      const livres = ordem.filter(cx => ativoCx(cx) && !emPausa(cx, cx.modelo || '') && (!nImg || conf(cx).visao !== false));
+      let grupo = nv ? livres.filter(cx => nivelDe(cx) === nv) : livres;
+      if (!grupo.length) { const topo = Math.max(...livres.map(forcaDe)); grupo = livres.filter(cx => forcaDe(cx) < topo); if (!grupo.length) grupo = livres; }   // tarefa leve sem IA leve: alterna entre as não-mais-fortes
+      if (autor && grupo.some(x => x.prov !== autor)) grupo = grupo.filter(x => x.prov !== autor);
+      if (grupo.length > 1) { const k = (rodizio++) % grupo.length, alvo = [...grupo.slice(k), ...grupo.slice(0, k)]; ordem = [...alvo, ...ordem.filter(x => !alvo.includes(x))]; }
     }
     for (const cx of ordem) {
       if (!ativoCx(cx)) continue;
@@ -299,13 +315,13 @@
   function desenhaFila() {
     const U = $i('#iaFila'); if (!U) return; U.textContent = ''; if (!LISTA.length) return;
     const c = lerJ(CK, {}), hoje = c.d === new Date().toISOString().slice(0, 10) ? (c.n || {}) : {};
-    const t = document.createElement('div'); t.innerHTML = '<b>IAs na fila</b> <span class="peq">Quando uma chega no limite, o Estúdio passa para a próxima sozinho. Tarefas pesadas (história, cenas, arte, revisão) vão primeiro para as de nível <b>forte</b>; as leves (título, ideias) para as de nível <b>leve</b>.</span>'; U.appendChild(t);
+    const t = document.createElement('div'); t.innerHTML = '<b>IAs na fila</b> <span class="peq">Quando uma chega no limite, o Estúdio passa para a próxima sozinho. O trabalho mais difícil (história, cenas, arte) vai sempre para a IA mais forte; título e ideias se alternam entre as leves.</span>'; U.appendChild(t);
     const hh = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     LISTA.forEach((x, i) => { const l = document.createElement('div'); l.className = 'lin'; const sp = document.createElement('span');
       const pz = pausaDe(x, x.modelo || ''), cv = pausas[x.prov + '|*'] > Date.now(), est = cv ? ['recusou a chave até ' + hh(pausas[x.prov + '|*']), 'est-pz'] : pz > Date.now() ? ['no limite até ' + hh(pz) + (x.alts && x.alts.length ? ' (usa outro modelo)' : ''), 'est-pz'] : ['pronta', 'est-ok'];
       sp.append(document.createTextNode(`${i + 1}. ${nomeCx(x)}${x.modelo ? ' · ' + x.modelo : ''} · `)); const e = document.createElement('b'); e.className = est[1]; e.textContent = est[0]; sp.append(e, document.createTextNode(` · ${hoje[x.prov] || 0} hoje`)); l.appendChild(sp);
-      const nv = document.createElement('select'); nv.title = 'Nível: forte = história, cenas, arte e revisão; leve = título, ideias e pergunta final'; nv.className = 'ia-nv';
-      [['auto', `Auto (${nivelDe({ ...x, nivel: 'auto' })})`], ['forte', 'Forte'], ['leve', 'Leve']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; nv.appendChild(o); }); nv.value = x.nivel || 'auto';
+      const nv = document.createElement('select'); nv.title = `Força estimada: ${forcaDe(x)}/100. Trabalho difícil (história, cenas, arte) vai para a mais forte; título, ideias e pergunta final se alternam entre as leves. "Mais forte" prioriza esta IA nos trabalhos difíceis.`; nv.className = 'ia-nv';
+      [['auto', `Auto (${nivelDe({ ...x, nivel: 'auto' })})`], ['topo', 'Mais forte'], ['forte', 'Forte'], ['leve', 'Leve']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; nv.appendChild(o); }); nv.value = x.nivel || 'auto';
       nv.onchange = () => { x.nivel = nv.value; guardaLista(); desenhaFila(); }; l.appendChild(nv);
       if (i > 0) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '↑'; b.title = 'Usar antes'; b.onclick = () => { [LISTA[i - 1], LISTA[i]] = [LISTA[i], LISTA[i - 1]]; guardaLista(); rotulo(); desenhaFila(); }; l.appendChild(b); }
       const r = document.createElement('button'); r.type = 'button'; r.textContent = '×'; r.title = 'Remover'; r.onclick = () => { LISTA = LISTA.filter(y => y.prov !== x.prov); guardaLista(); rotulo(); desenhaFila(); }; l.appendChild(r); U.appendChild(l); });
@@ -376,5 +392,5 @@
   })();
   // app instalável (PWA): funciona em https ou localhost
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-  window.IA = { sample, abre, PROV, config: () => ({ ...cfg, chave: cfg.chave ? '••••' : '', lista: LISTA.map(x => ({ prov: x.prov, modelo: x.modelo, alts: x.alts, auto: x.auto, nivel: nivelDe(x) })), pausas: { ...pausas } }) };
+  window.IA = { sample, abre, PROV, config: () => ({ ...cfg, chave: cfg.chave ? '••••' : '', lista: LISTA.map(x => ({ prov: x.prov, modelo: x.modelo, alts: x.alts, auto: x.auto, nivel: nivelDe(x), forca: forcaDe(x) })), pausas: { ...pausas } }) };
 })();

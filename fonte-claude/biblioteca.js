@@ -170,7 +170,7 @@ CORREÇÕES PEDIDAS: ${txt}
 
 Aplique as correções e mantenha todo o resto como está. Continue sendo uma história contínua e coerente. Cada cena dura de 1,0 a 1,5 s e a soma deve ficar entre 58 e 62 s. Fala com no máximo 5 palavras por cena e narração total de 170 a 185 palavras, com pontuação onde a voz deve pausar. O fecho tem UMA única pergunta, na última cena. Responda SOMENTE com as linhas de TODAS as cenas no mesmo formato, sem comentários e sem texto antes ou depois.`;
     try {
-      const r = await sample(P, { modelTier: 'default', cache: false, nivel: 'forte', etapa: 'cerebro' });
+      const r = await sample(P, { modelTier: 'default', cache: false, nivel: 'forte', dificil: true, etapa: 'cerebro' });
       const { novas } = parseLinhas(r.text || '', true);
       if (novas.length < 20) { msg(`O Claude respondeu com só ${novas.length} cenas, então não mudei nada. Toque em Pedir ao Claude de novo.`, 'peq erro'); return; }
       const antes = clone(lista), iguais = JSON.stringify(limpa(antes)) === JSON.stringify(limpa(novas));
