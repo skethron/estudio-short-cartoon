@@ -36,6 +36,7 @@
     if (c.nivel === 'topo') return 100; const m = String(conf(c).modelo || '').toLowerCase(); let f = 50;
     const b = m.match(/(\d{1,3})b\b/); if (b) f = Math.min(90, +b[1]);
     if (/(^|[-/_.])pro($|[-/_.:])|opus|sonnet|gpt-5(?!.*(mini|nano))|gpt-4o$|gpt-4\.1$|large|maverick|405b|ultra/.test(m)) f = Math.max(f, 95);
+    else if (/qwen3\.[5-9]|qwen[4-9]/.test(m)) f = Math.max(f, 85);   // famílias novas do Qwen (ex.: 3.8 27B) valem mais que um Qwen3 antigo maior
     else if (/flash(?!.*lite)|gpt-4o|gpt-4\.1|medium|llama-4|gpt-oss/.test(m)) f = Math.max(f, 75);
     if (LEVE.test(m)) f = Math.min(f, 30);
     return f;
@@ -105,7 +106,7 @@
       img: ((m.architecture && m.architecture.input_modalities) || []).includes('image'), txt: ((m.architecture && m.architecture.output_modalities) || ['text']).includes('text') }))
       .filter(m => m.id && m.txt && !RUIM.test(m.id) && !/\bbeta\b/.test(m.id));
     const g = todos.filter(m => m.grat && m.ctx >= 16000); if (!g.length) return { ids: todos.map(m => m.id), modelo: null };
-    const prefImg = [/gemini.*flash/, /gemma-3-27b/, /llama-4/, /mistral-small/, /qwen.*vl/, /gemma-3/, /./], prefTxt = [/llama-3\.3-70b/, /deepseek.*(v3|chat)/, /qwen.*(72|32)b/, /gpt-oss/, /mistral/, /gemma-3/, /llama/, /./];
+    const prefImg = [/qwen3\.[5-9]/, /gemini.*flash/, /gemma-3-27b/, /llama-4/, /mistral-small/, /qwen.*vl/, /gemma-3/, /./], prefTxt = [/qwen3\.[5-9]/, /llama-3\.3-70b/, /deepseek.*(v3|chat)/, /qwen.*(72|32)b/, /gpt-oss/, /mistral/, /gemma-3/, /llama/, /./];
     const pick = (L, prefs) => { for (const re of prefs) { const m = L.filter(x => re.test(x.id)).sort((a, b) => b.ctx - a.ctx); if (m.length) return m[0]; } return null; };
     const comImg = g.filter(m => m.img), esc = pick(comImg, prefImg) || pick(g, prefTxt);
     const ord = [], add = (L, prefs) => { for (const re of prefs) for (const m of L.filter(x => re.test(x.id)).sort((a, b) => b.ctx - a.ctx)) if (!ord.includes(m)) ord.push(m); }; add(comImg, prefImg); add(g.filter(m => !m.img), prefTxt);
