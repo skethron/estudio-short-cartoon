@@ -21,5 +21,11 @@ for nome in ['index.html', 'ui.js', 'biblioteca.js']:
         a = '<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>'
         assert a in s, 'script do mp4-muxer mudou'
         s = s.replace(a, '<script src="ia.js"></script>\n' + a, 1)
+    if nome == 'index.html':
+        # carimbo de versão: o navegador não reaproveita um arquivo velho guardado depois de uma atualização
+        import time; ver = str(int(time.time()))
+        assert "e.src=src;" in s, 'carregador de scripts mudou'
+        s = s.replace("e.src=src;", "e.src=src+'?v=" + ver + "';", 1)
+        s = s.replace('<script src="ia.js"></script>', '<script src="ia.js?v=' + ver + '"></script>', 1)
     (raiz / nome).write_text(s, encoding='utf8')
     print('gerado', nome)
