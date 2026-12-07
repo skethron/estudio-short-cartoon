@@ -1,0 +1,71 @@
+ESTÚDIO SHORT CARTOON — VERSÃO APP (ANDROID) COM A IA QUE VOCÊ ESCOLHER
+=======================================================================
+
+É o mesmo Estúdio do Claude, mas usando ChatGPT, Gemini, Gemma 3, Llama 3.3 70B ou qualquer modelo do
+OpenRouter. O 3D, a voz Kokoro e o MP4 continuam sendo feitos no próprio celular, sem custo.
+A chave (ou o login) fica guardada só no seu celular. Esta pasta não tem chave nenhuma dentro,
+por isso pode ser publicada num site sem problema.
+
+
+1) COLOCAR NO CELULAR (uma vez só)
+----------------------------------
+O Android só deixa gravar MP4 e instalar como app quando a página abre por "https".
+Por isso a pasta precisa ficar num endereço https. Escolha um jeito:
+
+A) GitHub Pages (grátis, recomendado)
+   - Crie uma conta em github.com e um repositório PÚBLICO vazio (ex.: estudio-short-cartoon).
+   - Conecte o seu GitHub ao Claude e me diga o nome do repositório: eu publico e ligo o Pages para você.
+     (Ou, pelo computador: "Add file > Upload files", envie o conteúdo desta pasta, e em
+      Settings > Pages escolha "Deploy from a branch" > main > / (root).)
+   - O endereço fica assim: https://SEU-USUARIO.github.io/estudio-short-cartoon/
+
+B) Netlify Drop (pelo computador, sem programar)
+   - Entre em app.netlify.com/drop, crie a conta grátis e arraste esta pasta para a página.
+   - Ele mostra um endereço https://algum-nome.netlify.app
+
+C) Direto no celular, sem site (avançado): app Termux (F-Droid)
+   pkg install python  ·  copie a pasta para o celular  ·  cd para a pasta  ·  sh abrir-estudio.sh
+   e abra http://localhost:8765/index.html no Chrome.
+
+
+2) INSTALAR COMO APP
+--------------------
+Abra o endereço no Chrome do Android > menu (⋮) > "Instalar app" (ou "Adicionar à tela inicial").
+Aparece o ícone "Short Cartoon" e ele abre em tela cheia, como um app.
+Na primeira vez, a voz é baixada (cerca de 120 MB, use Wi-Fi); depois fica guardada.
+
+
+3) CONECTAR A IA (botão "Conectar IA", no topo)
+-----------------------------------------------
+- OpenRouter — CONECTA POR LOGIN, AUTOMÁTICO: toque em "Entrar com OpenRouter", entre com Google,
+  GitHub ou e-mail e volte; a chave é criada sozinha. Com o mesmo login você usa vários modelos,
+  só trocando o campo "Modelo":
+     openai/gpt-4o-mini     google/gemini-2.5-flash     meta-llama/llama-3.3-70b-instruct     google/gemma-3-27b-it
+  (precisa de créditos; alguns modelos têm versão grátis terminada em ":free")
+- Gemma 3 27B (Google) — GRÁTIS: crie a chave em aistudio.google.com/apikey e cole. Vê imagens.
+- Gemini (Google): a mesma chave grátis do AI Studio. Vê imagens.
+- ChatGPT (OpenAI): chave em platform.openai.com/api-keys (cobrada à parte do ChatGPT Plus). Vê imagens.
+- Llama 3.3 70B (Groq): chave em console.groq.com/keys. NÃO vê imagens: o coordenador fica desligado.
+- Ollama (Gemma 3 no computador): só funciona com o Estúdio aberto no próprio PC ou pelo Termux.
+Toque em "Testar" e depois em "Salvar e usar". Deixe o seletor "Assistente" na primeira opção (automática).
+
+
+4) JSON ESTRUTURADO
+-------------------
+Nas etapas que devolvem dados (direção de arte, objetos novos, título, coordenador), o Estúdio liga o
+modo JSON de cada IA (response_format no ChatGPT/Groq/OpenRouter, responseMimeType no Gemini, format=json
+no Ollama). O Gemma 3 pela API do Google não tem esse modo; nele o pedido de JSON vai no próprio texto.
+
+
+5) NO COMPUTADOR (opcional)
+---------------------------
+Windows: dois cliques em ABRIR-ESTUDIO.bat (não precisa instalar nada; deixe a janela preta aberta).
+Mac/Linux: sh abrir-estudio.sh (precisa do Python 3).
+No PC o Estúdio acha o Ollama sozinho, se estiver aberto com o Gemma 3 (ollama pull gemma3).
+
+
+6) DIFERENÇAS PARA O ESTÚDIO NO CLAUDE
+--------------------------------------
+- Tudo igual: Criar vídeo, cérebro, direção de arte, coordenador revisando o storyboard, voz Kokoro, MP4, Meus vídeos.
+- A voz Piper "Faber" não vem neste pacote (as três vozes Kokoro vêm).
+- Os pedidos foram afinados para o Claude; modelos menores erram mais. Se algo sair estranho, troque por um modelo maior.

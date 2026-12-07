@@ -1,0 +1,188 @@
+// direcao.js — direção de arte: tudo o que a fala diz aparece na cena.
+// Cada cena pode ter s.vis = {itens:[{nome, tamanho (m), onde, qtd, arranjo}], efeito} e s.escala (tamanho do personagem).
+// Um item vem, nesta ordem: das peças 3D prontas, das receitas que o Claude já criou (guardadas no aparelho),
+// do dicionário de objetos desenhados, ou é criado agora pelo Claude (receita 3D de formas simples) e guardado.
+(() => {
+  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const Bx = (p, s, c, m) => ({ p, s, c, ...m }), Sp = (p, s, c, m) => ({ m: 'sph', p, s, c, ...m }), Cy = (p, s, c, m) => ({ m: 'cyl', p, s, c, ...m }), Co = (p, s, c, m) => ({ m: 'cone', p, s, c, ...m });
+  // medida de uma lista de peças: largura, altura, profundidade e chão
+  const caixa = L => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (const o of L) { const [x, y, z] = o.p, [a, b, c] = o.s; x0 = Math.min(x0, x - a / 2); x1 = Math.max(x1, x + a / 2); y0 = Math.min(y0, y - b / 2); y1 = Math.max(y1, y + b / 2); z0 = Math.min(z0, z - c / 2); z1 = Math.max(z1, z + c / 2); } return { w: x1 - x0, h: y1 - y0, d: z1 - z0, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, y0 }; };
+  // reescala uma lista para ter altura (ou largura, se for chata) = tam metros, centrada em x/z, base no chão
+  const ajusta = (L, tam, porLargura) => { const b = caixa(L), ref = porLargura ? Math.max(b.w, b.d) : b.h, k = tam / Math.max(1e-4, ref);
+    const ik = Math.min(.07, Math.max(.0008, tam * .035));
+    return L.map(o => ({ ...o, p: [(o.p[0] - b.cx) * k, (o.p[1] - b.y0) * k, (o.p[2] - b.cz) * k], s: o.s.map(v => v * k), ink: o.ink != null ? Math.min(o.ink * k, ik) : ik })); };
+  // ---------- peças prontas: [regex, criar(f), tamanho natural em metros, chata (medir pela largura)] ----------
+  const grama = f => [...Array(9)].map((_, i) => Co([(i % 3 - 1) * .09 + Math.sin(i * 3.1) * .03, .5, ((i / 3 | 0) - 1) * .07], [.05, 1, .03], i % 2 ? '#4f9a42' : '#6fb84a', { rz: Math.sin(f / 14 + i) * .08 + (i % 3 - 1) * .12, ink: .006 }));
+  const formiga = f => { const p = Math.sin(f * .9) * .25; return [Sp([-.34, .32, 0], [.42, .34, .3], '#2a1810'), Sp([0, .3, 0], [.26, .22, .2], '#3a2214'), Sp([.3, .36, 0], [.3, .28, .26], '#2a1810'),
+    ...[-.12, 0, .12].flatMap((x, i) => [-1, 1].map(s => Cy([x + (s > 0 ? p : -p) * .1, .15, s * .2], [.03, .34, .03], '#1a0e08', { rz: s * .3 + (i - 1) * .3, ry: s * .6 }))),
+    Cy([.42, .58, .08], [.02, .3, .02], '#1a0e08', { rz: -.6 }), Cy([.42, .58, -.08], [.02, .3, .02], '#1a0e08', { rz: -.6 }), Sp([.38, .4, .1], [.07, .07, .04], '#ffffff', { ink: 0 })]; };
+  const folha = f => [Sp([0, .55, 0], [.7, 1, .08], '#4f9a42', { rz: .2 + Math.sin(f / 20) * .05 }), Cy([.02, .55, .04], [.03, .95, .02], '#3a7a30', { rz: .2, ink: 0 }), Cy([0, .05, 0], [.05, .12, .05], '#3a7a30')];
+  const agua = (f, cor = '#4aa8e0') => [Cy([0, .01, 0], [1, .02, .7], cor, { tex: 'water', rep: 3, ink: .01 }), Cy([.1, .022, .05], [.5, .005, .3], '#bfe8ff', { ink: 0, glow: true })];
+  const gota = f => [Sp([0, .4, 0], [.7, .8, .7], '#7fc8ff', { brilho: .4 }), Co([0, .9, 0], [.36, .4, .36], '#7fc8ff', { brilho: .4 }), Sp([-.12, .52, .3], [.14, .2, .06], '#ffffff', { ink: 0, glow: true })];
+  const porta = f => [Bx([0, .5, 0], [.56, 1, .06], '#7a4a2e', { tex: 'planks' }), Bx([0, .5, -.01], [.68, 1.06, .04], '#f4f0e0'), Sp([.18, .48, .05], [.06, .06, .04], '#e0b23c', { ink: 0 })];
+  const cogumelo = f => [Cy([0, .3, 0], [.25, .6, .25], '#f4eedd'), Sp([0, .62, 0], [1, .55, 1], '#d6403a'), ...[[-.2, .78, .3], [.22, .74, .28], [0, .86, -.1]].map(p => Sp(p, [.14, .1, .14], '#ffffff', { ink: 0 }))];
+  const pedra = f => [Sp([0, .3, 0], [1, .62, .8], '#9a948a', { tex: 'stone' }), Sp([.4, .2, .2], [.5, .4, .45], '#8a847a', { tex: 'stone' })];
+  const cadeira = f => [Bx([0, .46, 0], [.46, .06, .46], '#a5703f', { tex: 'planks' }), ...[-.19, .19].flatMap(x => [-.19, .19].map(z => Bx([x, .22, z], [.05, .44, .05], '#7a4a2e'))),
+    Bx([0, .78, -.21], [.46, .6, .05], '#a5703f', { tex: 'planks' })];
+  const caderno = f => [Bx([0, .025, 0], [1, .05, .72], '#2f6fd6'), Bx([.03, .055, 0], [.9, .02, .66], '#fffaf0', { ink: 0 }), Bx([-.47, .03, 0], [.07, .06, .74], '#d6403a'), Cy([.25, .08, .1], [.03, .5, .03], '#e0b23c', { rz: 1.4 })];
+  const escrivaninha = f => [Bx([0, .72, 0], [1.1, .06, .6], '#a5703f', { tex: 'planks' }), ...[-.5, .5].flatMap(x => [-.25, .25].map(z => Bx([x, .35, z], [.06, .7, .06], '#7a4a2e'))),
+    Bx([.33, .5, 0], [.4, .38, .56], '#8a5a3a', { tex: 'planks' }), Bx([.33, .5, .29], [.3, .06, .02], '#e0b23c', { ink: 0 })];
+  const PRONTOS = [
+    [/\b(trator)\b/, () => trator(), 1.6], [/\bporta (de|da) casa|fachada|frente da casa\b/, () => casaTipo(2), 4.2],
+    [/\b(escrivaninha|mesa de estudo|mesa de trabalho)\b/, escrivaninha, .75], [/\b(cadeira|banquinho)\b/, cadeira, .9], [/\b(caderno|livro|apostila)\b/, caderno, .3, 1], [/\b(celeiro)\b/, () => celeiro(), 2.8],
+    [/\b(grama|capim|mato)\b/, grama, .25], [/\bformiga/, formiga, .012], [/\bfolha/, folha, .12], [/\b(poca|lago|lagoa|agua parada)\b/, agua, 1.2, 1], [/\b(gota|gotas|pingo)\b/, gota, .006],
+    [/\bporta\b/, porta, 2.1], [/\bcogumelo/, cogumelo, .1], [/\b(pedra|rocha|pedregulho)/, pedra, .4],
+    [/\b(pinheiro)/, f => arvPinheiro(f), 3.6], [/\b(palmeira|coqueiro)/, f => arvPalmeira(f), 3.4], [/\b(arbusto|moita)/, f => arvArbusto(f), .9], [/\b(arvore|ipe|carvalho)/, f => arvCarvalho(f), 3.4],
+    [/\b(flor|flores)\b/, () => flowers(5), .3], [/\b(cacto)/, () => cacto(), 1.7], [/\b(casa)\b/, () => casaTipo(0), 4.2], [/\b(predio|edificio)/, f => predio(1, f), 8],
+    [/\b(poste)\b/, () => posteLuz(), 3], [/\bsemaforo/, f => semaforo(f), 2.8], [/\b(placa de pare|pare)\b/, () => PLACAS.pare(), 2.2], [/\b(cone)\b/, () => cone3(), .6],
+    [/\b(banco de praca|banco)\b/, () => bancoPraca(), .9], [/\blixeira/, () => lixeira(), .75], [/\bhidrante/, () => hidrante(), .75], [/\b(caixote|caixa de madeira)/, () => crate(.5), .55],
+    [/\bbau\b/, () => bau(), 1], [/\bcofre/, () => cofre(), 1.8], [/\bcerca/, () => fence(5), .7], [/\b(nuvem|nuvens)\b/, () => cloud(0, 0, 0), 2, 1]
+  ];
+  // acoes.js já tem móveis e aparelhos: piano, computador, fogão, cama, mesa, TV...
+  const DE_ACOES = { piano: 1.3, computador: 1.4, fogao: 1.1, cama: .9, mesa: .9, tv: 1.2, plantas: .9, caixas: 1.1, microfone: 1.7, musculacao: 1.5, pintar: 1.6 };
+  // ---------- receitas criadas pelo Claude (guardadas no aparelho) ----------
+  const RECEITAS = {}; // chave normalizada -> {nome, altura, chata, pecas}
+  const DB = 'ssc_receitas', ST = 'r';
+  const abre = () => new Promise((ok, no) => { try { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'chave' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
+  async function carrega() { try { const d = await abre(); const L = await new Promise(ok => { const q = d.transaction(ST).objectStore(ST).getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]); }); for (const r of L) RECEITAS[r.chave] = r; } catch (e) { } return RECEITAS; }
+  async function guarda(r) { RECEITAS[r.chave] = r; try { const d = await abre(); await new Promise(ok => { const t = d.transaction(ST, 'readwrite'); t.objectStore(ST).put(r); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { } }
+  async function apaga(chave) { delete RECEITAS[chave]; try { const d = await abre(); await new Promise(ok => { const t = d.transaction(ST, 'readwrite'); t.objectStore(ST).delete(chave); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { } }
+  const carregou = carrega();
+  const chaveDe = nome => norm(nome).replace(/\b(gigantes?|enormes?|grandes?|pequen[oa]s?|altas?|altos?|minuscul[oa]s?)\b/g, '').replace(/\s+/g, ' ').trim();
+  // valida o que o Claude mandou: só formas conhecidas, números finitos e no máximo 60 peças
+  const COR = /^#[0-9a-f]{6}$/i, FORMAS = new Set(['box', 'sph', 'cyl', 'cone', 'roof']);
+  function validaReceita(nome, j) {
+    if (!j || !Array.isArray(j.pecas) || !j.pecas.length) return null; const num = v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 100;
+    const pecas = j.pecas.slice(0, 60).filter(o => o && FORMAS.has(o.m || 'box') && Array.isArray(o.p) && Array.isArray(o.s) && o.p.length === 3 && o.s.length === 3 && o.p.every(num) && o.s.every(v => num(v) && v > 0) && COR.test(o.c || ''))
+      .map(o => ({ m: o.m || 'box', p: o.p, s: o.s, c: o.c, ...(num(o.ry) ? { ry: o.ry } : {}), ...(num(o.rz) ? { rz: o.rz } : {}), ...(o.glow ? { glow: true } : {}) }));
+    if (pecas.length < 2) return null; const alt = num(j.altura) && j.altura > 0 ? j.altura : 1;
+    return { chave: chaveDe(nome), nome: String(j.nome || nome).slice(0, 40), altura: alt, chata: !!j.chata, pecas, quando: Date.now() };
+  }
+  // veículos e bichos grandes do estúdio (desenho 2D, em tamanho real ao lado do personagem)
+  const VEICULOS = [[/\b(onibus|micro-?onibus|busao)\b/, 'onibus'], [/\b(taxi)\b/, 'taxi'], [/\b(ambulancia)\b/, 'ambulancia'], [/\b(viatura|carro de policia)\b/, 'viatura'], [/\b(carro|automovel)\b/, 'carro_sedan'],
+    [/\b(moto|motocicleta)\b/, 'moto_esportiva'], [/\b(bicicleta|bike)\b/, 'bicicleta'], [/\b(aviao)\b/, 'aviao_comercial'], [/\b(helicoptero)\b/, 'helicoptero_resgate'],
+    [/\b(barco|canoa)\b/, 'barco_pesca'], [/\b(navio)\b/, 'navio_carga'], [/\b(cavalo)\b/, 'cavalo'], [/\b(vaca)\b/, 'vaca'], [/\b(cachorro|cao)\b/, 'cachorro'], [/\b(gato)\b/, 'gato']];
+  // ---------- resolver um item ----------
+  function resolve(nome) {
+    const t = norm(nome), k = chaveDe(nome);
+    for (const [re, id] of VEICULOS) if (re.test(t) && CHARS[id]) return { tipo: 'char', id, tam: 1.65 * (CHARS[id].escala || 1) };
+    for (const [re, fn, tam, chata] of PRONTOS) if (re.test(t)) return { tipo: '3d', fn, tam, chata: !!chata };
+    if (window.ACOES) { const a = ACOES.acaoDe({ fala: nome, obj: '' }); if (a && a.peca && ACOES.P3[a.peca]) return { tipo: '3d', fn: ACOES.P3[a.peca], tam: DE_ACOES[a.peca] || 1 }; }
+    if (RECEITAS[k]) { const r = RECEITAS[k]; return { tipo: '3d', fn: () => r.pecas, tam: r.altura, chata: r.chata }; }
+    for (const key of Object.keys(RECEITAS)) if (key && (k.includes(key) || key.includes(k))) { const r = RECEITAS[key]; return { tipo: '3d', fn: () => r.pecas, tam: r.altura, chata: r.chata }; }
+    if (window.OBJETOS) { const o = OBJETOS.resolve(nome, false); if (o && o.emoji) return { tipo: 'emoji', emoji: o.emoji, tam: .4 * (o.sz || 1) }; }
+    return null;
+  }
+  const existe = nome => !!resolve(nome);
+  // ---------- montar os itens na cena ----------
+  function emojiAtor(emoji, p, h) { return ator({}, p, h, { draw: c => { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+    c.shadowColor = INK; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.shadowOffsetX = Math.cos(a) * 10; c.shadowOffsetY = Math.sin(a) * 10; c.fillText(emoji, 300, 700); } c.shadowColor = 'transparent'; c.fillText(emoji, 300, 700); c.restore(); } }); }
+  function posicoes(it, n, base, hc, larg, sd) {
+    const [x, , z] = base, onde = norm(it.onde || 'perto'), R = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233 + sd) * 43758.5453; return v - Math.floor(v); };
+    const lado = /esquerd/.test(onde) ? -1 : /direit/.test(onde) ? 1 : (sd % 2 ? 1 : -1), gap = .3 * hc + .55 * larg;
+    return [...Array(n)].map((_, i) => {
+      if (/fila/.test(norm(it.arranjo || ''))) return [x - lado * (gap + i * larg * 1.6) + lado * n * larg * .3, 0, z - .15 - i * larg * .25];
+      if (/ceu|alto|cima/.test(onde)) return [x + (R(i, 1) - .5) * (hc * 3 + larg * 2), hc * 1.6 + larg + R(i, 2) * hc, z - 1 - R(i, 3)];
+      if (/fundo|atras|longe/.test(onde)) return [x + (R(i, 1) - .5) * Math.max(3, larg * 3) * (n > 1 ? 1 : .2), 0, z - Math.max(1.2, larg * 1.5) - R(i, 2) * larg];
+      if (/volta|redor|chao|espalh/.test(onde + ' ' + norm(it.arranjo || '')) || n > 2) { const a = (i / n) * Math.PI * 2 + R(i, 4), rr = gap * (.9 + R(i, 5) * .7); return [x + Math.cos(a) * rr, 0, z + Math.sin(a) * rr * .6 - .1]; }
+      if (/frente/.test(onde)) return [x + lado * larg * .5, 0, z + Math.min(.6 * hc, .5)];
+      if (/embaixo|em baixo|sob|debaixo/.test(onde)) return [x, 0, z - .06];
+      return [x + lado * (gap + i * larg * 1.1), 0, z - .1 - i * .2];
+    });
+  }
+  const _c = cenaDe;
+  cenaDe = function (s, f, n) {
+    // porta de casa vista de fora = cenário "frente_casa" (fachada com a porta), nunca uma porta solta no meio da rua
+    const INTER = /casa|quarto|sala|cozinha|banheiro|escola|escritorio|loja|interior/;
+    if (s.vis && s.mundo !== 'frente_casa' && !INTER.test(norm(s.mundo || '')) && (s.vis.itens || []).some(it => /^portas?( (de|da) (casa|entrada))?$/.test(norm(it.nome || ''))))
+      s = { ...s, mundo: 'frente_casa', vis: { ...s.vis, itens: s.vis.itens.filter(it => !/^portas?( (de|da) (casa|entrada))?$|^casa$/.test(norm(it.nome || ''))) } };
+    const fc = s.mundo === 'frente_casa', fl = norm(s.fala || ''), kf = lim(f / Math.max(1, (n || 60) - 1));
+    const entra = fc && /\b(entr\w*)\b/.test(fl), fecha = fc && /\b(fechad\w*|trancad\w*|bate\w*|bateu)\b/.test(fl) && !/\babr\w*/.test(fl);
+    const abre = fc && !fecha ? CURVA.suave(lim((kf - .22) / .36)) : 0;
+    if (fc) { window._PORTA = abre; if (kf > .12 && kf < .6 && !fecha && (!s.pose || s.pose === 'repouso')) s = { ...s, pose: 'apontaE' }; }
+    const r = _c(s, f, n);
+    if (fc && r && r.actors && r.actors[0]) {   // ele fica ao lado da porta; se a fala diz que entrou, passa pela porta aberta
+      const a = r.actors[0], k2 = entra ? CURVA.suave(lim((kf - .62) / .3)) : 0, p0 = [.95, 0, -.75], p1 = [0, 0, -2.05];
+      a.p = [p0[0] + (p1[0] - p0[0]) * k2, a.p[1], p0[2] + (p1[2] - p0[2]) * k2];
+      if (k2 > 0 && k2 < 1) a.o = { ...a.o, walk: k2 * 9, walkAmp: 1.1 };
+      r.actors.slice(1).forEach((b, i) => { if (!b._transito) b.p = [-1.2 - i * .7, b.p[1], -.6]; });
+      if (r.cam) { const dx = .45 - r.cam.at[0]; r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2]], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] }; }
+    }
+    if (!r || !s.vis) return r;
+    // sentado num parque: o banco fica na grama, ao lado do caminho de pedestres (nunca em cima do caminho)
+    if (/sentad/.test(norm(s.vis.postura || '')) && /^(parque|praca|jardim)$/.test(norm(s.mundo || '')) && r.actors && r.actors.length) {
+      const dx = 1.85; r.actors.forEach(a => { a.p = [a.p[0] + dx, a.p[1], a.p[2]]; });
+      if (r.cam) r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2]], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] };
+    }
+    const a0 = r.actors && r.actors[0], base = a0 ? a0.p : [0, 0, 0], hc = a0 ? a0.h : 1.65, sd = (s.fala || '').length;
+    let itens = (s.vis.itens || []).slice(0, 8);
+    // material de estudo/trabalho com o personagem sentado vai em cima de uma mesa ao lado dele
+    const DE_MESA = /\b(caderno|livro|apostila|lapis|caneta|notebook|laptop|prova|dever|copo|xicara|prato)\b/;
+    if (/sentad/.test(norm(s.vis.postura || '')) && itens.some(x => DE_MESA.test(norm(x.nome || ''))) && !itens.some(x => /\bmesa|escrivaninha/.test(norm(x.nome || ''))))
+      itens = [{ nome: 'escrivaninha', tamanho: 0, onde: 'lado', qtd: 1, _mesa: 1 }, ...itens];
+    for (let it of itens) {
+      // porta vista do lado de fora é a frente de uma casa, não uma porta solta no meio da rua
+      const fora = /^portas?( (de|da) casa)?$/.test(norm(it.nome || '')) && !/casa|quarto|sala|cozinha|banheiro|escola|escritorio|loja/.test(norm(s.mundo || ''));
+      if (fora || /^(onibus|taxi|ambulancia|viatura|carro_sedan|moto_esportiva|bicicleta)$/.test((resolve(it.nome) || {}).id || '')) r.actors = r.actors.filter(a => !a._transito);   // tira o trânsito de fundo para não atravessar o objeto
+      const res = resolve(it.nome); if (!res) continue;
+      // tamanho vem em múltiplos da altura do personagem na cena (1 = da altura dele); sem tamanho, usa o natural em metros
+      const tam = Math.max(.003, Math.min(DE_MESA.test(norm(it.nome || '')) ? .4 : 40, +it.tamanho > 0 ? +it.tamanho * hc : res.tam)), qtd = Math.max(1, Math.min(14, Math.round(+it.qtd || 1)));
+      if (res.tipo === 'char') { const ch = CHARS[res.id], h = res.tam, o = { ...(ch.o || {}), t: f };
+        const comp = h * .6, lado = sd % 2 ? 1 : -1;
+        // REGRA: veículo de rua sempre no centro da pista, subindo ou descendo a rua (de frente ou de costas para a câmera), nunca atravessa de lado
+        if (ch.move && !ch.voa && !ch.navega) {
+          const vai = /\b(passou|passa|passando|foi embora|partiu|partindo|se afast\w*|sumiu|arrancou|saiu)\b/.test(norm(s.fala || '') + ' ' + norm(it.onde || '')), dz = vai ? -1 : 1;
+          const k = lim(f / Math.max(1, (n || 60) * .8 - 1)), e = 1 - Math.pow(1 - k, 2.4), ld = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : lado;
+          for (let i = 0; i < Math.min(qtd, 3); i++) { const z = (dz > 0 ? base[2] - 22 + (22 - Math.max(2.8, h * .42)) * e : base[2] - 2.8 - 17 * e) - i * 7, oo = { ...o, dirz: dz, t: dz > 0 ? e * 70 : f };
+            r.actors.push(Object.assign(ator(oo, [Math.min(qtd, 3) > 1 ? (i % 2 ? .45 : -.45) * ld : 0, 0, z], h, ch.draw ? { draw: c => ch.draw(c, { ...oo }) } : undefined), { gray: r.gray || 0 })); }
+          continue;
+        }
+        for (const [i, p] of posicoes({ ...it, onde: /fundo|atras|longe|direit|esquerd/.test(norm(it.onde || '')) ? it.onde : 'atrás' }, Math.min(qtd, 3), base, hc, comp, sd).entries()) { const pp = [base[0] + lado * (.15 * comp + i * comp * .9) * (/esquerd/.test(norm(it.onde || '')) ? -1 : 1), 0, base[2] - Math.max(1.4, comp * .95) - i * .5]; r.actors.push(Object.assign(ator(o, pp, h, ch.draw ? { draw: c => ch.draw(c, { ...o }) } : undefined), { gray: r.gray || 0 })); } continue; }
+      if (res.tipo === 'emoji') { for (const p of posicoes(it, qtd, base, hc, tam, sd)) r.actors.push(Object.assign(emojiAtor(res.emoji, p, tam), { gray: r.gray || 0 })); continue; }
+      const L0 = ajusta(res.fn(f), tam, res.chata), bx = caixa(L0), larg = Math.max(bx.w, .02);
+      // aparece com um pulinho no começo da cena
+      const e = Math.min(1, mola(f / 30, 2.2, .45)), sc = Math.max(.001, e);
+      posicoes(it, qtd, base, hc, larg, sd).forEach((p, i) => {
+        let L = L0.map(o => ({ ...o, p: [o.p[0] * sc, o.p[1] * sc, o.p[2] * sc], s: o.s.map(v => v * sc) }));
+        if (r._mesaP && DE_MESA.test(norm(it.nome || '')) && tam < .6) p = [r._mesaP[0] + (i - .5) * larg * 1.2, r._mesaP[1], r._mesaP[2]];
+        L = at(L, p[0], p[2], (i * 1.7 + sd) % 6.28 * (/fila/.test(norm(it.arranjo || '')) ? 0 : .15), p[1]);
+        if (it._mesa || /^(mesa|escrivaninha)$/.test(norm(it.nome || ''))) r._mesaP = [p[0] - Math.sign(p[0] - base[0] || 1) * bx.w * .3, bx.h * .99, p[2] + .05];
+        (r.near || (r.near = [])).push(...L);
+      });
+    }
+    // postura do personagem principal (vinda da direção de arte): sentado de verdade, deitado/dormindo no chão ou na cama
+    const post = norm(s.vis.postura || '');
+    if (a0 && a0.o && !(CHARS[s.p1] || {}).draw && post) {
+      if (/sentad/.test(post)) { a0.o = { ...a0.o, sit: 40 };
+        if (!(s.vis.itens || []).some(x => /embaixo|sob|debaixo/.test(norm(x.onde || '')))) (r.near || (r.near = [])).push(...at(ajusta(bancoPraca(), hc * .36), base[0], base[2] - .12)); }
+      else if (/deitad|dormi/.test(post)) {
+        const o = { ...a0.o, ...(/dormi/.test(post) ? { face: 'sono', zzz: f, lid: .1 } : {}), walk: undefined, armL: POSE.repouso[0], armR: POSE.repouso[1] }, desenho = a0.draw;
+        if (r._cama) a0.p = [r._cama[0], r._cama[2], r._cama[1]];   // em cima da cama
+        a0.o = o; a0.draw = c => { c.save(); c.translate(300, 790); c.rotate(-Math.PI / 2); c.translate(-300, -540); if (desenho) desenho(c); else drawChar(c, o); c.restore(); };
+      }
+    }
+    const ef = norm(s.vis.efeito || '');
+    if (ef) {
+      if (/gota|gigante/.test(ef) && /chuv|gota/.test(ef)) r.particles = ['gotas', f, 22];
+      else if (/chuv/.test(ef)) r.particles = ['chuva', f, 90];
+      else if (/neve/.test(ef)) r.particles = ['neve', f, 70];
+      else if (/vento|ventania/.test(ef)) r.particles = ['vento', f, 40];
+      else if (/folha/.test(ef)) r.particles = ['folhas', f, 18];
+      else if (/brasa|fogo|fagulha/.test(ef)) r.particles = ['brasas', f, 30];
+      else if (/estrela/.test(ef)) r.particles = ['estrelas', f, 60];
+      else if (/vagalume/.test(ef)) r.particles = ['vagalume', f, 20];
+      else if (/poeira/.test(ef)) r.particles = ['poeira', f, 30];
+    }
+    return r;
+  };
+  // gotas gigantes: gotas grandes e contornadas caindo e estourando no chão
+  { const _p = particles; particles = function (kind, f, n = 20, cor) {
+      if (kind !== 'gotas') return _p(kind, f, n, cor);
+      for (let i = 0; i < n; i++) { const R = k => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, s = 26 + R(3) * 34, x = R(1) * W, ciclo = 50 + R(4) * 30, k = ((f + R(2) * ciclo) % ciclo) / ciclo, y = -100 + k * (H * .95);
+        x2.save(); x2.translate(x, y); x2.lineWidth = 7; x2.strokeStyle = INK; x2.fillStyle = 'rgba(150,210,255,.85)'; x2.beginPath(); x2.moveTo(0, -s * 1.6); x2.quadraticCurveTo(s, 0, 0, s); x2.quadraticCurveTo(-s, 0, 0, -s * 1.6); x2.fill(); x2.stroke();
+        x2.fillStyle = 'rgba(255,255,255,.8)'; x2.beginPath(); x2.ellipse(-s * .3, -s * .1, s * .15, s * .3, -.3, 0, 7); x2.fill(); x2.restore(); }
+    }; }
+  window.DIRECAO = { resolve, existe, validaReceita, guarda, apaga, carrega, carregou, RECEITAS, chaveDe, PRONTOS, catalogo: () => [
+    'grama', 'formiga', 'folha', 'poça/lago', 'gota de água', 'porta', 'cogumelo', 'pedra', 'árvore', 'pinheiro', 'palmeira', 'arbusto', 'flores', 'cacto', 'casa', 'prédio', 'poste', 'semáforo', 'placa de pare', 'cone', 'banco de praça', 'lixeira', 'hidrante', 'caixote', 'baú', 'cofre', 'cerca', 'nuvem',
+    'piano', 'computador', 'fogão', 'cama', 'mesa', 'televisão', 'plantas', 'caixas de mudança', 'microfone', 'aparelho de musculação', 'cavalete de pintura', ...Object.values(RECEITAS).map(r => r.nome)] };
+})();

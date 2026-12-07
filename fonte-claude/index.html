@@ -1,0 +1,119 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Estúdio Short Cartoon</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap">
+<style>/* palco escuro de cinema sobre papel cálido; ação em âmbar */
+:root{--bg:#f4efe7;--card:#fffdf8;--fg:#2a2118;--mut:#6f6354;--line:#ddd2c0;--acc:#b8531a;--accfg:#fff8ee;--ok:#2f7a45;--bad:#b3261e;--stage:#1b1612}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130f;--card:#221c16;--fg:#f1e8da;--mut:#a89a86;--line:#3a3025;--acc:#e07a3a;--accfg:#1b1209;--ok:#6fcf8a;--bad:#ff8a80;--stage:#0d0a08;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17130f;--card:#221c16;--fg:#f1e8da;--mut:#a89a86;--line:#3a3025;--acc:#e07a3a;--accfg:#1b1209;--ok:#6fcf8a;--bad:#ff8a80;--stage:#0d0a08;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:Montserrat,system-ui,sans-serif;font-size:15px;line-height:1.45;padding-block:12px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1{font-size:22px;font-weight:800;margin:0;text-wrap:balance}h2{font-size:17px;margin:0 0 4px;font-weight:700}p{margin:0}header p{color:var(--mut)}
+.peq{font-size:13px;color:var(--mut)}
+.palco{display:flex;flex-direction:column;gap:10px}
+.tela{background:var(--stage);border-radius:10px;padding:8px;display:flex;justify-content:center}
+canvas{height:min(62vh,640px);width:auto;max-width:100%;aspect-ratio:9/16;border-radius:4px;display:block}
+.ctl{display:flex;align-items:center;gap:10px}.ctl input{flex:1;min-width:0;accent-color:var(--acc)}#tempo{font-variant-numeric:tabular-nums;font-size:13px;color:var(--mut);white-space:nowrap}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--fg);cursor:pointer}
+button.prim{background:var(--acc);color:var(--accfg);border-color:var(--acc)}button.perigo{color:var(--bad)}button.grande{width:100%}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.painel{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.resumo{display:flex;gap:24px}.resumo div{display:flex;flex-direction:column}.rot{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.resumo b{font-size:26px;font-variant-numeric:tabular-nums}.ok{color:var(--ok)}.aviso{color:var(--bad)}
+progress{width:100%;height:10px;accent-color:var(--acc)}#msgexp.erro,#erroc{color:var(--bad)}#msgexp.ok{color:var(--ok)}video{width:100%;max-height:60vh;background:#000;border-radius:6px}
+.cena{background:var(--card);border:1px solid var(--line);border-radius:8px;margin-top:8px}
+summary{display:flex;gap:10px;align-items:center;padding:10px 12px;min-height:44px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary b{width:26px;color:var(--acc);font-variant-numeric:tabular-nums}.fala{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.d{color:var(--mut);font-size:13px;font-variant-numeric:tabular-nums}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:4px 12px 12px}.w2{grid-column:1/-1}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--mut);min-width:0}
+input,select,textarea{font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;min-height:40px;min-width:0;width:100%}
+textarea{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.acoes,.barra{display:flex;flex-wrap:wrap;gap:8px;padding:0 12px 12px}.barra{padding:10px 0 0}
+pre{margin:6px 0;padding:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;overflow-x:auto;font-size:12px;white-space:pre}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+#msgia.erro{color:var(--bad)}#msgia.ok{color:var(--ok)}.painel>label{font-weight:700;color:var(--fg);font-size:14px}
+.roteiro{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;user-select:text}
+.avanc>summary{background:var(--card);border:1px solid var(--line);border-radius:8px;font-weight:700}.avanc[open]>summary{margin-bottom:12px}.avanc section{margin-bottom:20px}
+.painel textarea{font-family:inherit;font-size:15px}#msgmuda.ok{color:var(--ok)}#msgmuda.erro{color:var(--bad)}
+#msgaud.ok{color:var(--ok)}#msgaud.erro{color:var(--bad)}
+label.chk{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--fg);min-height:32px}label.chk input{width:auto;min-height:0}
+header{position:relative}.assist{float:right;display:flex;flex-direction:column;gap:2px;margin:0 0 6px 10px;font-size:11px;color:var(--mut)}.assist label{font-size:11px;color:var(--mut);font-weight:600}.assist select{min-height:36px;padding:4px 6px;font-size:13px;font-weight:700;width:auto}
+.externo{display:flex;flex-direction:column;gap:8px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.externo ol{margin:0;padding-left:18px}.externo textarea{font-family:inherit;font-size:14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}.chips button{flex:none;min-height:36px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:600}.chips button.on{background:var(--acc);color:var(--accfg);border-color:var(--acc)}
+.temas{display:grid;margin-top:2px}.temas button{text-align:left;font-weight:500;font-size:14px;min-height:42px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:6px 2px}
+.ideias{display:grid;gap:6px}.ideias button{text-align:left;font-weight:600;min-height:44px}
+.sb-topo{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}.sb-grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:8px}
+.sb-card{background:var(--stage);border:2px solid transparent;border-radius:8px;padding:3px;color:#f1e8da;font-size:12px;line-height:1.25;cursor:pointer;text-align:left;min-height:0;font-weight:500}
+.sb-card.sel{border-color:var(--acc)}.sb-card canvas{width:100%;height:auto;aspect-ratio:9/16;display:block;border-radius:5px;background:#2a2633}.sb-card .n{color:#ffd23a;font-weight:800}.sb-card span{display:block;padding:3px 2px 1px;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.sb-ed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}.sb-ed .w2{grid-column:1/-1}.sb-ed b{grid-column:1/-1}
+.sb-bt{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.sugestao{display:flex;flex-direction:column;gap:4px;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.meus-lista{display:grid;gap:8px}.meu{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:8px}.meu img{width:64px;aspect-ratio:9/16;object-fit:cover;border-radius:6px;background:#2a2633}
+.meu .bts{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.meu .bts button{min-height:36px;padding:0 10px;font-size:13px}.meu video{grid-column:1/-1;width:100%;max-height:60vh;background:#000;border-radius:6px}
+#baixaUltimo,#compartilhaUltimo{display:none!important}#criar input{box-sizing:border-box}#criar .linha2{display:flex;gap:8px}#criar .linha2 .prim{flex:1}
+.trilho{height:14px;border-radius:99px;background:var(--line);overflow:hidden}#pipeBar{height:100%;width:0;background:var(--acc);border-radius:99px;transition:width .4s ease}
+.pipe-txt{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:14px}#pipePct{font-variant-numeric:tabular-nums}
+.etapas{display:flex;gap:6px;list-style:none;padding:0;margin:8px 0 0;font-size:12px;color:var(--mut)}.etapas li{flex:1;text-align:center;padding:4px 0;border-top:3px solid var(--line)}
+.etapas li.feito{color:var(--ok);border-color:var(--ok)}.etapas li.agora{color:var(--fg);border-color:var(--acc);font-weight:700}
+#pronto{display:flex;flex-direction:column;gap:8px}#videoFinal{width:100%;max-height:70vh;background:#000;border-radius:8px}#pipeErro{margin:0}
+@media (prefers-reduced-motion:reduce){#pipeBar{transition:none}}
+</style>
+<main>
+<header><div class="assist"><label for="assist">Assistente</label><select id="assist"><option value="claude">Claude</option><option value="gpt">ChatGPT</option><option value="outro">Outro assistente</option></select></div><h1>Estúdio Short Cartoon</h1><p>Escreva o tema e toque em Criar vídeo. O Claude escreve a história, cria as cenas e a voz, e o vídeo vertical de 60 s sai pronto.</p><p id="carregando" class="peq" role="status">Carregando o motor 3D (three.js)...</p></header>
+<section class="painel" id="criar"><label for="tema">Tema do vídeo</label><input id="tema" placeholder="ex.: E se você fosse um legionário romano?" maxlength="200">
+<div class="linha2"><button id="criarVideo" class="prim grande">Criar vídeo</button><button id="sorteiaTema2" type="button">Sortear tema</button></div>
+<div class="linha2"><button id="ideias10" type="button" class="grande">Me dê 10 ideias</button></div><div id="ideias" class="ideias" hidden></div><p id="msgIdeias" class="peq" role="status"></p><div id="extIdeias" class="externo" hidden><b>10 ideias pelo <span class="extNome">ChatGPT</span></b><ol class="peq"><li>Toque em <b>Copiar pedido</b> e cole no <span class="extNome">ChatGPT</span>.</li><li>Copie a resposta inteira, cole abaixo e toque em <b>Mostrar ideias</b>.</li></ol><button id="extIdCopia" type="button" class="grande">Copiar pedido</button><textarea id="extIdResp" rows="4" placeholder="Cole aqui a resposta"></textarea><button id="extIdOk" type="button" class="prim grande">Mostrar ideias</button><p id="extIdMsg" class="peq" role="status"></p></div>
+<label class="chk"><input id="revisarSB" type="checkbox" checked> Mostrar o storyboard para eu aprovar antes de gravar</label>
+<div id="pipe" hidden><div class="trilho" role="progressbar" aria-labelledby="pipeEtapa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="pipeBar"></div></div>
+<div class="pipe-txt"><span id="pipeEtapa" role="status">Começando...</span><b id="pipePct">0%</b></div>
+<ol class="etapas" id="etapas"><li data-e="historia">História</li><li data-e="cenas">Cenas</li><li data-e="arte">Arte</li><li data-e="coord">Revisão</li><li data-e="story">Storyboard</li><li data-e="voz">Voz</li><li data-e="video">Vídeo</li></ol>
+<p class="peq" id="pipeDica">Deixe esta tela aberta. A primeira vez demora mais, porque a voz é baixada para o aparelho.</p></div>
+<p id="pipeErro" class="erro" role="alert" hidden></p>
+<div id="externo" class="externo" hidden><b id="extTit">Roteiro pelo ChatGPT</b><ol class="peq"><li>Toque em <b>Copiar pedido</b> e cole numa conversa nova do <span class="extNome">ChatGPT</span>.</li><li>Quando ele responder, copie a resposta inteira.</li><li>Cole abaixo e toque em <b>Continuar</b>.</li></ol>
+<button id="extCopia" type="button" class="grande">Copiar pedido</button><textarea id="extResp" rows="5" placeholder="Cole aqui a resposta"></textarea><button id="extOk" type="button" class="prim grande">Continuar</button><button id="extCancela" type="button">Cancelar</button><p id="extMsg" class="peq" role="status"></p></div>
+<div id="sb" hidden><div class="sb-topo"><b>Storyboard</b><span id="sbInfo" class="peq"></span></div>
+<p class="peq">Um quadro de cada cena. Toque numa cena para trocar o plano, a expressão, o gesto, o cenário ou quem aparece. A voz vai sendo gravada enquanto você revisa.</p>
+<div id="sbGrade" class="sb-grade"></div>
+<div id="sbEd" class="sb-ed" hidden></div>
+<div class="sb-bt"><button id="sbAprova" class="prim grande">Aprovar e gerar vídeo</button><button id="sbRefaz" class="grande">Refazer o roteiro</button></div></div>
+<div id="pronto" hidden><video id="videoFinal" controls playsinline></video>
+<div id="sugestao" class="sugestao" hidden><span class="rot">Título sugerido</span><b id="sugTitulo"></b><span id="sugTags" class="peq"></span><button id="copiaSug" type="button">Copiar título e hashtags</button></div>
+<button id="baixarFinal" class="prim grande">Baixar MP4</button><button id="ajustaSB" class="grande">Ajustar no storyboard</button><button id="outroVideo" class="grande">Criar outro vídeo</button><p id="msgFinal" class="peq" role="status"></p></div>
+</section>
+<section class="painel" id="meus" hidden><label>Meus vídeos</label><p class="peq">Os últimos 8 vídeos ficam guardados neste aparelho.</p><div id="meusLista" class="meus-lista"></div><p id="msgMeus" class="peq" role="status"></p></section>
+<details class="avanc" id="avancado"><summary>Opções avançadas</summary>
+<section class="painel"><label>Só criar as cenas</label><p class="peq">Cria o roteiro e as cenas sem gravar o vídeo, para você revisar antes.</p><button id="gera" class="grande">Criar cenas com IA</button><p id="msgia" role="status" class="peq"></p></section>
+<section class="palco"><div class="tela"><canvas width="1080" height="1920"></canvas></div>
+<div class="ctl"><button id="play" class="prim">Reproduzir</button><input id="seek" type="range" min="0" max="1799" value="0" aria-label="Posição do vídeo"><span id="tempo">0,0 / 60,0 s</span></div><p id="msgprev" class="peq" role="status"></p></section>
+<section class="painel"><div class="resumo"><div><span class="rot">Duração</span><b id="tot">—</b></div><div><span class="rot">Cenas</span><b id="ncenas">—</b></div></div>
+<p id="meta" class="peq"></p>
+<button id="exp" class="prim grande">Baixar MP4</button><button id="canc" class="grande" hidden>Cancelar</button>
+<progress id="prog" value="0" max="1" hidden></progress><p id="msgexp" role="status"></p><video id="previa" controls playsinline hidden></video>
+<p class="peq">Baixar MP4 salva o vídeo pronto. Se você mudou algo depois da última gravação, ele grava de novo antes (quadro a quadro; pode levar vários minutos no celular). O vídeo sai com narração, música e efeitos.</p></section>
+<section><h2>Roteiro gerado</h2><p id="sinopse" class="peq"></p><p id="roteiro" class="roteiro"></p><p id="palavras" class="peq"></p></section>
+<section class="painel"><label for="arqaudio">Áudio do vídeo: narração, música e efeitos</label><p class="peq">Anexe sua gravação ou a voz gerada (MP3, M4A ou WAV). A página ajusta a duração das cenas e das legendas à fala e coloca o áudio no vídeo exportado. Crie as cenas primeiro, depois anexe o áudio.</p><label class="chk"><input id="chkmus" type="checkbox" checked> Música de fundo</label><label class="chk"><input id="chkefx" type="checkbox" checked> Efeitos sonoros</label><p class="peq">A música e os efeitos são criados pela própria página e seguem a história: música leve, tensa ou misteriosa conforme a cena, silêncio quando o tempo para. Eles ficam abaixo da voz. Tudo isso entra no MP4.</p><button id="piper" class="prim grande">Gerar narração (pt-BR)</button><label>Qual voz<select id="vozModelo"><optgroup label="Kokoro (mais natural)"><option value="kokoro-nicola" selected>Nicola</option><option value="kokoro-alex-grave">Alex grave</option><option value="kokoro-alex-santa">Alex e Santa</option></optgroup><optgroup label="Piper"><option value="faber">Faber</option></optgroup></select></label><label id="rotTom">Timbre da voz<select id="vozTom"><option value="1">Voz original (mais aguda)</option><option value="0.96">Voz média, homem de 35 anos</option><option value="0.9" selected>Voz grave, homem de 35 anos</option></select></label><label hidden>Ritmo da fala<select id="vozRitmo"><option value="1.6">Calmo</option><option value="1.45" selected>Como o Guilherme fala</option><option value="1.2">Rápido</option><option value="1.0">Ágil</option></select></label><label class="chk" id="rotEmo"><input id="vozEmo" type="checkbox" checked> Voz expressiva (muda o ritmo e a entonação conforme a expressão da cena; só nas vozes Piper)</label><label class="chk"><input id="narrAuto" type="checkbox" checked> Gerar a narração automaticamente junto com as cenas (o vídeo segue o tempo da voz)</label><p class="peq">A voz roda no seu aparelho, sem enviar nada para fora. Na primeira vez baixa cerca de 120 MB (Kokoro) ou 100 MB (Piper) e leva alguns minutos; depois a voz Kokoro fica guardada no aparelho. Timbre só vale para as vozes Piper.</p><input id="arqaudio" type="file" accept="audio/*"><button id="semaud" class="grande" hidden>Remover áudio</button><p id="msgaud" class="peq" role="status"></p></section>
+<section class="painel"><label for="pedido">Pedir uma mudança</label><p class="peq">Diga o que quer mudar no vídeo, como você falaria comigo. Ex.: "troque o final por uma piada", "deixe a cena do castelo à noite", "o tempo para quando o dragão aparece".</p><textarea id="pedido" rows="3" maxlength="400" placeholder="O que você quer mudar?"></textarea><button id="muda" class="prim grande">Aplicar mudança</button><button id="desfaz" class="grande" hidden>Desfazer última mudança</button><p id="msgmuda" class="peq" role="status"></p></section>
+<section class="painel" id="banco"><label>Banco de temas</label><span class="rot">Formato do vídeo</span><div id="formatos" class="chips"></div><p id="formatoDesc" class="peq"></p><span class="rot">Temas prontos</span><div id="catTemas" class="chips"></div><div id="listaTemas" class="temas"></div><button id="sorteiaTema">Sortear um tema</button></section>
+<section class="painel"><label>Modo série</label><p class="peq">Os próximos vídeos continuam a história do anterior, com os mesmos personagens e o mesmo cenário, sempre terminando com um gancho para o episódio seguinte.</p><label class="peq" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="serieOn"> Ligar o modo série</label><input id="serieNome" placeholder="Nome da série (ex.: O Cachorro e o Policial)" maxlength="60"><input id="serieTema" placeholder="Assunto da série (ex.: filosofia estoica)" maxlength="120"><p id="serieInfo" class="peq" role="status"></p><button id="serieNovo">Começar uma série nova</button></section>
+<section class="painel" hidden><label>Usar o ChatGPT (ou outro assistente) para criar o roteiro</label><p class="peq">Funciona em qualquer aparelho, sem conta do Claude. 1) Escreva o tema no campo lá em cima. 2) Toque em Copiar pedido e cole no ChatGPT. 3) Cole a resposta aqui embaixo e toque em Criar cenas.</p><button id="copiaPedido" class="grande">Copiar pedido para o ChatGPT</button><textarea id="respostaGpt" rows="5" placeholder="Cole aqui a resposta do ChatGPT"></textarea><button id="aplicaGpt" class="prim grande">Criar cenas com a resposta</button><p id="msggpt" class="peq" role="status"></p></section>
+<details class="avanc"><summary>Ajustes manuais (opcional)</summary>
+<section><h2>Cenas</h2><p class="peq">Criadas automaticamente a partir do tema. Só mexa aqui se quiser mudar algo. Enquanto você não criar as cenas com IA, o que aparece é um pequeno exemplo.</p><div id="cenas"></div>
+<div class="barra"><button id="nova">Adicionar cena</button><button id="restaura">Voltar ao exemplo</button></div></section>
+<section><h2>Colar roteiro</h2><p class="peq">Uma cena por linha, campos separados por barra vertical.</p><pre id="ajuda"></pre><p id="chaves" class="peq"></p>
+<textarea id="cola" rows="6" placeholder="1.3 | Você é legionário. | dia | legionario | | surpresa | repouso | perto |"></textarea>
+<div class="barra"><button id="aplica" class="prim">Aplicar roteiro</button><button id="copia">Copiar roteiro atual</button></div><p id="erroc" class="peq" role="status"></p></section>
+</details>
+</details>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
+<script type="module">
+// three.js r187 (MIT) direto da CDN oficial; o resto do motor carrega em seguida, na ordem
+import * as T from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js';
+window.THREE = T; window.dispatchEvent(new Event('three-pronto'));
+</script>
+<script>
+{const L=['motor/movimento.js','motor/motor3d.js','motor/personagem.js','motor/pecas.js','motor/trilha.js','motor/estudio.js','elenco.js','motor/rostos.js','veiculos.js','mundo3d.js','mar.js','objetos.js','vistas.js','motor/acoes.js','motor/direcao.js','ui.js','biblioteca.js'];
+ const vai=()=>{const ult=L.length-1;L.forEach((src,i)=>{const e=document.createElement('script');e.src=src;e.async=false;if(i===ult)e.onload=()=>{const c=document.getElementById('carregando');if(c)c.remove();const ce=document.getElementById('cerebro'),ini=document.getElementById('gera').closest('section');if(ce&&ini)ini.after(ce);};document.body.appendChild(e);});};
+ if(window.THREE)vai();else{addEventListener('three-pronto',vai,{once:true});setTimeout(()=>{if(!window.THREE){const c=document.getElementById('carregando');if(c)c.textContent='Não consegui carregar o three.js da internet. Verifique a conexão e recarregue a página.';}},20000);}}
+</script>
+</body></html>
