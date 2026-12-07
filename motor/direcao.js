@@ -101,7 +101,8 @@
   function resolve(nome) {
     const t = norm(nome), k = chaveDe(nome);
     if (/\bespelho/.test(t)) return { tipo: 'espelho', tam: 1 };   // moldura 3D + reflexo 2D do personagem
-    if (/\b(sombra|silhueta)\b/.test(t) && !/arvore|predio|casa|nuvem|poste|muro|ponte|montanha|guarda-?sol|chapeu|chao|calcada/.test(t)) return { tipo: 'sombra', tam: 1 };   // silhueta escura igual ao personagem
+    const dm = t.match(/^(?:(?:a|o|um|uma)\s+)?(sombra|silhueta|clone|gemeo|gemea|duplo|sosia|copia|estatua|fantasma|espirito)\b/);   // versão derivada de alguém: sombra, clone, estátua, fantasma
+    if (dm && !/arvore|predio|casa|nuvem|poste|muro|ponte|montanha|guarda-?sol|chapeu|chao|calcada/.test(t)) return { tipo: 'derivado', modo: MODO[dm[1]], rest: t.slice(dm[0].length), tam: 1 };
     for (const [re, id] of VIVOS) if (re.test(t) && CHARS[id]) return { tipo: 'char', id, tam: 1.65 * (CHARS[id].escala || 1), vivo: true };
     for (const [re, id] of VEICULOS) if (re.test(t) && CHARS[id]) return { tipo: 'char', id, tam: 1.65 * (CHARS[id].escala || 1) };
     const r2 = RECEITAS[k] || (Object.keys(RECEITAS).filter(key => key && (k.includes(key) || key.includes(k))).map(key => RECEITAS[key])[0]);
@@ -118,14 +119,37 @@
   // ---------- sombra viva e reflexo: copiam o desenho do personagem principal ----------
   const OFF = typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: 600, height: 1000 }) : null;
   const desenhaHeroi = (c, a0, f) => { if (!a0) return; if (a0.draw) a0.draw(c); else drawChar(c, { ...a0.o, t: f }); };
-  // sombra: o personagem pintado de escuro; deitada no chão, levanta-se até ficar de pé e igual a ele
-  function desenhaSombra(c, a0, e, f) {
-    if (!OFF || !a0) return; const x = OFF.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 600, 1000); x.save(); desenhaHeroi(x, a0, f); x.restore();
-    x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a1228'; x.fillRect(0, 0, 600, 1000); x.globalCompositeOperation = 'source-over';
-    c.save(); c.translate(300, 975); c.rotate(-(1 - e) * 1.5); c.scale(1 + .25 * (1 - e), 1); c.translate(-300, -975); c.globalAlpha = .6 + .35 * e; c.drawImage(OFF, 0, 0); c.restore();
+  // "versões derivadas": a sombra, o clone, a estátua e o fantasma de alguém são o PRÓPRIO desenho dele, transformado. Vale para qualquer sujeito.
+  const MODO = { sombra: 'sombra', silhueta: 'sombra', clone: 'clone', gemeo: 'clone', gemea: 'clone', duplo: 'clone', sosia: 'clone', copia: 'clone', estatua: 'estatua', fantasma: 'fantasma', espirito: 'fantasma' };
+  function desenhaDerivado(c, sub, modo, e, f) {
+    if (!OFF || !sub) return; const x = OFF.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 600, 1000); x.save(); sub.draw(x, f); x.restore();
+    if (modo === 'sombra') { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a1228'; x.fillRect(0, 0, 600, 1000); }                       // tudo vira silhueta escura
+    else if (modo === 'estatua') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(150,157,168,.8)'; x.fillRect(0, 0, 600, 1000); }   // cinza de pedra, mantém os traços
+    else if (modo === 'fantasma') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(235,245,255,.6)'; x.fillRect(0, 0, 600, 1000); }  // esbranquiçado
+    x.globalCompositeOperation = 'source-over';
+    c.save();
+    if (modo === 'sombra') { c.translate(300, 975); c.rotate(-(1 - e) * 1.5); c.scale(1 + .25 * (1 - e), 1); c.translate(-300, -975); c.globalAlpha = .6 + .35 * e; }   // deitada no chão, levanta e fica de pé
+    else if (modo === 'fantasma') { c.translate(0, -30 - Math.sin(f * .12) * 14); c.globalAlpha = .62; }                                                    // flutua, translúcido
+    c.drawImage(OFF, 0, 0); c.restore();
   }
+  // quem é o sujeito: um bicho citado ("sombra do gato"), o segundo personagem, ou o personagem principal
+  function sujeitoDe(rest, fl, r, a0, s) {
+    const alvo = norm(rest || '');
+    if (alvo) for (const [re, id] of [...VIVOS, ...VEICULOS.filter(([, i]) => ['gato', 'cachorro', 'cavalo', 'vaca'].includes(i))]) if (re.test(alvo) && CHARS[id] && CHARS[id].draw) { const ch = CHARS[id]; return { draw: (c, f) => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...(ch.o || {}), t: f }), h: 1.65 * (ch.escala || 1) }; }
+    const a1 = r.actors[1], n2 = s.p2 && CHARS[s.p2] ? norm(CHARS[s.p2].nome || '') : '', n1 = s.p1 && CHARS[s.p1] ? norm(CHARS[s.p1].nome || '') : '';
+    if (a1 && n2 && (alvo.includes(n2) || (fl.includes(n2) && !(n1 && fl.includes(n1))))) return { draw: (c, f) => desenhaHeroi(c, a1, f), h: a1.h };
+    return { draw: (c, f) => desenhaHeroi(c, a0, f), h: a0.h };
+  }
+  // o próprio personagem vira estátua / fantasma ("virou estátua", "virou fantasma"): troca o desenho dele
+  function tingirAtor(a, modo, f) { if (!a || a._tingido) return; a._tingido = 1; const d0 = a.draw; a.draw = c => desenhaDerivado(c, { draw: (x, ff) => d0 ? d0(x) : drawChar(x, { ...a.o, t: ff }) }, modo, 1, f || 0); }
   // gatilhos: o que a fala cita e o motor sabe mostrar entra na cena mesmo que a direção de arte tenha esquecido
   const SOMBRA_VIVA = /\b(sombra (dele|dela|de si|do (homem|menino|rapaz|cara|garoto|personagem|protagonista)|igual|identica|tomou|ganhou|levantou|se levantou|ergueu|virou|ficou|comecou|estava|seguiu|copiou|criou vida|ganha vida)|(sua|minha|a propria|uma|essa|aquela) sombra\b(?! d[aeo]s? (arvore|predio|casa|nuvem|poste|muro|ponte|montanha)))/;
+  const GATILHOS = [[/\bespelho/, 'espelho'], [SOMBRA_VIVA, 'sombra do personagem'],
+    [/\b(clone|gemeo|gemea|duplo|sosia|copia (dele|dela|de si|identica))\b/, 'clone do personagem'],
+    [/\bestatua (dele|dela|de si|igual)/, 'estatua do personagem'], [/\b(fantasma|espirito|alma) (dele|dela|de si)\b/, 'fantasma do personagem']];
+  const DERIV_DE = /\b(sombra|silhueta|clone|gemeo|estatua|fantasma|espirito)\s+d[aeo]s?\s+([a-z]+)/g;
+  const INANIMADO = /^(arvore|arvores|predio|casa|nuvem|nuvens|poste|muro|ponte|montanha|chao|calcada|medo|passado|futuro|duvida|tempo|mal|destino|noite|dia|silencio|sol|lua|ceu|mundo|vida|morte|rua|guarda|chapeu|janela|porta|parede|mesa|cadeira|bosque|floresta|mar|rio)$/;
+  const VIROU_ESTATUA = /\b(virou|ficou|se transformou em|transformou-se em) (uma |de )?(estatua|pedra)\b/, VIROU_FANTASMA = /\b(virou|ficou|se transformou em|transformou-se em) (um )?fantasma\b/;
   // ---------- montar os itens na cena ----------
   function emojiAtor(emoji, p, h) { return ator({}, p, h, { draw: c => { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
     c.shadowColor = INK; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.shadowOffsetX = Math.cos(a) * 10; c.shadowOffsetY = Math.sin(a) * 10; c.fillText(emoji, 300, 700); } c.shadowColor = 'transparent'; c.fillText(emoji, 300, 700); c.restore(); } }); }
@@ -175,8 +199,10 @@
       itens = [{ nome: 'escrivaninha', tamanho: 0, onde: 'lado', qtd: 1, _mesa: 1 }, ...itens];
     {
       const fl2 = norm(s.fala || ''), tem = re => itens.some(x => re.test(norm(x.nome || '')));
-      if (/\bespelho/.test(fl2) && !tem(/espelho/)) itens = [...itens, { nome: 'espelho', tamanho: 0, onde: 'lado', qtd: 1 }];
-      if (SOMBRA_VIVA.test(fl2) && !tem(/sombra|silhueta/)) itens = [...itens, { nome: 'sombra do personagem', tamanho: 0, onde: 'lado', qtd: 1 }];
+      // "sombra / clone / estátua / fantasma de <alguém>": vale para qualquer ser (o gato, ela, o cachorro...), menos coisas sem forma própria
+      for (const m of fl2.matchAll(DERIV_DE)) { const k = m[1], y = m[2]; if (INANIMADO.test(y) || tem(new RegExp(k))) continue; itens = [...itens, { nome: `${k} do ${y}`, tamanho: 0, onde: 'lado', qtd: 1 }]; }
+      for (const [re, nome] of GATILHOS) if (re.test(fl2) && !tem(new RegExp(nome.split(' ')[0].replace(/ã/g, 'a')))) itens = [...itens, { nome, tamanho: 0, onde: 'lado', qtd: 1 }];
+      if (a0 && VIROU_ESTATUA.test(fl2)) tingirAtor(a0, 'estatua', f); else if (a0 && VIROU_FANTASMA.test(fl2)) tingirAtor(a0, 'fantasma', f);
     }
     for (let it of itens) {
       // porta vista do lado de fora é a frente de uma casa, não uma porta solta no meio da rua
@@ -192,17 +218,18 @@
           Bx([0, Hf / 2, -d / 2 + .004], [Wf - 2 * b, Hf - 2 * b, .02], '#cfe6f2', { glow: true, ink: 0 })];
         (r.near || (r.near = [])).push(...at(moldura, px, pz));
         // o reflexo é o próprio personagem (2D), espelhado, desenhado por cima do vidro e cortado pela moldura
-        const hA = Hf * 1.1, k = 1000 / hA, gx0 = 300 - (Wf / 2 - b) * k, gx1 = 300 + (Wf / 2 - b) * k, gy0 = 975 - (Hf - b) * k, gy1 = 975 - b * k, gw = gx1 - gx0, gh = gy1 - gy0;
+        const suj = sujeitoDe(it.nome.replace(/^espelho/i, ''), norm(s.fala || ''), r, a0, s), hA = Hf * 1.1, k = 1000 / hA, gx0 = 300 - (Wf / 2 - b) * k, gx1 = 300 + (Wf / 2 - b) * k, gy0 = 975 - (Hf - b) * k, gy1 = 975 - b * k, gw = gx1 - gx0, gh = gy1 - gy0;
         r.actors.push(Object.assign(ator({ t: f }, [px, 0, pz + d / 2 + .03], hA, { draw: c => {
           c.save(); c.beginPath(); c.rect(gx0, gy0, gw, gh); c.clip();
           const g = c.createLinearGradient(gx0, gy0, gx1, gy1); g.addColorStop(0, 'rgba(205,232,248,.92)'); g.addColorStop(1, 'rgba(160,200,225,.92)'); c.fillStyle = g; c.fillRect(gx0, gy0, gw, gh);
-          const sc = Math.min(gh * .8 / 800, gw * .9 / 340); c.save(); c.translate(gx0 + gw / 2, gy1 - gh * .03); c.scale(-sc, sc); c.translate(-300, -975); c.globalAlpha = .93; desenhaHeroi(c, a0, f); c.restore();
+          const sc = Math.min(gh * .8 / 800, gw * .9 / 340); c.save(); c.translate(gx0 + gw / 2, gy1 - gh * .03); c.scale(-sc, sc); c.translate(-300, -975); c.globalAlpha = .93; suj.draw(c, f); c.restore();
           c.globalAlpha = .28; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(gx0 + gw * .12, gy0); c.lineTo(gx0 + gw * .32, gy0); c.lineTo(gx0 + gw * .02, gy0 + gh * .5); c.lineTo(gx0, gy0 + gh * .5); c.lineTo(gx0, gy0 + gh * .22); c.closePath(); c.fill(); c.restore(); } }), { gray: r.gray || 0, shadow: false }));
         continue; }
-      if (res.tipo === 'sombra' && a0) {
-        const dir = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : (sd % 2 ? 1 : -1), p = [base[0] + dir * .62, 0, base[2]], e = CURVA.suave(lim(f / Math.max(1, (n || 60) * .55)));   // levanta do chão na primeira metade da cena
+      if (res.tipo === 'derivado' && a0) {
+        const sub = sujeitoDe(res.rest, norm(s.fala || ''), r, a0, s), dir = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : (sd % 2 ? 1 : -1), p = [base[0] + dir * .62, 0, base[2] + (res.modo === 'clone' ? 0 : 0)];
+        const e = CURVA.suave(lim(f / Math.max(1, (n || 60) * .55)));   // a sombra levanta do chão na primeira metade da cena
         if (r.cam && !r._camEsp) { r._camEsp = 1; const dx = (p[0] - base[0]) * .5; r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2] + .9], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] }; }
-        r.actors.push(Object.assign(ator({ t: f }, [p[0], 0, p[2] - .15], a0.h, { draw: c => desenhaSombra(c, a0, e, f) }), { gray: r.gray || 0, shadow: false }));
+        r.actors.push(Object.assign(ator({ t: f }, [p[0], 0, p[2] - (res.modo === 'sombra' ? .15 : 0)], sub.h, { draw: c => desenhaDerivado(c, sub, res.modo, e, f) }), { gray: r.gray || 0, shadow: res.modo === 'sombra' || res.modo === 'fantasma' ? false : undefined }));
         continue; }
       if (res.tipo === 'vivo2d' || (res.tipo === 'char' && !(CHARS[res.id].move && !CHARS[res.id].voa && !CHARS[res.id].navega))) {
         const ch = res.tipo === 'char' ? CHARS[res.id] : null, voa = ch ? ch.voa : res.rec.voa, h = +it.tamanho > 0 ? tam * (ch ? 1 : 1) : res.tam, larg = h * .6 * .8, n = Math.min(qtd, 8);
@@ -267,6 +294,6 @@
         x2.fillStyle = 'rgba(255,255,255,.8)'; x2.beginPath(); x2.ellipse(-s * .3, -s * .1, s * .15, s * .3, -.3, 0, 7); x2.fill(); x2.restore(); }
     }; }
   window.DIRECAO = { resolve, existe, ehVivo, ehBicho, desenha2D, validaReceita, guarda, apaga, carrega, carregou, RECEITAS, chaveDe, PRONTOS, catalogo: () => [
-    'espelho (mostra o reflexo do personagem)', 'sombra do personagem (silhueta escura igual a ele, que se levanta do chão)', 'grama', 'folha', 'poça/lago', 'gota de água', 'porta', 'cogumelo', 'pedra', 'árvore', 'pinheiro', 'palmeira', 'arbusto', 'flores', 'cacto', 'casa', 'prédio', 'poste', 'semáforo', 'placa de pare', 'cone', 'banco de praça', 'lixeira', 'hidrante', 'caixote', 'baú', 'cofre', 'cerca', 'nuvem',
+    'espelho (mostra o reflexo do personagem)', 'sombra do personagem (silhueta escura igual a ele, que se levanta do chão)', 'clone do personagem (cópia igual)', 'estátua do personagem (ele em cinza de pedra)', 'fantasma do personagem (ele esbranquiçado e flutuando)', 'grama', 'folha', 'poça/lago', 'gota de água', 'porta', 'cogumelo', 'pedra', 'árvore', 'pinheiro', 'palmeira', 'arbusto', 'flores', 'cacto', 'casa', 'prédio', 'poste', 'semáforo', 'placa de pare', 'cone', 'banco de praça', 'lixeira', 'hidrante', 'caixote', 'baú', 'cofre', 'cerca', 'nuvem',
     'piano', 'computador', 'fogão', 'cama', 'mesa', 'televisão', 'plantas', 'caixas de mudança', 'microfone', 'aparelho de musculação', 'cavalete de pintura', ...Object.values(RECEITAS).map(r => r.nome)] };
 })();
