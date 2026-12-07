@@ -100,6 +100,8 @@
   // ---------- resolver um item ----------
   function resolve(nome) {
     const t = norm(nome), k = chaveDe(nome);
+    if (/\bespelho/.test(t)) return { tipo: 'espelho', tam: 1 };   // moldura 3D + reflexo 2D do personagem
+    if (/\b(sombra|silhueta)\b/.test(t) && !/arvore|predio|casa|nuvem|poste|muro|ponte|montanha|guarda-?sol|chapeu|chao|calcada/.test(t)) return { tipo: 'sombra', tam: 1 };   // silhueta escura igual ao personagem
     for (const [re, id] of VIVOS) if (re.test(t) && CHARS[id]) return { tipo: 'char', id, tam: 1.65 * (CHARS[id].escala || 1), vivo: true };
     for (const [re, id] of VEICULOS) if (re.test(t) && CHARS[id]) return { tipo: 'char', id, tam: 1.65 * (CHARS[id].escala || 1) };
     const r2 = RECEITAS[k] || (Object.keys(RECEITAS).filter(key => key && (k.includes(key) || key.includes(k))).map(key => RECEITAS[key])[0]);
@@ -113,6 +115,17 @@
     return null;
   }
   const existe = nome => !!resolve(nome);
+  // ---------- sombra viva e reflexo: copiam o desenho do personagem principal ----------
+  const OFF = typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: 600, height: 1000 }) : null;
+  const desenhaHeroi = (c, a0, f) => { if (!a0) return; if (a0.draw) a0.draw(c); else drawChar(c, { ...a0.o, t: f }); };
+  // sombra: o personagem pintado de escuro; deitada no chão, levanta-se até ficar de pé e igual a ele
+  function desenhaSombra(c, a0, e, f) {
+    if (!OFF || !a0) return; const x = OFF.getContext('2d'); x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 600, 1000); x.save(); desenhaHeroi(x, a0, f); x.restore();
+    x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a1228'; x.fillRect(0, 0, 600, 1000); x.globalCompositeOperation = 'source-over';
+    c.save(); c.translate(300, 975); c.rotate(-(1 - e) * 1.5); c.scale(1 + .25 * (1 - e), 1); c.translate(-300, -975); c.globalAlpha = .6 + .35 * e; c.drawImage(OFF, 0, 0); c.restore();
+  }
+  // gatilhos: o que a fala cita e o motor sabe mostrar entra na cena mesmo que a direção de arte tenha esquecido
+  const SOMBRA_VIVA = /\b(sombra (dele|dela|de si|do (homem|menino|rapaz|cara|garoto|personagem|protagonista)|igual|identica|tomou|ganhou|levantou|se levantou|ergueu|virou|ficou|comecou|estava|seguiu|copiou|criou vida|ganha vida)|(sua|minha|a propria|uma|essa|aquela) sombra\b(?! d[aeo]s? (arvore|predio|casa|nuvem|poste|muro|ponte|montanha)))/;
   // ---------- montar os itens na cena ----------
   function emojiAtor(emoji, p, h) { return ator({}, p, h, { draw: c => { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
     c.shadowColor = INK; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.shadowOffsetX = Math.cos(a) * 10; c.shadowOffsetY = Math.sin(a) * 10; c.fillText(emoji, 300, 700); } c.shadowColor = 'transparent'; c.fillText(emoji, 300, 700); c.restore(); } }); }
@@ -160,6 +173,11 @@
     const DE_MESA = /\b(caderno|livro|apostila|lapis|caneta|notebook|laptop|prova|dever|copo|xicara|prato)\b/;
     if (/sentad/.test(norm(s.vis.postura || '')) && itens.some(x => DE_MESA.test(norm(x.nome || ''))) && !itens.some(x => /\bmesa|escrivaninha/.test(norm(x.nome || ''))))
       itens = [{ nome: 'escrivaninha', tamanho: 0, onde: 'lado', qtd: 1, _mesa: 1 }, ...itens];
+    {
+      const fl2 = norm(s.fala || ''), tem = re => itens.some(x => re.test(norm(x.nome || '')));
+      if (/\bespelho/.test(fl2) && !tem(/espelho/)) itens = [...itens, { nome: 'espelho', tamanho: 0, onde: 'lado', qtd: 1 }];
+      if (SOMBRA_VIVA.test(fl2) && !tem(/sombra|silhueta/)) itens = [...itens, { nome: 'sombra do personagem', tamanho: 0, onde: 'lado', qtd: 1 }];
+    }
     for (let it of itens) {
       // porta vista do lado de fora é a frente de uma casa, não uma porta solta no meio da rua
       const fora = /^portas?( (de|da) casa)?$/.test(norm(it.nome || '')) && !/casa|quarto|sala|cozinha|banheiro|escola|escritorio|loja/.test(norm(s.mundo || ''));
@@ -167,6 +185,25 @@
       const res = resolve(it.nome); if (!res) continue;
       // tamanho vem em múltiplos da altura do personagem na cena (1 = da altura dele); sem tamanho, usa o natural em metros
       const tam = Math.max(.003, Math.min(DE_MESA.test(norm(it.nome || '')) ? .4 : 40, +it.tamanho > 0 ? +it.tamanho * hc : res.tam)), qtd = Math.max(1, Math.min(14, Math.round(+it.qtd || 1)));
+      if (res.tipo === 'espelho' && a0) {
+        const Hf = 1.1 * hc, Wf = .5 * hc, b = .045 * hc, d = .06, dir = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : (sd % 2 ? 1 : -1), px = base[0] + dir * (.2 * hc + Wf / 2), pz = base[2] - .6;
+        if (r.cam && !r._camEsp) { r._camEsp = 1; const dx = (px - base[0]) * .5; r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2] + 1.0], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] }; }   // afasta a câmera para caber o personagem e o espelho
+        const mad = { tex: 'planks' }, moldura = [Bx([0, b / 2, 0], [Wf + .06, b, d + .12], '#6a3a22', mad), Bx([0, Hf - b / 2, 0], [Wf, b, d], '#a5703f', mad), Bx([-Wf / 2 + b / 2, Hf / 2, 0], [b, Hf, d], '#a5703f', mad), Bx([Wf / 2 - b / 2, Hf / 2, 0], [b, Hf, d], '#a5703f', mad),
+          Bx([0, Hf / 2, -d / 2 + .004], [Wf - 2 * b, Hf - 2 * b, .02], '#cfe6f2', { glow: true, ink: 0 })];
+        (r.near || (r.near = [])).push(...at(moldura, px, pz));
+        // o reflexo é o próprio personagem (2D), espelhado, desenhado por cima do vidro e cortado pela moldura
+        const hA = Hf * 1.1, k = 1000 / hA, gx0 = 300 - (Wf / 2 - b) * k, gx1 = 300 + (Wf / 2 - b) * k, gy0 = 975 - (Hf - b) * k, gy1 = 975 - b * k, gw = gx1 - gx0, gh = gy1 - gy0;
+        r.actors.push(Object.assign(ator({ t: f }, [px, 0, pz + d / 2 + .03], hA, { draw: c => {
+          c.save(); c.beginPath(); c.rect(gx0, gy0, gw, gh); c.clip();
+          const g = c.createLinearGradient(gx0, gy0, gx1, gy1); g.addColorStop(0, 'rgba(205,232,248,.92)'); g.addColorStop(1, 'rgba(160,200,225,.92)'); c.fillStyle = g; c.fillRect(gx0, gy0, gw, gh);
+          const sc = Math.min(gh * .8 / 800, gw * .9 / 340); c.save(); c.translate(gx0 + gw / 2, gy1 - gh * .03); c.scale(-sc, sc); c.translate(-300, -975); c.globalAlpha = .93; desenhaHeroi(c, a0, f); c.restore();
+          c.globalAlpha = .28; c.fillStyle = '#fff'; c.beginPath(); c.moveTo(gx0 + gw * .12, gy0); c.lineTo(gx0 + gw * .32, gy0); c.lineTo(gx0 + gw * .02, gy0 + gh * .5); c.lineTo(gx0, gy0 + gh * .5); c.lineTo(gx0, gy0 + gh * .22); c.closePath(); c.fill(); c.restore(); } }), { gray: r.gray || 0, shadow: false }));
+        continue; }
+      if (res.tipo === 'sombra' && a0) {
+        const dir = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : (sd % 2 ? 1 : -1), p = [base[0] + dir * .62, 0, base[2]], e = CURVA.suave(lim(f / Math.max(1, (n || 60) * .55)));   // levanta do chão na primeira metade da cena
+        if (r.cam && !r._camEsp) { r._camEsp = 1; const dx = (p[0] - base[0]) * .5; r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2] + .9], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] }; }
+        r.actors.push(Object.assign(ator({ t: f }, [p[0], 0, p[2] - .15], a0.h, { draw: c => desenhaSombra(c, a0, e, f) }), { gray: r.gray || 0, shadow: false }));
+        continue; }
       if (res.tipo === 'vivo2d' || (res.tipo === 'char' && !(CHARS[res.id].move && !CHARS[res.id].voa && !CHARS[res.id].navega))) {
         const ch = res.tipo === 'char' ? CHARS[res.id] : null, voa = ch ? ch.voa : res.rec.voa, h = +it.tamanho > 0 ? tam * (ch ? 1 : 1) : res.tam, larg = h * .6 * .8, n = Math.min(qtd, 8);
         const onde = voa && !it.onde ? { ...it, onde: 'alto' } : it;
@@ -230,6 +267,6 @@
         x2.fillStyle = 'rgba(255,255,255,.8)'; x2.beginPath(); x2.ellipse(-s * .3, -s * .1, s * .15, s * .3, -.3, 0, 7); x2.fill(); x2.restore(); }
     }; }
   window.DIRECAO = { resolve, existe, ehVivo, ehBicho, desenha2D, validaReceita, guarda, apaga, carrega, carregou, RECEITAS, chaveDe, PRONTOS, catalogo: () => [
-    'grama', 'folha', 'poça/lago', 'gota de água', 'porta', 'cogumelo', 'pedra', 'árvore', 'pinheiro', 'palmeira', 'arbusto', 'flores', 'cacto', 'casa', 'prédio', 'poste', 'semáforo', 'placa de pare', 'cone', 'banco de praça', 'lixeira', 'hidrante', 'caixote', 'baú', 'cofre', 'cerca', 'nuvem',
+    'espelho (mostra o reflexo do personagem)', 'sombra do personagem (silhueta escura igual a ele, que se levanta do chão)', 'grama', 'folha', 'poça/lago', 'gota de água', 'porta', 'cogumelo', 'pedra', 'árvore', 'pinheiro', 'palmeira', 'arbusto', 'flores', 'cacto', 'casa', 'prédio', 'poste', 'semáforo', 'placa de pare', 'cone', 'banco de praça', 'lixeira', 'hidrante', 'caixote', 'baú', 'cofre', 'cerca', 'nuvem',
     'piano', 'computador', 'fogão', 'cama', 'mesa', 'televisão', 'plantas', 'caixas de mudança', 'microfone', 'aparelho de musculação', 'cavalete de pintura', ...Object.values(RECEITAS).map(r => r.nome)] };
 })();

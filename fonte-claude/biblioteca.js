@@ -210,6 +210,7 @@ Aplique as correções e mantenha todo o resto como está. Continue sendo uma hi
     const U = $('#cerCoord'); if (!rel) { U.hidden = true; U.innerHTML = ''; chips(); return; }
     const L = [`<li class="${rel.fiel === false ? 'aviso' : 'ok'}">${rel.fiel === false ? '!' : '✓'} ${rel.fiel === false ? 'História refeita: ' + esc(rel.motivo || 'não atendia ao pedido') : 'A história atende ao pedido'}</li>`,
       `<li class="ok">✓ Imagens revisadas: ${rel.corrigidas ? rel.corrigidas + ' cena' + (rel.corrigidas > 1 ? 's corrigidas' : ' corrigida') : 'nada fora do lugar'}</li>`,
+      ...(rel.sem || []).slice(0, 12).map(t => `<li class="erro">⚠ Sem solução no estúdio — ${esc(t)}</li>`),
       ...(rel.notas || []).slice(0, 12).map(t => `<li class="aviso">! ${esc(t)}</li>`)];
     U.innerHTML = L.join(''); U.hidden = false; chips();
   }

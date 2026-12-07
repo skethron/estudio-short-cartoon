@@ -69,7 +69,7 @@
     [/\btrofeu|\btaca\b/, 'trofeu', '🏆', 1.2], [/\bmedalha/, 'medalha', '🥇', 1], [/\bdado(s)?\b/, 'dado', '🎲', .8], [/\bcartas?\b|\bbaralho/, 'carta', '🃏', 1], [/\bviolao|\bguitarra/, 'violao', '🎸', 1.5], [/\bmicrofone/, 'microfone', '🎤', 1],
     [/\btambor|\bbateria\b/, 'tambor', '🥁', 1.2], [/\bmartelo/, 'martelo', '🔨', 1], [/\btesoura/, 'tesoura', '✂️', .9], [/\bescada\b/, 'escada', '🪜', 2], [/\bbalde\b/, 'balde', '🪣', 1], [/\bvassoura/, 'vassoura', '🧹', 1.6],
     [/\bremedio|\bpilula|\bcomprimido/, 'remedio', '💊', .7], [/\bseringa|\binjecao|\bvacina/, 'seringa', '💉', 1], [/\bdinheiro|\bgrana\b|\bnotas\b/, 'dinheiro', '💵', 1], [/\bmoedas?\b/, 'moeda', '🪙', .8], [/\bdiamante|\bjoia/, 'diamante', '💎', .9],
-    [/\bcaixa\b|\bpacote\b|\bencomenda/, 'caixa', '📦', 1.1], [/\bcarta\b|\benvelope/, 'envelope', '✉️', .9], [/\bjornal\b/, 'jornal', '📰', 1], [/\bespelho/, 'espelho', '🪞', 1.6], [/\bcama\b/, 'cama', '🛏️', 1.8], [/\bsofa\b/, 'sofa', '🛋️', 1.8],
+    [/\bcaixa\b|\bpacote\b|\bencomenda/, 'caixa', '📦', 1.1], [/\bcarta\b|\benvelope/, 'envelope', '✉️', .9], [/\bjornal\b/, 'jornal', '📰', 1], [/\bcama\b/, 'cama', '🛏️', 1.8], [/\bsofa\b/, 'sofa', '🛋️', 1.8],
     [/\bcadeira\b/, 'cadeira', '🪑', 1.4], [/\bporta\b/, 'porta', '🚪', 2.2], [/\bbola de cristal/, 'cristal', '🔮', 1], [/\bcaveira|\besqueleto/, 'caveira', '💀', 1.2], [/\brobo\b/, 'robo', '🤖', 1.6],
                 [/\bpneu\b/, 'pneu', '🛞', 1.1],
     [/\btrem\b/, 'trem', '🚆', 2.4], [/\bonibus\b/, 'onibus', '🚌', 2.4], [/\bviolino/, 'violino', '🎻', 1.1], [/\bbarraca|\bacampamento/, 'barraca', '⛺', 2], [/\btelescopio/, 'telescopio', '🔭', 1.4], [/\blupa\b/, 'lupa', '🔍', 1],

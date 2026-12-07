@@ -142,10 +142,19 @@ try{const j=JSON.parse(serieLS.g('serie_v1')||'null');if(j)SERIE={...SERIE,...j}
 const serieSalva=()=>serieLS.s('serie_v1',JSON.stringify(SERIE));
 const SERIE_FORMA='FORMATO DO EPISÓDIO (obrigatório): não é aventura. Cada episódio gira em torno de UMA situação do dia a dia que qualquer pessoa vive (trânsito, mensagem sem resposta, fila, crítica no trabalho, plano que deu errado). Ordem: 1) mostre a situação e o personagem principal em uma frase; 2) ele reage do jeito errado (irritado, ansioso, culpando alguém); 3) aparece a ideia do assunto, dita em uma frase simples, de preferência como pensamento do próprio personagem; 4) ele tenta de novo do jeito certo e a cena muda; 5) feche com UMA pergunta curta para os comentários, como "o que você faria?". Sem fuga, perseguição nem monstros. ';
 const serieCtx=()=>!SERIE.on?'':`\n\nMODO SÉRIE: esta é a série "${SERIE.nome||'sem nome'}", episódio ${SERIE.ep+1}. `+(SERIE.tema?`O assunto da série é: ${SERIE.tema}. Este episódio trata de UMA única ideia desse assunto${SERIE.eps&&SERIE.eps[SERIE.ep]?`: "${SERIE.eps[SERIE.ep]}"`:''}. ${SERIE_FORMA} `:'')+(SERIE.ep?`Resumo do que já aconteceu: ${SERIE.resumos.slice(-4).join(' | ')}. Continue exatamente de onde a história parou, com os mesmos personagens principais (${SERIE.chars}) e o mesmo cenário (${SERIE.cenario}), e abra retomando o gancho do episódio anterior. `:'Este é o primeiro episódio: apresente os personagens principais e o cenário que vão se repetir nos próximos. ')+''+(SERIE.tema?'Mostre de relance, na última cena, o personagem pronto para a próxima situação, mas sem pergunta extra além da final.':'Termine com um gancho de suspense para o próximo episódio, em vez de fechar a história de vez.');
+const CAPACIDADES=()=>`O QUE O ESTÚDIO SABE MOSTRAR (a história só pode depender de coisas assim; se precisar de outra coisa, conte com uma imagem simples desta lista):
+- Lugares: ${Object.keys(MUNDOS).join(', ')} (frente_casa tem porta que abre).
+- Gente e bichos são desenho 2D; objetos e cenário são 3D (carro, ônibus, moto, casa, árvore, banco, mesa, cama, caderno, cadeira...).
+- Ações com objeto: tocar piano, usar computador, cozinhar, dormir, regar plantas, pintar, malhar, falar ao microfone.
+- Tamanho: encolher até o tamanho de uma formiga, crescer até ficar gigante, voltar ao normal.
+- ESPELHO com o reflexo do personagem dentro e SOMBRA do personagem (silhueta escura igual a ele, que se levanta do chão).
+- Clima e efeitos: chuva, neve, vento, folhas, brasas, estrelas, vagalumes, poeira. Postura: em pé, sentado, deitado, dormindo.
+EVITE o que o estúdio não sabe mostrar: reflexo na água, mudança de roupa, fogo ou explosão realista, multidões grandes, texto escrito dentro da cena, transformações complicadas.`;
+const capCtx=()=>'\n\n'+CAPACIDADES();
 const notaCtx=()=>window.NOTA_ROTEIRO?`
 
 ATENÇÃO: uma versão anterior deste roteiro foi recusada pelo coordenador de qualidade porque: ${window.NOTA_ROTEIRO}. Corrija isso e siga exatamente o que o usuário pediu no tema.`:'';
-const PROMPT=tema=>PROMPT_BASE(tema)+(SERIE.on&&SERIE.tema?'':formatoCtx())+serieCtx()+notaCtx();
+const PROMPT=tema=>PROMPT_BASE(tema)+(SERIE.on&&SERIE.tema?'':formatoCtx())+serieCtx()+notaCtx()+capCtx();
 const HISTORIA_SERIE=tema=>`Você escreve episódios curtos de série em desenho animado vertical, em português do Brasil, que ensinam uma ideia do dia a dia. Escreva SÓ a narração de 60 segundos do episódio: "${tema}". Ainda não divida em cenas.
 
 ESTRUTURA (obrigatória, nesta ordem):
@@ -177,7 +186,7 @@ Teste antes de responder: releia frase por frase e pergunte "por que isso aconte
 Responda exatamente assim, sem mais nada:
 SINOPSE: (3 frases com a história inteira)
 NARRAÇÃO:
-(o texto corrido da história)`+formatoCtx()+serieCtx()+notaCtx();
+(o texto corrido da história)`+formatoCtx()+serieCtx()+notaCtx()+capCtx();
 function serieRegistra(novas){if(!SERIE.on)return;const cont=(k)=>{const c={};novas.forEach(x=>{if(x[k])c[x[k]]=(c[x[k]]||0)+1;});return Object.entries(c).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);};
  const ps=[...new Set([...cont('p1').slice(0,2),...cont('p2').slice(0,1)])];if(ps.length)SERIE.chars=ps.join(', ');const mu=cont('mundo');if(mu.length)SERIE.cenario=mu[0];
  SERIE.ep++;SERIE.resumos.push((($('#sinopse').textContent||'').trim()||('episódio '+SERIE.ep)).slice(0,300));serieSalva();serieMostra();try{if(SERIE.eps&&SERIE.eps[SERIE.ep])$('#tema').value=SERIE.eps[SERIE.ep];}catch(_){}}
@@ -447,6 +456,7 @@ document.fonts.load('800 80px Montserrat').finally(()=>{lista_html();atualiza();
   const g=cv.getContext('2d');g.drawImage(out,0,0,cv.width,cv.height);}
  function cartao(i){const c=lista[i],b=document.createElement('button');b.type='button';b.className='sb-card'+(i===sbSel?' sel':'');b.dataset.i=i;
   const cv=document.createElement('canvas');cv.width=162;cv.height=288;const t=document.createElement('span');t.innerHTML=`<b class="n">${i+1}</b> `;t.append(document.createTextNode(c.fala||'(sem fala)'));
+  if(c._alerta){b.classList.add('alerta');b.title='Coordenador: '+c._alerta;t.prepend(document.createTextNode('⚠ '));}
   b.append(cv,t);b.onclick=()=>abreCena(i);return b;}
  async function desenhaSB(){const G=$('#sbGrade');G.innerHTML='';const cards=lista.map((_,i)=>cartao(i));cards.forEach(c=>G.appendChild(c));
   $('#sbInfo').textContent=`${lista.length} cenas · ${(QUADROS/30).toFixed(0)} s · 9:16`;
@@ -561,6 +571,7 @@ Regras:
 - "postura": em_pe, sentado, deitado ou dormindo, sempre preenchida e coerente com o estado.
 - "escala": tamanho do personagem principal (1 = normal, 0.12 = do tamanho de uma formiga, 2.6 = gigante). Mude só quando a história mudar e mantenha nas cenas seguintes até mudar de novo.
 - "itens": só coisas CONCRETAS e VISÍVEIS que a fala cita ou que precisam estar na cena para ela fazer sentido (no máximo 3 por cena; menos é mais: o cenário já mostra o lugar, não repita o que o cenário já tem e não invente enfeites). Na dúvida, deixe a lista vazia. Nunca coisas abstratas: "trabalho da escola" vira "caderno" ou "livro"; "ideia" não vira item; "tênis" (calçado) só se for para aparecer de verdade. Onde ele senta ou deita (banco, cadeira, sofá, cama) entra com "onde":"embaixo". Veículos de rua (ônibus, carro, moto, bicicleta) aparecem sempre andando NA RUA, vindo na direção da câmera ou indo embora (nunca atravessando a tela de lado); o cenário tem de ter rua (cidade, bairro, centro, transito, estrada). Veículos e prédios têm tamanho real grande em relação ao personagem (um ônibus tem cerca de 2 vezes a altura de uma pessoa). Cada item: "nome" curto em português, um substantivo (ex.: "grama", "poça", "formiga", "gota de chuva", "porta"); "tamanho" em múltiplos da altura do personagem principal NAQUELA cena (1 = da altura dele; se ele está do tamanho de uma formiga, a grama pode ter tamanho 3 e uma formiga de verdade tamanho 0.5); "onde": perto, esquerda, direita, atrás, em volta, céu ou frente; "qtd" (1 a 12) e "arranjo": "fila" ou "espalhado" quando houver vários.
+- Quando a fala citar um ESPELHO ou a sombra do personagem, peça os itens "espelho" e "sombra do personagem" (o estúdio desenha o reflexo e a silhueta). Nunca invente a sombra do personagem como um objeto 3D nem como poça.
 - REGRA DO ESTÚDIO: o cenário e os objetos são 3D; todo SER VIVO (gente, bicho, inseto, peixe, ave) é desenho 2D no traço dos personagens. Pode pedir bichos como itens (formiga, joaninha, peixe, passarinho, abelha...): eles aparecem em 2D.
 - "onde" também aceita "embaixo" (debaixo do personagem: onde ele está sentado ou deitado).
 - "efeito" (opcional): chuva, gotas_gigantes, neve, vento, folhas, brasas, estrelas, vagalumes ou poeira.
@@ -604,7 +615,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
   if(typeof d.efeito==='string'&&d.efeito!==(v.efeito||'')&&/^(|chuva|gotas_gigantes|neve|vento|folhas|brasas|estrelas|vagalumes|poeira)$/.test(d.efeito)){v.efeito=d.efeito;mudou=true;}
   return mudou?{refazer}:null;}
  async function coordenar(sample,tema,aviso=()=>{},progresso=()=>{}){
-  await DIRECAO.carregou;if(!lista.length)return null;
+  await DIRECAO.carregou;if(!lista.length)return null;lista.forEach(c=>{delete c._alerta;});const semSolucao=[];
   const L0=await sample.limits().catch(()=>null),maxImg=L0&&L0.images?Math.max(1,Math.min(L0.images.maxCount||1,6)):0;
   if(!maxImg){aviso('Coordenador indisponível neste aparelho; seguindo sem a revisão.');return null;}
   const historia=lista.map(c=>c.fala||'').join(' ').replace(/\s+/g,' ').slice(0,6000),histCurta=historia.slice(0,450)+'...';   // a história inteira só vai na 1ª chamada; as outras recebem o começo (o contexto de cada cena já vem na lista)
@@ -638,9 +649,10 @@ REGRAS DO DONO DO ESTÚDIO (cobre todas, em toda cena, com a mesma exigência):
 - Nada de palavras ou rótulos escritos soltos na cena, nem objeto deformado, cortado ou flutuando.
 - Cenário e objetos são 3D; todo ser vivo (gente, bicho, inseto, peixe, ave) é desenho 2D com contorno preto, no mesmo traço dos personagens. Ser vivo em 3D, em emoji ou num estilo diferente está errado: marque em "deformado".
 Cenários disponíveis: ${Object.keys(MUNDOS).join(', ')}.
+Para uma fala que cita ESPELHO ou a sombra do personagem, a correção é adicionar o item "espelho" ou "sombra do personagem". Se o problema NÃO tem correção com os campos abaixo (a fala pede algo que o estúdio não sabe mostrar), NÃO invente: coloque a cena em "sem_solucao".
 Corrija usando SÓ estes campos: "remover" (nomes exatos de itens da lista da cena), "deformado" (nomes exatos de itens malfeitos), "adicionar" ([{"nome","onde","tamanho"}], no máximo 2, só o essencial; tamanho em múltiplos da altura do personagem, 0 = natural), "mundo", "postura" (em_pe, sentado, deitado, dormindo), "escala" (tamanho do personagem: 1 normal), "tirar_p2" (true se o segundo personagem não deveria estar ali), "efeito".
 ${rodada===0&&k===0?'Diga também se a história como um todo atende ao pedido do usuário ("fiel": true ou false) e, se não, o motivo em uma frase.':''}
-Responda SOMENTE com JSON: {"fiel":true,"motivo":"","cenas":[{"cena":3,"problema":"frase curta","remover":[],"deformado":[],"adicionar":[],"mundo":"","postura":"","escala":0,"tirar_p2":false}]}. Inclua só as cenas com problema. Se está tudo certo, "cenas": [].`;
+Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"problema":"o que a fala pede e o estúdio não mostra"}],"cenas":[{"cena":3,"problema":"frase curta","remover":[],"deformado":[],"adicionar":[],"mundo":"","postura":"","escala":0,"tirar_p2":false}]}. Inclua só as cenas com problema. Se está tudo certo, "cenas": [].`;
     tarefas.push(async()=>{let j=null;
      if(fatal)return {aqui,j};
      try{const r=await sample(pedido,{images:F.slice(k,k+maxImg),modelTier:'default',cache:false,nivel:'forte',etapa:'coordenador',revisaDe:'arte',espalha:true});j=lerJSON(r.text);}
@@ -650,13 +662,14 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","cenas":[{"cena":3,"problema
    for(const {aqui,j} of resultados){
     if(!j||typeof j!=='object')continue;
     if(rodada===0&&j.fiel===false){fiel=false;motivo=String(j.motivo||'').slice(0,300);}
+    for(const x of (Array.isArray(j.sem_solucao)?j.sem_solucao:[])){const i=(+x.cena||0)-1,c=lista[i];if(c&&x.problema&&!semSolucao.some(y=>y.i===i)){c._alerta=String(x.problema).slice(0,160);semSolucao.push({i,t:`Cena ${i+1}: ${c._alerta}`});}}
     for(const d of (Array.isArray(j.cenas)?j.cenas:[])){const i=(+d.cena||0)-1;if(!aqui.includes(i))continue;const m=aplicaCoord(d);
      if(m){corrigidas.add(i);proximas.add(i);refazer.push(...m.refazer);if(d.problema)notas.push(`Cena ${i+1}: ${String(d.problema).slice(0,140)}`);}}}
    if(refazer.length)await criaReceitas(sample,refazer,aviso);
    if(proximas.size){lista_html();atualiza(false);}
    alvo=[...proximas].sort((a,b)=>a-b);
   }
-  window.COORDENADOR={corrigidas:corrigidas.size,notas,fiel,motivo};
+  window.COORDENADOR={corrigidas:corrigidas.size,notas,fiel,motivo,sem:semSolucao.map(x=>x.t)};
   return window.COORDENADOR;}
  window.coordenar=coordenar;
 
