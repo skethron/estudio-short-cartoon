@@ -1,0 +1,28 @@
+PONTE CHATGPT <-> ESTÚDIO SHORT CARTOON  (Windows)
+
+O QUE FAZ
+O ChatGPT (sua assinatura, sem chave de API) escreve o roteiro e o estúdio monta as cenas no seu computador.
+
+REQUISITOS
+- Node.js (versão LTS): https://nodejs.org
+- ChatGPT com suporte a conectores personalizados (MCP). Isso exige plano pago e o "Modo desenvolvedor" ligado:
+  ChatGPT > Configurações > Aplicativos/Conectores > Avançado > Modo desenvolvedor.
+  Os planos e nomes mudam com frequência: confira na sua conta. No plano grátis não existe.
+
+PASSO A PASSO
+1. Extraia a pasta inteira do zip (não rode de dentro do zip).
+2. Dê dois cliques em INICIAR-PONTE.bat. Na primeira vez ele baixa o cloudflared (cria o endereço público).
+   Se o Windows avisar sobre o arquivo, escolha "Mais informações > Executar assim mesmo".
+3. O estúdio abre no navegador (http://localhost:8787) com a faixa verde "Ponte com o ChatGPT: ligada".
+   Mantenha essa aba e a janela preta abertas.
+4. Na janela preta aparece um ENDEREÇO https://....trycloudflare.com/mcp/XXXX. Copie.
+5. No ChatGPT: Configurações > Conectores > Criar (modo desenvolvedor). Nome: Estúdio. URL: cole o endereço. Autenticação: nenhuma.
+6. Em um chat novo, ative o conector e peça: "Use o Estúdio Short Cartoon para criar um vídeo sobre <tema>".
+   O ChatGPT lê as instruções, escreve o roteiro e envia; as cenas aparecem no estúdio. Depois é só usar a prévia e exportar.
+
+OBSERVAÇÕES
+- O endereço muda toda vez que você reabre a ponte: atualize a URL no conector.
+- Quem tiver o endereço pode mandar roteiros ao seu estúdio: não compartilhe.
+- Sem o estúdio aberto no navegador, a ponte avisa "o estúdio não está aberto".
+- Esta primeira versão faz o roteiro (cenas). A direção de arte e o coordenador seguem usando a IA conectada no estúdio, se houver; sem ela, usa o que o estúdio já sabe fazer sozinho.
+- Se o ChatGPT recusar o endereço ("URL insegura"), confira se copiou o endereço https do trycloudflare, não o localhost.

@@ -85,6 +85,7 @@ $('#aplica').onclick=()=>{const {novas,erro}=parseLinhas($('#cola').value,false)
  if(erro){$('#erroc').textContent=erro;return;}if(!novas.length){$('#erroc').textContent='Cole pelo menos uma linha.';return;}
  $('#erroc').textContent='';novaLista(novas);};
 const PEDIDO_EXT=tema=>PROMPT(tema)+'\n\nResponda em texto simples: sem markdown, sem tabela, sem blocos de código e sem comentários. Primeiro a linha SINOPSE:, depois uma linha por cena, com os campos separados por barra vertical.';
+window.PEDIDO_EXT=PEDIDO_EXT;
 $('#copiaPedido').onclick=async()=>{const tema=$('#tema').value.trim(),m=$('#msggpt');
  if(tema.length<3){m.textContent='Escreva o tema do vídeo no campo lá em cima.';m.className='peq erro';return;}
  const txt=PEDIDO_EXT(tema);
