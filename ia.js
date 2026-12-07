@@ -178,10 +178,11 @@
     if (!p.pref) return [];
     return topo(await listaModelos({ ...cx, base: cx.base || p.base }), [...p.pref, /flash-lite/], 3, atual0);
   }
-  let ultimaOk = '', ultimoToast = 0, rodizio = 0;
+  let ultimaOk = '', ultimoToast = 0, rodizio = 0; const ultimaPorEtapa = {};   // qual IA fez cada etapa: o revisor tenta ser outra
   const NOME_CURTO = { gemini: 'Gemini', gemma: 'Gemma 3', openrouter: 'OpenRouter', groq: 'Groq', openai: 'ChatGPT', ollama: 'Ollama', outro: 'Outro' };
   const nomeCx = cx => NOME_CURTO[cx.prov] || PROV[cx.prov].nome.split(' (')[0];
-  function sucesso(cx, m, r, falhas) {
+  function sucesso(cx, m, r, falhas, op) {
+    if (op && op.etapa) ultimaPorEtapa[op.etapa] = cx.prov;
     const d = new Date().toISOString().slice(0, 10), c = lerJ(CK, {}); if (c.d !== d) { c.d = d; c.n = {}; } c.n[cx.prov] = (c.n[cx.prov] || 0) + 1; gravaJ(CK, c);
     ultimaOk = cx.prov + '|' + m; if (r && typeof r === 'object') r.ia = nomeCx(cx) + (m ? ' · ' + String(m).split('/').pop() : '');
     if (falhas.length && Date.now() - ultimoToast > 20e3) { ultimoToast = Date.now(); const f = falhas[0]; aviso(`${f.nome} ${MOTIVO[f.t] || 'não respondeu'}: usando ${nomeCx(cx)}${m ? ' (' + m + ')' : ''}.`, 'ok'); }
@@ -193,9 +194,12 @@
     if (!LISTA.some(ativoCx)) { abre(); throw erro('not_granted', 'Nenhuma IA conectada. Toque em "Conectar IA" no topo e conecte uma.'); }
     const nImg = op.images ? (op.images.length !== undefined ? op.images.length : 1) : 0, falhas = []; let tentou = 0, ultimo = null, algum = false;
     let ordem = [...LISTA];
-    if (op.nivel) ordem = ordem.map((cx, i) => [cx, i]).sort((a, b) => ((nivelDe(a[0]) === op.nivel ? 0 : 1) - (nivelDe(b[0]) === op.nivel ? 0 : 1)) || a[1] - b[1]).map(x => x[0]);   // tarefa leve: IAs leves primeiro; tarefa forte: IAs fortes primeiro
+    const autor = op.revisaDe && ultimaPorEtapa[op.revisaDe];   // revisão: quem escreveu não revisa o próprio trabalho (se houver outra IA do mesmo nível)
+    if (op.nivel || autor) ordem = ordem.map((cx, i) => [cx, i]).sort((a, b) => ((op.nivel ? (nivelDe(a[0]) === op.nivel ? 0 : 1) - (nivelDe(b[0]) === op.nivel ? 0 : 1) : 0) || ((autor && a[0].prov === autor ? 1 : 0) - (autor && b[0].prov === autor ? 1 : 0)) || a[1] - b[1])).map(x => x[0]);   // tarefa leve: IAs leves primeiro; tarefa forte: IAs fortes primeiro
     if (op.espalha) {   // tarefas que rodam juntas: cada uma começa por uma IA diferente (a cota de cada uma dura mais)
       const livres = ordem.filter(cx => ativoCx(cx) && !emPausa(cx, cx.modelo || '') && (!op.nivel || nivelDe(cx) === op.nivel) && (!nImg || conf(cx).visao !== false));
+      const sem = autor && livres.some(x => x.prov !== autor) ? livres.filter(x => x.prov !== autor) : livres;   // o autor fica de fora do rodízio da revisão
+      if (sem !== livres) { livres.length = 0; livres.push(...sem); }
       if (livres.length > 1) { const k = (rodizio++) % livres.length, alvo = [...livres.slice(k), ...livres.slice(0, k)]; ordem = [...alvo, ...ordem.filter(x => !alvo.includes(x))]; }
     }
     for (const cx of ordem) {
@@ -208,7 +212,7 @@
           tentou++; const u = { ...cx, modelo: m };
           try { const r = await sampleCom(u, input, op);
             if (u.modelo !== m) { if (m === (cx.modelo || '')) cx.modelo = u.modelo; else cx.alts[cx.alts.indexOf(m)] = u.modelo; if (u.visao !== undefined) cx.visao = u.visao; guardaLista(); }
-            return sucesso(cx, u.modelo, r, falhas); }
+            return sucesso(cx, u.modelo, r, falhas, op); }
           catch (e) { const k = classifica(e, cx); if (k.t === 'cancelado') throw e; ultimo = { e, k }; falhas.push({ nome: nomeCx(cx) + (m ? ' ' + m : ''), t: k.t }); if (k.ms) pausar(cx, k.t === 'chave' ? '*' : m, k.ms); if (k.t === 'chave') break; }
         }
         if (i === fila.length - 1 && !buscou) { buscou = true; try { cx.alts = (await buscaAlts(cx)).filter(a => a && !fila.includes(a)); } catch (x) { cx.alts = []; } guardaLista(); fila.push(...cx.alts); }

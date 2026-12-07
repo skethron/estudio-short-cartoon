@@ -3,7 +3,7 @@ window.IAUSO={n:0,env:0,rec:0,ms:0,erros:0,etapas:{},ias:{}};
 window.zeraIAUSO=()=>{window.IAUSO={n:0,env:0,rec:0,ms:0,erros:0,etapas:{},ias:{}};};
 // embrulha a função de IA: mede cada chamada (etapa, caracteres, tempo, qual IA) e traduz "nivel" para a IA que existe (Claude: rápido/padrão)
 window.instrumenta=sample=>{if(!sample||sample.__i)return sample;
- const f=async(input,op={})=>{const o={...op},t0=Date.now(),env=(typeof input==='string'?input:(input||[]).map(m=>m.content).join('')).length,et=o.etapa||'outros';delete o.etapa;
+ const f=async(input,op={})=>{const o={...op},t0=Date.now(),env=(typeof input==='string'?input:(input||[]).map(m=>m.content).join('')).length,et=o.etapa||'outros';if(!window.IA_LOCAL){delete o.etapa;delete o.revisaDe;}
   if(o.nivel){o.modelTier=o.nivel==='leve'?'quick':(o.modelTier||'default');if(!window.IA_LOCAL){delete o.nivel;delete o.espalha;}}
   const U=window.IAUSO,E=U.etapas[et]||(U.etapas[et]={n:0,env:0,rec:0,ms:0});
   try{const r=await sample(input,o),ms=Date.now()-t0,rec=String((r&&r.text)||'').length;for(const x of[U,E]){x.n++;x.env+=env;x.rec+=rec;x.ms+=ms;}const ia=(r&&r.ia)||'Claude';U.ias[ia]=(U.ias[ia]||0)+1;return r;}
@@ -607,7 +607,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
   await DIRECAO.carregou;if(!lista.length)return null;
   const L0=await sample.limits().catch(()=>null),maxImg=L0&&L0.images?Math.max(1,Math.min(L0.images.maxCount||1,6)):0;
   if(!maxImg){aviso('Coordenador indisponível neste aparelho; seguindo sem a revisão.');return null;}
-  const historia=lista.map(c=>c.fala||'').join(' ').replace(/\s+/g,' ').slice(0,6000);
+  const historia=lista.map(c=>c.fala||'').join(' ').replace(/\s+/g,' ').slice(0,6000),histCurta=historia.slice(0,450)+'...';   // a história inteira só vai na 1ª chamada; as outras recebem o começo (o contexto de cada cena já vem na lista)
   let alvo=lista.map((_,i)=>i);const corrigidas=new Set(),notas=[];let fiel=true,motivo='',feitas=0,total=0;
   for(let rodada=0;rodada<2&&alvo.length;rodada++){
    aviso(rodada?`Coordenador: conferindo de novo ${alvo.length} cena${alvo.length>1?'s':''} corrigida${alvo.length>1?'s':''}...`:'Coordenador: olhando cada cena...');
@@ -616,7 +616,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
     const pedido=`Você é o COORDENADOR de qualidade de um Short em desenho animado (personagens 2D com contorno preto sobre cenários 3D). Seu trabalho é garantir que o vídeo faça sentido e seja exatamente o que o usuário pediu.
 
 PEDIDO DO USUÁRIO (tema): "${tema||'(sem tema)'}"
-HISTÓRIA NARRADA INTEIRA: ${historia}${window.CEREBRO_REL&&window.CEREBRO_REL.pendentes&&window.CEREBRO_REL.pendentes.length?`
+${k===0&&rodada===0?'HISTÓRIA NARRADA INTEIRA':'COMEÇO DA HISTÓRIA (só para contexto)'}: ${k===0&&rodada===0?historia:histCurta}${window.CEREBRO_REL&&window.CEREBRO_REL.pendentes&&window.CEREBRO_REL.pendentes.length?`
 O cérebro do estúdio (que revisa o roteiro por regras) ainda vê: ${window.CEREBRO_REL.pendentes.slice(0,6).join('; ')}.`:''}
 
 As imagens são folhas com um quadro de cada cena; o número da cena está no canto de cima de cada quadro. Para cada cena, o que deveria aparecer:
@@ -639,11 +639,11 @@ REGRAS DO DONO DO ESTÚDIO (cobre todas, em toda cena, com a mesma exigência):
 - Cenário e objetos são 3D; todo ser vivo (gente, bicho, inseto, peixe, ave) é desenho 2D com contorno preto, no mesmo traço dos personagens. Ser vivo em 3D, em emoji ou num estilo diferente está errado: marque em "deformado".
 Cenários disponíveis: ${Object.keys(MUNDOS).join(', ')}.
 Corrija usando SÓ estes campos: "remover" (nomes exatos de itens da lista da cena), "deformado" (nomes exatos de itens malfeitos), "adicionar" ([{"nome","onde","tamanho"}], no máximo 2, só o essencial; tamanho em múltiplos da altura do personagem, 0 = natural), "mundo", "postura" (em_pe, sentado, deitado, dormindo), "escala" (tamanho do personagem: 1 normal), "tirar_p2" (true se o segundo personagem não deveria estar ali), "efeito".
-${rodada===0?'Diga também se a história como um todo atende ao pedido do usuário ("fiel": true ou false) e, se não, o motivo em uma frase.':''}
+${rodada===0&&k===0?'Diga também se a história como um todo atende ao pedido do usuário ("fiel": true ou false) e, se não, o motivo em uma frase.':''}
 Responda SOMENTE com JSON: {"fiel":true,"motivo":"","cenas":[{"cena":3,"problema":"frase curta","remover":[],"deformado":[],"adicionar":[],"mundo":"","postura":"","escala":0,"tirar_p2":false}]}. Inclua só as cenas com problema. Se está tudo certo, "cenas": [].`;
     tarefas.push(async()=>{let j=null;
      if(fatal)return {aqui,j};
-     try{const r=await sample(pedido,{images:F.slice(k,k+maxImg),modelTier:'default',cache:false,nivel:'forte',etapa:'coordenador',espalha:true});j=lerJSON(r.text);}
+     try{const r=await sample(pedido,{images:F.slice(k,k+maxImg),modelTier:'default',cache:false,nivel:'forte',etapa:'coordenador',revisaDe:'arte',espalha:true});j=lerJSON(r.text);}
      catch(e){if(e&&['not_granted','rate_limited','images_unavailable','sampling_disabled','not_declared','capability_disabled'].includes(e.code)){if(!fatal)aviso('O coordenador parou: '+(e.code==='rate_limited'?'muitos pedidos seguidos.':'sem permissão para ver imagens.'));fatal=true;}}
      feitas++;progresso(feitas/Math.max(total,1));return {aqui,j};});}
    const resultados=await window.emParalelo(tarefas,window.IA_LOCAL?3:2);if(fatal)alvo=[];
