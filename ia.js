@@ -11,7 +11,6 @@
     openai: { nome: 'ChatGPT (OpenAI)', tipo: 'oai', base: 'https://api.openai.com/v1', modelo: 'gpt-4o-mini', visao: true, ondeChave: 'https://platform.openai.com/api-keys', pref: [/^gpt-4o-mini$/, /^gpt-4\.1-mini$/, /^gpt-5-mini$/, /^gpt-4o$/, /^gpt-/] },
     gemini: { nome: 'Gemini (Google)', tipo: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', modelo: 'gemini-2.5-flash', visao: true, ondeChave: 'https://aistudio.google.com/apikey', pref: [/^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-2\.0-flash$/, /^gemini-.*flash/, /^gemini-/] },
     gemma: { nome: 'Gemma 3 27B (Google, grátis, roda na nuvem)', tipo: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', modelo: 'gemma-3-27b-it', visao: true, semJSON: true, ondeChave: 'https://aistudio.google.com/apikey', pref: [/^gemma-3-27b/, /^gemma-3n/, /^gemma-3/, /gemma/], aviso: 'O Gemma não está liberado para essa chave; usei o Gemini Flash, que também é grátis.', alt: [/^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-.*flash/] },
-    nvidia: { nome: 'NVIDIA (build.nvidia.com)', tipo: 'oai', base: 'https://integrate.api.nvidia.com/v1', modelo: 'meta/llama-3.3-70b-instruct', visao: false, ondeChave: 'https://build.nvidia.com/settings/api-keys', pref: [/llama-3\.3-70b/, /llama-3\.1-70b/, /nemotron.*(70b|super)/, /llama-4/, /mistral.*(large|small|medium)/, /qwen.*(72|32)b/, /gpt-oss/, /llama/] },
     groq: { nome: 'Llama 3.3 70B (Groq)', tipo: 'oai', base: 'https://api.groq.com/openai/v1', modelo: 'llama-3.3-70b-versatile', visao: false, ondeChave: 'https://console.groq.com/keys', pref: [/llama-3\.3-70b/, /llama.*70b/, /llama-3\.1-8b/, /llama/] },
     openrouter: { nome: 'OpenRouter (entrar com login: GPT, Gemini, Llama, Gemma...)', tipo: 'oai', base: 'https://openrouter.ai/api/v1', modelo: 'openai/gpt-4o-mini', visao: true, login: true, ondeChave: 'https://openrouter.ai/keys' },
     ollama: { nome: 'Ollama no computador (Gemma 3; só no PC ou pelo Termux)', tipo: 'ollama', base: 'http://localhost:11434', modelo: 'gemma3', visao: true, semChave: true },
@@ -51,7 +50,7 @@
   }
   async function http(url, corpo, cab = {}) {
     let r; try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...cab }, body: JSON.stringify(corpo) }); }
-    catch (e) { throw erro('upstream_error', 'Sem conexão com ' + new URL(url).host + (/localhost|127\.0\.0\.1|:11434/.test(url) ? ' (o Ollama está aberto? veja LEIA-ME)' : /nvidia/.test(url) ? ' (a NVIDIA pode estar bloqueando chamadas feitas direto do navegador; use outra IA ou um endereço de proxy no campo Endereço)' : '')); }
+    catch (e) { throw erro('upstream_error', 'Sem conexão com ' + new URL(url).host + (/localhost|127\.0\.0\.1|:11434/.test(url) ? ' (o Ollama está aberto? veja LEIA-ME)' : '')); }
     const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) { }
     if (!r.ok) { const m = (j && (j.error && (j.error.message || j.error) || j.message)) || txt.slice(0, 200);
       throw erro(r.status === 401 || r.status === 403 ? 'not_granted' : r.status === 429 ? 'rate_limited' : r.status === 413 ? 'prompt_too_large' : 'upstream_error', `${r.status}: ${typeof m === 'string' ? m : JSON.stringify(m)}`); }
@@ -59,9 +58,9 @@
   }
 
   // ---------- descobrir quais modelos a chave realmente pode usar ----------
-  const RUIM = /embed|whisper|tts|guard|moderation|dall|audio|realtime|transcribe|image|imagen|veo|aqa|learnlm|robotics|computer-use|-live|preview-\d|-exp|vision-preview|rerank|reward|safety|nvclip|riva|parakeet|canary|nv-embed|retriev|stable-diffusion|flux/i;
+  const RUIM = /embed|whisper|tts|guard|moderation|dall|audio|realtime|transcribe|image|imagen|veo|aqa|learnlm|robotics|computer-use|-live|preview-\d|-exp|vision-preview/i;
   async function getJ(url, cab = {}) {
-    let r; try { r = await fetch(url, { headers: cab }); } catch (e) { throw erro('upstream_error', 'Sem conexão com ' + new URL(url).host + (/nvidia/.test(url) ? ' (a NVIDIA pode estar bloqueando chamadas feitas direto do navegador; use outra IA ou um endereço de proxy no campo Endereço)' : '')); }
+    let r; try { r = await fetch(url, { headers: cab }); } catch (e) { throw erro('upstream_error', 'Sem conexão com ' + new URL(url).host); }
     const j = await r.json().catch(() => null);
     if (!r.ok) throw erro(r.status === 401 || r.status === 403 ? 'not_granted' : 'upstream_error', `${r.status}: ${(j && j.error && (j.error.message || j.error)) || 'erro'}`);
     return j;
@@ -239,7 +238,7 @@
   }
 
   // reconhece o serviço pela chave: sk-or- OpenRouter · AIza Google · gsk_ Groq · sk- OpenAI
-  const detecta = k => { k = String(k || '').trim(); return /^sk-or-/.test(k) ? 'openrouter' : /^AIza[\w-]{20,}/.test(k) ? 'gemini' : /^gsk_/.test(k) ? 'groq' : /^nvapi-/.test(k) ? 'nvidia' : /^sk-/.test(k) ? 'openai' : null; };
+  const detecta = k => { k = String(k || '').trim(); return /^sk-or-/.test(k) ? 'openrouter' : /^AIza[\w-]{20,}/.test(k) ? 'gemini' : /^gsk_/.test(k) ? 'groq' : /^sk-/.test(k) ? 'openai' : null; };
   // ---------- Ollama: acha sozinho se estiver aberto ----------
   async function achaOllama(base = 'http://localhost:11434') {
     try { const ctl = new AbortController(); setTimeout(() => ctl.abort(), 1500); const r = await fetch(base.replace(/\/+$/, '') + '/api/tags', { signal: ctl.signal }); if (!r.ok) return null;
