@@ -31,7 +31,8 @@
   const guardaLista = () => gravaJ(LK, LISTA);
   const atual = k => LISTA.find(x => x.prov === k);
   const ativo = () => LISTA.some(ativoCx);
-  function guardaConexao(c) { const velho = atual(c.prov), novo = { ...c }; if (velho && velho.alts && velho.modelo === novo.modelo) novo.alts = velho.alts; LISTA = [novo, ...LISTA.filter(x => x.prov !== c.prov)]; guardaLista(); }
+  function guardaConexao(c) { const velho = atual(c.prov), novo = { ...c }; if (velho && velho.alts && velho.modelo === novo.modelo) novo.alts = velho.alts; const resto = LISTA.filter(x => x.prov !== c.prov); LISTA = c.prov === 'puter' && resto.length ? [...resto, novo] : [novo, ...resto]; guardaLista(); }   // o Puter gasta a cota da conta do usuário e abre avisos: vai por último
+
 
   // ---------- utilidades ----------
   const erro = (code, message) => Object.assign(new Error(message), { code, message });
@@ -68,14 +69,14 @@
       document.head.appendChild(e); }));
   }
   const erroPuter = e => { const m = (e && (e.message || (e.error && (e.error.message || e.error)) || e.msg)) || String(e), c = String((e && (e.code || (e.error && e.error.code))) || '');
-    return erro(/limit|quota|credit|insufficient|usage/i.test(c + m) ? 'rate_limited' : /auth|unauthor|sign/i.test(c + m) ? 'not_granted' : 'upstream_error', 'Puter: ' + (typeof m === 'string' ? m : JSON.stringify(m)).slice(0, 220)); };
+    return erro(/limit|quota|credit|insufficient|usage|balance|fund|upgrade|payment/i.test(c + m) ? 'rate_limited' : /auth|unauthor|sign/i.test(c + m) ? 'not_granted' : 'upstream_error', 'Puter: ' + (typeof m === 'string' ? m : JSON.stringify(m)).slice(0, 220)); };
   const textoPuter = r => { if (typeof r === 'string') return r; const m = r && r.message; if (m) { if (typeof m.content === 'string') return m.content; if (Array.isArray(m.content)) return m.content.map(x => (x && x.text) || '').join(''); }
     if (r && typeof r.text === 'string') return r.text; try { return String(r); } catch (e) { return ''; } };
   // escolhe um modelo barato e bom na lista que o Puter expõe (os nomes mudam: nada é fixo)
   async function escolhePuter() {
     const P = await carregaPuter(); let L = []; try { L = await P.ai.listModels(); } catch (e) { }
     const ids = (L || []).map(m => typeof m === 'string' ? m : (m && (m.id || m.name))).filter(Boolean).filter(id => !RUIM.test(id));
-    const prefs = [/gemini.*flash(?!.*lite)/, /gpt-.*mini/, /claude.*haiku/, /gemma-3/, /llama.*(70|90)b/, /flash/, /mini/];
+    const prefs = [/gemini.*flash-lite/, /gpt-.*nano/, /gemini.*flash(?!.*lite)/, /gpt-.*mini/, /claude.*haiku/, /gemma-3/, /llama.*(70|90)b/, /flash/, /mini/];
     const modelo = escolhe(ids, prefs) || '';
     return { modelo, visao: !modelo || /gemini|gpt-4o|gpt-4\.1|gpt-5|claude|vision|pixtral|llama-4|gemma-3/.test(modelo), ids };
   }
@@ -195,7 +196,7 @@
   function classifica(e, cx) {
     const m = String((e && e.message) || ''), c = e && e.code;
     if (c === 'cancelled') return { t: 'cancelado', ms: 0 };
-    if (c === 'rate_limited' || /\b429\b|quota|rate.?limit|too many requests|resource.?exhausted|usage.?limit|insufficient|out of credits/i.test(m)) return { t: 'limite', ms: duracao(m, cx) };
+    if (c === 'rate_limited' || /\b429\b|quota|rate.?limit|too many requests|resource.?exhausted|usage.?limit|insufficient|out of credits|low balance|not have enough fund|upgrade to continue/i.test(m)) return { t: 'limite', ms: duracao(m, cx) };
     if (c === 'not_granted') return { t: 'chave', ms: 3600e3 };
     if (c === 'images_unavailable') return { t: 'semvisao', ms: 0 };
     if (c === 'prompt_too_large' || /^413|context.?length|maximum context|too many tokens|reduce the length/i.test(m)) return { t: 'grande', ms: 0 };
@@ -208,7 +209,7 @@
   async function buscaAlts(cx) {
     const p = PROV[cx.prov], atual0 = conf(cx).modelo;
     if (cx.prov === 'openrouter') { if (!cx.auto) return []; const g = await gratisOR(); return (g.lista || []).filter(m => (cx.visao === false || m.img) && m.id !== atual0).slice(0, 3).map(m => m.id); }
-    if (cx.prov === 'puter') { const m = await escolhePuter(); return topo(m.ids, [/gemini.*flash(?!.*lite)/, /gpt-.*mini/, /claude.*haiku/, /gemma-3/, /llama.*(70|90)b/, /flash-lite/, /nano/, /mini/], 3, atual0); }
+    if (cx.prov === 'puter') { const m = await escolhePuter(); return topo(m.ids, [/gemini.*flash-lite/, /gpt-.*nano/, /gemini.*flash(?!.*lite)/, /gpt-.*mini/, /claude.*haiku/, /gemma-3/, /llama.*(70|90)b/, /mini/], 3, atual0); }
     if (!p.pref) return [];
     return topo(await listaModelos({ ...cx, base: cx.base || p.base }), [...p.pref, /flash-lite/], 3, atual0);
   }
