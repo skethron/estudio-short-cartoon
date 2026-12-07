@@ -206,17 +206,21 @@
     let ordem = [...LISTA];
     const autor = op.revisaDe && ultimaPorEtapa[op.revisaDe];   // revisão: quem escreveu não revisa o próprio trabalho (se houver outra IA do mesmo nível)
     const nv = op.nivel, dificil = !!op.dificil;
-    // ordem: nível pedido primeiro; trabalho DIFÍCIL → a IA mais forte primeiro; trabalho LEVE → a mais fraca primeiro (poupa a forte); autor por último na revisão
-    if (nv || dificil || autor) ordem = ordem.map((cx, i) => [cx, i]).sort((a, b) => {
-      const ka = [nv ? (nivelDe(a[0]) === nv ? 0 : 1) : 0, dificil ? -forcaDe(a[0]) : nv === 'leve' ? forcaDe(a[0]) : 0, autor && a[0].prov === autor ? 1 : 0, a[1]],
-        kb = [nv ? (nivelDe(b[0]) === nv ? 0 : 1) : 0, dificil ? -forcaDe(b[0]) : nv === 'leve' ? forcaDe(b[0]) : 0, autor && b[0].prov === autor ? 1 : 0, b[1]];
-      for (let i = 0; i < 4; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return 0; }).map(x => x[0]);
-    // revezamento: tarefas LEVES e as que rodam juntas se alternam entre as IAs adequadas (a cota de cada uma dura mais). Trabalho difícil nunca reveza.
+    // ORDEM PADRÃO por tipo de trabalho (o que combinamos): texto difícil → Qwen (OpenRouter) e Groq; revisão com imagens → Gemini; trabalho leve → Groq.
+    // Modelo fraco (força < 50) é rebaixado no trabalho difícil. "Mais forte" na fila passa na frente no trabalho difícil.
+    const classe = dificil ? 'dificil' : (op.revisaDe || op.etapa === 'coordenador') ? 'revisao' : nv === 'leve' ? 'leve' : null;
+    const AFIN = { dificil: ['openrouter', 'groq', 'gemini', 'openai', 'gemma', 'ollama', 'outro'], revisao: ['gemini', 'openrouter', 'openai', 'gemma', 'groq', 'ollama', 'outro'], leve: ['groq', 'gemini', 'openrouter', 'openai', 'gemma', 'ollama', 'outro'] };
+    const afin = cx => { if (!classe) return 0; let r = AFIN[classe].indexOf(cx.prov); if (r < 0) r = 20; if (classe === 'dificil' && forcaDe(cx) < 50) r += 50; return r; };
+    if (nv || classe || autor) ordem = ordem.map((cx, i) => [cx, i]).sort((a, b) => {
+      const chave = ([cx, i]) => [nv ? (nivelDe(cx) === nv ? 0 : 1) : 0, classe === 'dificil' ? (cx.nivel === 'topo' ? 0 : 1) : 0, autor && cx.prov === autor ? 1 : 0, afin(cx), classe === 'dificil' ? -forcaDe(cx) : classe === 'leve' ? forcaDe(cx) : 0, i], ka = chave(a), kb = chave(b);
+      for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return ka[i] - kb[i]; return 0; }).map(x => x[0]);
+    // revezamento só entre IAs empatadas na ordem padrão (trabalho difícil nunca reveza)
     if (!dificil && (op.espalha || nv === 'leve')) {
       const livres = ordem.filter(cx => ativoCx(cx) && !emPausa(cx, cx.modelo || '') && (!nImg || conf(cx).visao !== false));
       let grupo = nv ? livres.filter(cx => nivelDe(cx) === nv) : livres;
-      if (!grupo.length) { const topo = Math.max(...livres.map(forcaDe)); grupo = livres.filter(cx => forcaDe(cx) < topo); if (!grupo.length) grupo = livres; }   // tarefa leve sem IA leve: alterna entre as não-mais-fortes
+      if (!grupo.length) { const topo = Math.max(...livres.map(forcaDe)); grupo = livres.filter(cx => forcaDe(cx) < topo); if (!grupo.length) grupo = livres; }
       if (autor && grupo.some(x => x.prov !== autor)) grupo = grupo.filter(x => x.prov !== autor);
+      if (grupo.length) { const r0 = Math.min(...grupo.map(afin)); grupo = grupo.filter(x => afin(x) === r0); }
       if (grupo.length > 1) { const k = (rodizio++) % grupo.length, alvo = [...grupo.slice(k), ...grupo.slice(0, k)]; ordem = [...alvo, ...ordem.filter(x => !alvo.includes(x))]; }
     }
     for (const cx of ordem) {
@@ -316,7 +320,7 @@
   function desenhaFila() {
     const U = $i('#iaFila'); if (!U) return; U.textContent = ''; if (!LISTA.length) return;
     const c = lerJ(CK, {}), hoje = c.d === new Date().toISOString().slice(0, 10) ? (c.n || {}) : {};
-    const t = document.createElement('div'); t.innerHTML = '<b>IAs na fila</b> <span class="peq">Quando uma chega no limite, o Estúdio passa para a próxima sozinho. O trabalho mais difícil (história, cenas, arte) vai sempre para a IA mais forte; título e ideias se alternam entre as leves.</span>'; U.appendChild(t);
+    const t = document.createElement('div'); t.innerHTML = '<b>IAs na fila</b> <span class="peq">Quando uma chega no limite, o Estúdio passa para a próxima sozinho. Ordem padrão: texto difícil (história, cenas, arte) → Qwen (OpenRouter) e Groq; revisão com imagens → Gemini; título e ideias → Groq. Se uma chega no limite, a próxima assume. "Mais forte" passa uma IA na frente no trabalho difícil.</span>'; U.appendChild(t);
     const hh = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     LISTA.forEach((x, i) => { const l = document.createElement('div'); l.className = 'lin'; const sp = document.createElement('span');
       const pz = pausaDe(x, x.modelo || ''), cv = pausas[x.prov + '|*'] > Date.now(), est = cv ? ['recusou a chave até ' + hh(pausas[x.prov + '|*']), 'est-pz'] : pz > Date.now() ? ['no limite até ' + hh(pz) + (x.alts && x.alts.length ? ' (usa outro modelo)' : ''), 'est-pz'] : ['pronta', 'est-ok'];

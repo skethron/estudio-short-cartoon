@@ -62,9 +62,12 @@ Na fila você vê o estado de cada uma, quantos pedidos fez hoje, e pode subir u
 3c) NÍVEIS (FORTE / LEVE), PARALELISMO E RELATÓRIO DE USO
 ---------------------------------------------------------
 Cada IA da fila tem um nível: "forte" (modelos maiores) ou "leve" (menores/rápidos), reconhecido pelo nome do modelo.
-Dá para mudar na fila (Auto / Forte / Leve). O trabalho mais DIFÍCIL (história, cenas, direção de arte, objetos novos, ajustes do Cérebro) vai sempre para a IA mais forte
-(força estimada pelo nome do modelo; "Mais forte" na fila força o topo). Título, ideias e pergunta final se alternam entre as leves;
-se não houver IA leve, alternam entre as que não são a mais forte. A revisão do Coordenador também alterna e evita a IA que fez a arte.
+Dá para mudar na fila (Auto / Forte / Leve). ORDEM PADRÃO por tipo de trabalho (quando as IAs estão conectadas):
+  - Texto difícil (história, cenas, direção de arte, objetos novos, ajustes do Cérebro): Qwen pelo OpenRouter, depois Groq, depois Gemini.
+    Modelo fraco (força estimada < 50) é rebaixado; "Mais forte" na fila passa uma IA na frente.
+  - Revisão com imagens (Coordenador): Gemini, depois OpenRouter. Evita a IA que fez a arte.
+  - Trabalho leve (título, ideias, pergunta final): Groq, depois Gemini, depois OpenRouter.
+Quando uma IA chega no limite, a próxima da ordem assume sozinha.
 Tarefas independentes (objetos novos, folhas do coordenador) rodam ao mesmo tempo, cada uma começando por uma IA diferente.
 No fim de cada vídeo, o app mostra uma estimativa do uso: chamadas, tokens por etapa e qual IA respondeu.
 
