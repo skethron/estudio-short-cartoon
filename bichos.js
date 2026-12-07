@@ -37,11 +37,30 @@
       line(c, [[480, y0 - 70], [500, y0 - 150], [540, y0 - 165]], 8); olho(c, 470, y0 - 18, o, 18);
       for (const x of [220, 290, 350]) perninha(c, x, y0 + 100, 18, 60, 8); },
 
-    borboleta(c, o) { const t = o.t || 0, k = .25 + Math.abs(S(t, 1.6)) * .75, y0 = 640 + S(t, .4, 26), cor = o.cor || '#4a8ae0';
-      for (const [dy, ry, sy] of [[-90, 150, 1], [70, 105, .85]]) { c.save(); c.translate(300, y0 + dy); c.scale(1, k); blob(c, cor, () => c.ellipse(0, 0, 230 * sy, ry, 0, 0, 7), 14);
-        blob(c, '#f2b632', () => c.ellipse(-90 * sy, -10, 45 * sy, 34, 0, 0, 7), 9); blob(c, '#fff', () => c.ellipse(110 * sy, 0, 26 * sy, 22, 0, 0, 7), 8); c.restore(); }
-      blob(c, '#1b1820', () => c.ellipse(300, y0, 30, 150, 0, 0, 7), 12); blob(c, '#1b1820', () => c.ellipse(300, y0 - 175, 34, 32, 0, 0, 7), 10);
-      line(c, [[290, y0 - 200], [255, y0 - 280], [230, y0 - 290]], 7); line(c, [[310, y0 - 200], [345, y0 - 280], [370, y0 - 290]], 7); },
+    // borboleta de lado (cabeça à direita), vista um pouco de cima: 4 asas articuladas no tórax.
+    // Cada asa gira em volta do corpo; a de perto e a de longe aparecem com escalas diferentes (perspectiva),
+    // e as asas de trás batem um pouco atrasadas em relação às da frente.
+    borboleta(c, o) { const t = o.t || 0, y0 = 650 + S(t, .4, 26), cor = o.cor || '#4a8ae0', esc = o.escura || '#2f5fa8', FI = .44;
+      const ang = d => .12 + 1.55 * (.5 + .5 * Math.sin(t * 1.6 - d));          // 0 = asa em pé, ~1.67 = aberta
+      const asaF = (k, cr, cr2) => { c.save(); c.translate(320, y0 - 14); c.scale(1, k);
+        blob(c, cr, () => { c.moveTo(-22, 0); c.bezierCurveTo(-60, -120, -40, -250, 40, -290); c.bezierCurveTo(130, -300, 175, -250, 150, -190); c.bezierCurveTo(120, -110, 60, -40, 26, 0); c.closePath(); }, 13);
+        blob(c, cr2, () => { c.moveTo(40, -285); c.bezierCurveTo(125, -296, 168, -250, 148, -196); c.bezierCurveTo(120, -230, 80, -250, 40, -285); c.closePath(); }, 0);
+        blob(c, '#fff', () => c.ellipse(108, -225, 16, 12, 0, 0, 7), 7); blob(c, '#f2b632', () => c.ellipse(30, -150, 30, 40, -.3, 0, 7), 8);
+        line(c, [[0, -8], [40, -200]], 4, 'rgba(0,0,0,.35)'); line(c, [[6, -8], [100, -170]], 4, 'rgba(0,0,0,.35)'); c.restore(); };
+      const asaT = (k, cr, cr2) => { c.save(); c.translate(270, y0 - 6); c.scale(1, k);
+        blob(c, cr, () => { c.moveTo(-10, 0); c.bezierCurveTo(-110, -30, -150, -150, -90, -190); c.bezierCurveTo(-30, -215, 40, -150, 34, 0); c.closePath(); }, 13);
+        blob(c, cr2, () => c.ellipse(-70, -130, 28, 22, -.5, 0, 7), 8); blob(c, '#f2b632', () => c.ellipse(-30, -70, 18, 14, 0, 0, 7), 6); c.restore(); };
+      const longe = d => Math.cos(ang(d) - FI), perto = d => Math.cos(ang(d) + FI);
+      // asas de longe (mais escuras), corpo, asas de perto
+      asaT(longe(.35), esc, '#1b2a48'); asaF(longe(0), esc, '#1b2a48');
+      for (const [x, d] of [[300, 0], [345, .6], [380, 1.2]]) line(c, [[x, y0 + 6], [x - 14 + S(t + d, 1.1, 8), y0 + 52], [x - 4, y0 + 74]], 6);
+      blob(c, '#2a2430', () => c.ellipse(240, y0 + 6, 96, 26, .06, 0, 7), 12);
+      for (const x of [190, 225, 260]) line(c, [[x, y0 - 12], [x - 4, y0 + 26]], 4, 'rgba(255,255,255,.25)');
+      blob(c, '#2a2430', () => c.ellipse(345, y0, 42, 32, 0, 0, 7), 12); blob(c, '#2a2430', () => c.ellipse(405, y0 - 6, 32, 30, 0, 0, 7), 11);
+      line(c, [[415, y0 - 32], [450, y0 - 110 + S(t, .7, 6)], [480, y0 - 122 + S(t, .7, 6)]], 6); line(c, [[400, y0 - 34], [420, y0 - 118 - S(t, .7, 6)], [446, y0 - 140 - S(t, .7, 6)]], 6);
+      dot(c, 482, y0 - 123 + S(t, .7, 6), 9); dot(c, 448, y0 - 141 - S(t, .7, 6), 9);
+      olho(c, 415, y0 - 10, o, 12);
+      asaT(perto(.35), cor, '#1b2a48'); asaF(perto(0), cor, '#1b2a48'); },
 
     passaro(c, o) { const t = o.t || 0, cor = o.cor || '#f2c84a', pul = Math.max(0, S(t, .5, 30)), y0 = 790 - pul;
       line(c, [[285, y0 + 120], [280, 965]], 10, '#e0862a'); line(c, [[330, y0 + 120], [335, 965]], 10, '#e0862a'); line(c, [[262, 970], [300, 970]], 9, '#e0862a'); line(c, [[318, 970], [356, 970]], 9, '#e0862a');
@@ -134,7 +153,7 @@
   };
 
   // tamanho real (comprimento em metros) e largura do desenho em pixels: a escala sai disso
-  const TAM = { formiga: [.012, 500, 'Formiga'], joaninha: [.008, 460, 'Joaninha'], abelha: [.015, 470, 'Abelha', 1], borboleta: [.07, 480, 'Borboleta', 1], passaro: [.14, 510, 'Passarinho'],
+  const TAM = { formiga: [.012, 500, 'Formiga'], joaninha: [.008, 460, 'Joaninha'], abelha: [.015, 470, 'Abelha', 1], borboleta: [.06, 460, 'Borboleta', 1], passaro: [.14, 510, 'Passarinho'],
     peixe: [.25, 520, 'Peixe', 0, 1], minhoca: [.1, 480, 'Minhoca'], aranha: [.03, 500, 'Aranha'], cobra: [1.2, 560, 'Cobra'], rato: [.18, 560, 'Rato'], coelho: [.4, 500, 'Coelho'],
     galinha: [.45, 480, 'Galinha'], pato: [.5, 500, 'Pato'], sapo: [.12, 480, 'Sapo'], tartaruga: [.35, 520, 'Tartaruga'], caracol: [.04, 480, 'Caracol'] };
   for (const k in D) { const [L, px, nome, voa, nada] = TAM[k];
