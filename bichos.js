@@ -62,7 +62,25 @@
       olho(c, 415, y0 - 10, o, 12);
       asaT(perto(.35), cor, '#1b2a48'); asaF(perto(0), cor, '#1b2a48'); },
 
-    passaro(c, o) { const t = o.t || 0, cor = o.cor || '#f2c84a', pul = Math.max(0, S(t, .5, 30)), y0 = 790 - pul;
+    // ave em voo (lado, virada para a direita): asa articulada em dois segmentos, ciclo "bate, bate, planeia"; na batida para baixo o corpo sobe (reação)
+    passaroVoo(c, o) { const t = o.t || 0, cor = o.cor || '#f2c84a', asaC = o.asa || '#e0a42a', s = t / 24, hz = 3.6, ciclo = 1.9, u = s % ciclo, bat = 1.25,
+        plana = u < bat ? 0 : Math.min(1, (u - bat) / .12) * (u > ciclo - .12 ? (ciclo - u) / .12 : 1), ph = 2 * Math.PI * hz * s,
+        onda = plana ? Math.sin(ph) * (1 - plana) : Math.sin(ph), th = (1 - plana) * (.95 + 1.25 * onda) + plana * 1.4, bob = -13 * onda * (1 - plana), y0 = 790 + bob;
+      const asaSeg = (cor2, esc, atras) => { c.save(); c.translate(262 - (atras ? 18 : 0), y0 - 28); c.rotate(th - (atras ? .12 : 0)); c.scale(esc, esc);
+        blob(c, cor2, () => { c.moveTo(0, 0); c.bezierCurveTo(-55, -50, -100, -140, -60, -205); c.lineTo(-20, -190); c.bezierCurveTo(-10, -140, 30, -80, 48, -6); c.closePath(); }, 12);   // braço
+        c.translate(-58, -200); c.rotate(-.35 * (1 - plana) * Math.sin(ph - 1.1) - .12);                                                                                                              // mão (segue a batida com atraso)
+        blob(c, cor2, () => { c.moveTo(0, 0); c.bezierCurveTo(-30, -40, -50, -95, -22, -135); c.lineTo(8, -118); c.bezierCurveTo(26, -80, 30, -35, 22, 0); c.closePath(); }, 11); c.restore(); };
+      asaSeg('#c98a1e', .92, true);                                                                       // asa de trás, mais escura
+      blob(c, cor, () => { c.moveTo(130, y0 - 6); c.lineTo(28, y0 - 40 + bob * .4); c.lineTo(46, y0 + 20 + bob * .4); c.closePath(); }, 14);           // cauda
+      blob(c, cor, () => c.ellipse(290, y0, 168, 112, -.08 + onda * .04, 0, 7), 16);                         // corpo
+      blob(c, '#fff3c8', () => c.ellipse(350, y0 + 40, 86, 52, -.1, 0, 7), 0);                                // barriga
+      line(c, [[300, y0 + 90], [330, y0 + 122]], 9, '#e0862a'); line(c, [[336, y0 + 92], [364, y0 + 120]], 9, '#e0862a');   // pés recolhidos
+      blob(c, cor, () => c.ellipse(420, y0 - 44, 62, 56, 0, 0, 7), 14);                                         // cabeça
+      poly(c, '#e0862a', [[470, y0 - 58], [548, y0 - 36], [470, y0 - 20]], 11);                               // bico
+      olho(c, 440, y0 - 54, o, 18);
+      asaSeg(asaC, 1, false); },
+
+    passaro(c, o) { if (o.voo) return this.passaroVoo(c, o); const t = o.t || 0, cor = o.cor || '#f2c84a', pul = Math.max(0, S(t, .5, 30)), y0 = 790 - pul;
       line(c, [[285, y0 + 120], [280, 965]], 10, '#e0862a'); line(c, [[330, y0 + 120], [335, 965]], 10, '#e0862a'); line(c, [[262, 970], [300, 970]], 9, '#e0862a'); line(c, [[318, 970], [356, 970]], 9, '#e0862a');
       blob(c, cor, () => { c.moveTo(120, y0 - 30); c.lineTo(30, y0 - 70); c.lineTo(60, y0 + 10); c.closePath(); }, 14);
       blob(c, cor, () => c.ellipse(290, y0, 175, 140, -.1, 0, 7), 16);
@@ -153,10 +171,10 @@
   };
 
   // tamanho real (comprimento em metros) e largura do desenho em pixels: a escala sai disso
-  const TAM = { formiga: [.012, 500, 'Formiga'], joaninha: [.008, 460, 'Joaninha'], abelha: [.015, 470, 'Abelha', 1], borboleta: [.06, 460, 'Borboleta', 1], passaro: [.14, 510, 'Passarinho'],
+  const TAM = { formiga: [.012, 500, 'Formiga'], joaninha: [.008, 460, 'Joaninha'], abelha: [.015, 470, 'Abelha', 1], borboleta: [.06, 460, 'Borboleta', 1], passaro: [.14, 510, 'Passarinho', 1],
     peixe: [.25, 520, 'Peixe', 0, 1], minhoca: [.1, 480, 'Minhoca'], aranha: [.03, 500, 'Aranha'], cobra: [1.2, 560, 'Cobra'], rato: [.18, 560, 'Rato'], coelho: [.4, 500, 'Coelho'],
     galinha: [.45, 480, 'Galinha'], pato: [.5, 500, 'Pato'], sapo: [.12, 480, 'Sapo'], tartaruga: [.35, 520, 'Tartaruga'], caracol: [.04, 480, 'Caracol'] };
-  for (const k in D) { const [L, px, nome, voa, nada] = TAM[k];
+  for (const k in D) { if (!TAM[k]) continue; const [L, px, nome, voa, nada] = TAM[k];
     CHARS[k] = { nome, escala: L * 1000 / px / 1.65, vivo: true, bicho2d: true, ...(voa ? { voa: true } : {}), ...(nada ? { nada: true } : {}), draw: (c, o) => { c.save(); D[k](c, o || {}); c.restore(); }, o: {} }; }
   for (const k of ['pombo', 'cachorro', 'gato', 'vaca', 'boi', 'cavalo', 'porco']) if (CHARS[k]) CHARS[k].vivo = true;
   window.BICHOS2D = D;

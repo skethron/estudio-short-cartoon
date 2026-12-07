@@ -14,3 +14,6 @@ Na primeira vez, toque em **Conectar IA** e escolha: OpenRouter (login), Gemma 3
 (sombra com o formato do personagem e escura, clone com as mesmas cores, estátua cinza, fantasma claro e translúcido, espelho com reflexo, sem formas derivadas sem pedido).
 Sai com código 1 se alguma regra falhar. As imagens ficam em `testes/saida/`.
 Depois de clonar: `git config core.hooksPath .githooks` liga a checagem automática antes de cada `git push` (falhou = não envia).
+
+`testes/fisica.cjs` confere a física (gravidade, quique, tombo, salto, inércia dos veículos) e o voo (avião cruza/decola/pousa, helicóptero, aves) e gera tiras de quadros em `testes/fisica-saida/`.
+`testes/varredura.cjs` imagina o que os 16 temas do banco pedem (itens, personagens, cenários, cenas por tema), monta tudo no motor e gera folhas de contato e `relatorio.md` com o que não existe, vira emoji ou aparece cortado.

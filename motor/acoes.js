@@ -106,7 +106,7 @@
         // aparece com um pulinho no começo da cena
         const e = Math.min(1, mola(f / 30, 2.2, .45)), sc = Math.max(.001, e);
         let L = P3[a.peca](f).map(o => ({ ...o, p: [o.p[0] * sc, o.p[1] * sc, o.p[2] * sc], s: o.s.map(v => v * sc) }));
-        if (DESABA.test(t)) { const q = CURVA.entrada(lim((k - .35) / .45)); if (q > 0) { L = tomba(L, -q * 1.25 * lado, -.7 * lado); r.cam = abalo(r.cam, f, Math.round(n * .8), .05); } }
+        if (DESABA.test(t)) { const hObj = Math.max(.4, ...L.map(o => o.p[1] + (o.s ? o.s[1] / 2 : 0))), q = window.FIS ? Math.min(1.5, FIS.tombo(hObj, Math.max(0, (f - n * .3) / 24))) / 1.25 : CURVA.entrada(lim((k - .35) / .45)); if (q > 0) { L = tomba(L, -q * 1.25 * lado, -.7 * lado); r.cam = abalo(r.cam, f, Math.round(n * .8), .05); } }
         if (a.peca === 'cama') r._cama = [px, pz, .5];
         L = at(L, px, pz, lado > 0 ? -.35 : .35);
         (r.near || (r.near = [])).push(...L);

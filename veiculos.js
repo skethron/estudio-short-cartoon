@@ -278,7 +278,7 @@ function onibus(c, o) {
   c.restore();
 }
 // ---------- AVIÕES ----------
-function trem(c, t, x, y, r = 34) { line(c, [[x, y - 70], [x, y - r]], 12, INK); roda(c, x, y - r + 2, r, t, '#cfd3da'); }
+function trem(c, t, x, y, r = 34) { if (window.__VOO) return; line(c, [[x, y - 70], [x, y - r]], 12, INK); roda(c, x, y - r + 2, r, t, '#cfd3da'); }
 function aviaoComercial(c, o) {
   const t = VT(o); c.save(); c.translate(0, Math.sin(t * .35) * 3);
   trem(c, t, 150, 975); trem(c, t, 420, 975); trem(c, t, 470, 975);

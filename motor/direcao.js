@@ -156,7 +156,9 @@
   function posicoes(it, n, base, hc, larg, sd) {
     const [x, , z] = base, onde = norm(it.onde || 'perto'), R = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233 + sd) * 43758.5453; return v - Math.floor(v); };
     const lado = /esquerd/.test(onde) ? -1 : /direit/.test(onde) ? 1 : (sd % 2 ? 1 : -1), gap = .3 * hc + .55 * larg;
-    return [...Array(n)].map((_, i) => {
+    const dentro = p => { const c = CAM_MEIO; if (!c || !c.pos || /ceu|alto|cima|fundo|atras|longe/.test(onde)) return p; const dz = Math.max(1.2, c.pos[2] - p[2]), hw = Math.tan((c.fov || 40) * Math.PI / 360) * dz * .5625 * .84, mx = Math.max(.05, hw - larg * .65), cx = c.at[0];
+      return [cx + Math.max(-mx, Math.min(mx, p[0] - cx)), p[1], p[2]]; };
+    return [...Array(n)].map((_, i) => dentro((() => {
       if (/fila/.test(norm(it.arranjo || ''))) return [x - lado * (gap + i * larg * 1.6) + lado * n * larg * .3, 0, z - .15 - i * larg * .25];
       if (/ceu|alto|cima/.test(onde)) return larg < hc * .5 ? [x + (R(i, 1) - .5) * hc * 1.6, hc * (.78 + R(i, 2) * .3), z - .3 - R(i, 3) * .5]   // bicho pequeno voando: perto da cabeça, dentro do quadro
         : [x + (R(i, 1) - .5) * (hc * 3 + larg * 2), hc * 1.6 + larg + R(i, 2) * hc, z - 1 - R(i, 3)];
@@ -165,8 +167,9 @@
       if (/frente/.test(onde)) return [x + lado * larg * .5, 0, z + Math.min(.6 * hc, .5)];
       if (/embaixo|em baixo|sob|debaixo/.test(onde)) return [x, 0, z - .06];
       return [x + lado * (gap + i * larg * 1.1), 0, z - .1 - i * .2];
-    });
+    })()));
   }
+  let CAM_MEIO = null; const CAMC = new Map();
   const _c = cenaDe;
   cenaDe = function (s, f, n) {
     // porta de casa vista de fora = cenário "frente_casa" (fachada com a porta), nunca uma porta solta no meio da rua
@@ -178,6 +181,7 @@
     const abre = fc && !fecha ? CURVA.suave(lim((kf - .22) / .36)) : 0;
     if (fc) { window._PORTA = abre; if (kf > .12 && kf < .6 && !fecha && (!s.pose || s.pose === 'repouso')) s = { ...s, pose: 'apontaE' }; }
     const r = _c(s, f, n);
+    { const ch = `${s.fala}|${s.mundo}|${s.camera}|${n}`; if (!CAMC.has(ch)) { let c0 = null; try { const rm = _c(s, Math.round((n || 60) * .5), n); c0 = rm && rm.cam; } catch (e) {} CAMC.set(ch, c0); if (CAMC.size > 400) CAMC.delete(CAMC.keys().next().value); } CAM_MEIO = CAMC.get(ch) || r.cam; }
     if (fc && r && r.actors && r.actors[0]) {   // ele fica ao lado da porta; se a fala diz que entrou, passa pela porta aberta
       const a = r.actors[0], k2 = entra ? CURVA.suave(lim((kf - .62) / .3)) : 0, p0 = [.95, 0, -.75], p1 = [0, 0, -2.05];
       a.p = [p0[0] + (p1[0] - p0[0]) * k2, a.p[1], p0[2] + (p1[2] - p0[2]) * k2];
@@ -232,18 +236,23 @@
         r.actors.push(Object.assign(ator({ t: f }, [p[0], 0, p[2] - (res.modo === 'sombra' ? .15 : 0)], sub.h, { draw: c => desenhaDerivado(c, sub, res.modo, e, f) }), { gray: r.gray || 0, shadow: res.modo === 'sombra' || res.modo === 'fantasma' ? false : undefined }));
         continue; }
       if (res.tipo === 'vivo2d' || (res.tipo === 'char' && !(CHARS[res.id].move && !CHARS[res.id].voa && !CHARS[res.id].navega))) {
-        const ch = res.tipo === 'char' ? CHARS[res.id] : null, voa = ch ? ch.voa : res.rec.voa, h = +it.tamanho > 0 ? tam * (ch ? 1 : 1) : res.tam, larg = h * .6 * .8, n = Math.min(qtd, 8);
-        const onde = voa && !it.onde ? { ...it, onde: 'alto' } : it;
-        posicoes(onde, n, base, hc, larg, sd).forEach((p, i) => { const o = { ...((ch && ch.o) || {}), t: f + i * 7, face: (s.vis.face || 'neutro') };
-          const dr = !ch ? { draw: c => desenha2D(c, res.rec, o) } : ch.draw ? { draw: c => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...o }) } : undefined;   // gente usa o desenho padrão dos personagens
-          r.actors.push(Object.assign(ator(o, [p[0], p[1], p[2]], h, dr), { gray: r.gray || 0 })); });
+        const ch = res.tipo === 'char' ? CHARS[res.id] : null, voa = ch ? ch.voa : res.rec.voa, h = +it.tamanho > 0 ? tam * (ch ? 1 : 1) : res.tam, larg = h * .6 * .8, nq = Math.min(qtd, 8);
+        const flv = norm(s.fala || '') + ' ' + norm(it.onde || ''), emVoo = !!(voa && window.FIS && !FIS.pousado(flv));
+        const onde = emVoo && !it.onde ? { ...it, onde: 'alto' } : it;
+        posicoes(onde, nq, base, hc, larg, sd).forEach((p, i) => { const o = { ...((ch && ch.o) || {}), t: f + i * 7, face: (s.vis.face || 'neutro') }; let pp = [p[0], p[1], p[2]], v = null;
+          const aero = !!(ch && ch.move && ch.voa);
+          if (emVoo) { v = FIS.voo({ id: ch ? res.id : null, inseto: /^(abelha|borboleta)$/.test(res.id || '') }, flv, f, n, p, hc, i); o.voo = !aero && v.voo; o.fly = v.voo; o.t = f; pp = [base[0] + v.x, v.y, base[2] + v.z]; }
+          let dr = !ch ? { draw: c => desenha2D(c, res.rec, o) } : ch.draw ? { draw: c => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...o }) } : undefined;   // gente usa o desenho padrão dos personagens
+          if (v && dr) { const d0 = dr.draw; dr = { draw: c => { c.save(); if (v.dir < 0) { c.translate(600, 0); c.scale(-1, 1); } if (v.pitch) { c.translate(300, 800); c.rotate(-v.pitch); c.translate(-300, -800); }
+            window.__VOO = aero && !v.gear; try { d0(c); } finally { window.__VOO = false; } c.restore(); } }; }
+          r.actors.push(Object.assign(ator(o, pp, v && v.esc ? h * v.esc : h, dr), { gray: r.gray || 0 })); });
         continue; }
       if (res.tipo === 'char') { const ch = CHARS[res.id], h = res.tam, o = { ...(ch.o || {}), t: f };
         const comp = h * .6, lado = sd % 2 ? 1 : -1;
         // REGRA: veículo de rua sempre no centro da pista, subindo ou descendo a rua (de frente ou de costas para a câmera), nunca atravessa de lado
         if (ch.move && !ch.voa && !ch.navega) {
           const vai = /\b(passou|passa|passando|foi embora|partiu|partindo|se afast\w*|sumiu|arrancou|saiu)\b/.test(norm(s.fala || '') + ' ' + norm(it.onde || '')), dz = vai ? -1 : 1;
-          const k = lim(f / Math.max(1, (n || 60) * .8 - 1)), e = 1 - Math.pow(1 - k, 2.4), ld = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : lado;
+          const k = lim(f / Math.max(1, (n || 60) * .8 - 1)), arr = /\b(arrancou|partiu|saiu|largou)\b/.test(norm(s.fala || '')), e = window.FIS ? (vai ? (arr ? FIS.arranca(k) : k) : FIS.chega(k)) : 1 - Math.pow(1 - k, 2.4), ld = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : lado;
           for (let i = 0; i < Math.min(qtd, 3); i++) { const z = (dz > 0 ? base[2] - 22 + (22 - Math.max(2.8, h * .42)) * e : base[2] - 2.8 - 17 * e) - i * 7, oo = { ...o, dirz: dz, t: dz > 0 ? e * 70 : f };
             r.actors.push(Object.assign(ator(oo, [Math.min(qtd, 3) > 1 ? (i % 2 ? .45 : -.45) * ld : 0, 0, z], h, ch.draw ? { draw: c => ch.draw(c, { ...oo }) } : undefined), { gray: r.gray || 0 })); }
           continue;
@@ -256,6 +265,10 @@
       posicoes(it, qtd, base, hc, larg, sd).forEach((p, i) => {
         let L = L0.map(o => ({ ...o, p: [o.p[0] * sc, o.p[1] * sc, o.p[2] * sc], s: o.s.map(v => v * sc) }));
         if (r._mesaP && DE_MESA.test(norm(it.nome || '')) && tam < .6) p = [r._mesaP[0] + (i - .5) * larg * 1.2, r._mesaP[1], r._mesaP[2]];
+        if (window.FIS && FIS.FALL.test(norm(s.fala || '')) && !FIS.PESADO.test(norm(it.nome || '')) && bx.h < 1.6 && !(it._mesa)) {   // cai de verdade: y = y0 − g·t²/2, quica com e = 0,38 e assenta deitado
+          p = [base[0] + Math.sign(p[0] - base[0] || 1) * Math.min(Math.abs(p[0] - base[0]), .6), p[1], p[2]]; const t = (f - Math.round((n || 60) * .12) - i * 3) / FIS.FPS, y0 = 2.2 + i * .35, q = FIS.queda(y0, t), a = FIS.giro(y0, t);
+          (r._quedas || (r._quedas = [])).push({ t, y: t < 0 ? y0 : q.y, parado: !!q.parado }); if (t < 0) { L = L.map(o => ({ ...o, p: [o.p[0], o.p[1] + y0, o.p[2]] })); } else { L = FIS.giraZ(L, a * (i % 2 ? -1 : 1), 0, bx.h / 2).map(o => ({ ...o, p: [o.p[0], o.p[1] + q.y, o.p[2]] })); }
+        }
         L = at(L, p[0], p[2], (i * 1.7 + sd) % 6.28 * (/fila/.test(norm(it.arranjo || '')) ? 0 : .15), p[1]);
         if (it._mesa || /^(mesa|escrivaninha)$/.test(norm(it.nome || ''))) r._mesaP = [p[0] - Math.sign(p[0] - base[0] || 1) * bx.w * .3, bx.h * .99, p[2] + .05];
         (r.near || (r.near = [])).push(...L);

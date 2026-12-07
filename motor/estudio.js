@@ -92,4 +92,4 @@ function desenhaPombo(c,o){const t=o.t||0,fly=!!o.fly,fl=fly?Math.sin(t*.8):0,b=
  if(fa==='triste')line(c,[[ex-28,ey-14],[ex+28,ey-34]],9,INK);
  if(fa==='pensativo'||fa==='convencido')line(c,[[ex-28,ey-34],[ex+28,ey-36]],8,INK);
  c.restore();}
-CHARS.pombo={nome:'Pombo',escala:.9,draw:true,o:{}};
+CHARS.pombo={nome:'Pombo',escala:.9,draw:true,voa:true,o:{}};
