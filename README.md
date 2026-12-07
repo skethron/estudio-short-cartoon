@@ -13,3 +13,4 @@ Na primeira vez, toque em **Conectar IA** e escolha: OpenRouter (login), Gemma 3
 `NODE_PATH=$(npm root -g) NM=/caminho/node_modules node testes/visual.cjs [filtro]` desenha cenas reais no motor e confere regras de sentido nos pixels
 (sombra com o formato do personagem e escura, clone com as mesmas cores, estátua cinza, fantasma claro e translúcido, espelho com reflexo, sem formas derivadas sem pedido).
 Sai com código 1 se alguma regra falhar. As imagens ficam em `testes/saida/`.
+Depois de clonar: `git config core.hooksPath .githooks` liga a checagem automática antes de cada `git push` (falhou = não envia).

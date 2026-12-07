@@ -1,0 +1,8 @@
+#!/bin/sh
+# Antes de enviar ao GitHub, roda os testes visuais. Falhou = não envia (para ignorar: git push --no-verify).
+RAIZ="$(cd "$(dirname "$0")/.." && pwd)"
+[ -n "$PULAR_TESTES" ] && exit 0
+NM="${NM:-/tmp/claude-0/s/388681024550/scratchpad/hf/node_modules}"
+if [ ! -d "$NM/three" ]; then echo "[testes] pasta NM sem three/gsap/mp4-muxer: testes visuais pulados"; exit 0; fi
+echo "[testes] rodando testes visuais..."
+NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/visual.cjs" || { echo "[testes] FALHOU: envio cancelado."; exit 1; }
