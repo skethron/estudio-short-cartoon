@@ -13,6 +13,7 @@
     gemma: { nome: 'Gemma 3 27B (Google, grátis, roda na nuvem)', tipo: 'gemini', base: 'https://generativelanguage.googleapis.com/v1beta', modelo: 'gemma-3-27b-it', visao: true, semJSON: true, ondeChave: 'https://aistudio.google.com/apikey', pref: [/^gemma-3-27b/, /^gemma-3n/, /^gemma-3/, /gemma/], aviso: 'O Gemma não está liberado para essa chave; usei o Gemini Flash, que também é grátis.', alt: [/^gemini-2\.5-flash$/, /^gemini-flash-latest$/, /^gemini-.*flash/] },
     groq: { nome: 'Llama 3.3 70B (Groq)', tipo: 'oai', base: 'https://api.groq.com/openai/v1', modelo: 'llama-3.3-70b-versatile', visao: false, ondeChave: 'https://console.groq.com/keys', pref: [/llama-3\.3-70b/, /llama.*70b/, /llama-3\.1-8b/, /llama/] },
     openrouter: { nome: 'OpenRouter (entrar com login: GPT, Gemini, Llama, Gemma...)', tipo: 'oai', base: 'https://openrouter.ai/api/v1', modelo: 'openai/gpt-4o-mini', visao: true, login: true, ondeChave: 'https://openrouter.ai/keys' },
+    puter: { nome: 'Puter (login, sem chave)', tipo: 'puter', semChave: true, modelo: '', visao: true },
     ollama: { nome: 'Ollama no computador (Gemma 3; só no PC ou pelo Termux)', tipo: 'ollama', base: 'http://localhost:11434', modelo: 'gemma3', visao: true, semChave: true },
     outro: { nome: 'Outro compatível com a API da OpenAI', tipo: 'oai', base: '', modelo: '', visao: false }
   };
@@ -48,6 +49,38 @@
     return j;
   }
 
+  // ---------- Puter: login do próprio usuário, sem chave (o uso conta na conta dele) ----------
+  // O código do Puter é de terceiros: só é carregado quando o usuário toca em "Entrar com Puter" (ou já usa o Puter).
+  let puterP = null;
+  function carregaPuter() {
+    if (window.puter) return Promise.resolve(window.puter);
+    return puterP || (puterP = new Promise((ok, falha) => { const e = document.createElement('script'); e.src = 'https://js.puter.com/v2/'; e.async = true;
+      e.onload = () => window.puter ? ok(window.puter) : falha(erro('upstream_error', 'O Puter carregou, mas não iniciou.')); e.onerror = () => { puterP = null; falha(erro('upstream_error', 'Não consegui carregar o Puter (js.puter.com). Verifique a conexão.')); };
+      document.head.appendChild(e); }));
+  }
+  const erroPuter = e => { const m = (e && (e.message || (e.error && (e.error.message || e.error)) || e.msg)) || String(e), c = String((e && (e.code || (e.error && e.error.code))) || '');
+    return erro(/limit|quota|credit|insufficient|usage/i.test(c + m) ? 'rate_limited' : /auth|unauthor|sign/i.test(c + m) ? 'not_granted' : 'upstream_error', 'Puter: ' + (typeof m === 'string' ? m : JSON.stringify(m)).slice(0, 220)); };
+  const textoPuter = r => { if (typeof r === 'string') return r; const m = r && r.message; if (m) { if (typeof m.content === 'string') return m.content; if (Array.isArray(m.content)) return m.content.map(x => (x && x.text) || '').join(''); }
+    if (r && typeof r.text === 'string') return r.text; try { return String(r); } catch (e) { return ''; } };
+  // escolhe um modelo barato e bom na lista que o Puter expõe (os nomes mudam: nada é fixo)
+  async function escolhePuter() {
+    const P = await carregaPuter(); let L = []; try { L = await P.ai.listModels(); } catch (e) { }
+    const ids = (L || []).map(m => typeof m === 'string' ? m : (m && (m.id || m.name))).filter(Boolean).filter(id => !RUIM.test(id));
+    const prefs = [/gemini.*flash(?!.*lite)/, /gpt-.*mini/, /claude.*haiku/, /gemma-3/, /llama.*(70|90)b/, /flash/, /mini/];
+    const modelo = escolhe(ids, prefs) || '';
+    return { modelo, visao: !modelo || /gemini|gpt-4o|gpt-4\.1|gpt-5|claude|vision|pixtral|llama-4|gemma-3/.test(modelo), ids };
+  }
+  async function chamaPuter(c, M, fmt, urls) {
+    const P = await carregaPuter(); try { if (!P.auth.isSignedIn()) throw erro('not_granted', 'Entre no Puter: toque em "Conectar IA" e depois em "Entrar com Puter".'); } catch (e) { if (e && e.code) throw e; }
+    const ms = M.map((m, i) => ({ role: m.role, content: m.content + (fmt && i === M.length - 1 ? EMBRULHO : '') })), opts = { temperature: .8 }; if (c.modelo) opts.model = c.modelo;
+    try {
+      if (!urls.length) return textoPuter(await P.ai.chat(ms, opts));
+      const txt = ms[ms.length - 1].content;
+      try { return textoPuter(await P.ai.chat(txt, urls.length === 1 ? urls[0] : urls, opts)); }   // forma documentada: texto + imagem
+      catch (e1) { ms[ms.length - 1].content = [{ type: 'text', text: txt }, ...urls.map(u => ({ type: 'image_url', image_url: { url: u } }))]; return textoPuter(await P.ai.chat(ms, opts)); }
+    } catch (e) { throw e && e.code && /^(not_granted|rate_limited|upstream_error)$/.test(e.code) ? e : erroPuter(e); }
+  }
+
   // ---------- descobrir quais modelos a chave realmente pode usar ----------
   const RUIM = /embed|whisper|tts|guard|moderation|dall|audio|realtime|transcribe|image|imagen|veo|aqa|learnlm|robotics|computer-use|-live|preview-\d|-exp|vision-preview/i;
   async function getJ(url, cab = {}) {
@@ -67,6 +100,7 @@
   function escolhe(ids, prefs) { for (const re of prefs || []) { const m = ids.filter(x => re.test(x)).sort((a, b) => a.length - b.length || (a < b ? 1 : -1)); if (m.length) return m[0]; } return null; }
   // se o modelo escolhido não existe mais, acha outro que existe e já guarda
   async function conserta(f) {
+    if (f.prov === 'puter') { const m = await escolhePuter(); if (!m.ids.length) return null; return { modelo: m.ids.includes(f.modelo) ? f.modelo : m.modelo, ids: m.ids, igual: m.ids.includes(f.modelo), visao: m.visao }; }
     if (f.prov === 'openrouter') { const g = await gratisOR(); if (!g.modelo && !g.ids.length) return null;
       const todos = g.todosIds || g.ids; if (f.modelo && todos.includes(f.modelo)) return { modelo: f.modelo, ids: g.ids, igual: true };
       return { modelo: g.modelo, ids: g.ids, visao: g.visao, aviso: g.modelo ? 'Escolhi um modelo GRÁTIS' + (g.visao ? ' que vê imagens.' : ' (sem imagens: o coordenador fica desligado).') : '' }; }
@@ -106,6 +140,8 @@
       const cand = j && j.candidates && j.candidates[0];
       if (!cand) throw erro(j && j.promptFeedback ? 'refused' : 'empty_completion', 'O Gemini não respondeu.');
       texto = ((cand.content && cand.content.parts) || []).map(p => p.text || '').join('');
+    } else if (c.tipo === 'puter') {
+      texto = await chamaPuter(c, M, fmt, urls);
     } else if (c.tipo === 'ollama') {
       const messages = M.map((m, i) => ({ role: m.role, content: m.content + (fmt && i === M.length - 1 ? EMBRULHO : ''), ...(i === M.length - 1 && urls.length ? { images: urls.map(u => u.slice(u.indexOf(',') + 1)) } : {}) }));
       const j = await http(`${c.base}/api/chat`, { model: c.modelo, messages, stream: false, ...(fmt ? { format: 'json' } : {}), options: { num_ctx: 16384, num_predict: -1, temperature: .8 } });
@@ -135,7 +171,7 @@
   }
   sample.json = async (input, op) => { const r = await sample(input, op), s = r.text, i = Math.min(...['[', '{'].map(x => { const k = s.indexOf(x); return k < 0 ? 1e9 : k; })), f = Math.max(s.lastIndexOf(']'), s.lastIndexOf('}'));
     try { return JSON.parse(i < 1e9 && f > i ? s.slice(i, f + 1) : s); } catch (e) { throw Object.assign(erro('invalid_json', 'A resposta não é JSON.'), { text: s }); } };
-  sample.limits = async () => ({ maxPromptBytes: 262144, ...(ativo() && conf().visao ? { images: { maxCount: 6, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp'] } } : {}) });
+  sample.limits = async () => ({ maxPromptBytes: 262144, ...(ativo() && conf().visao ? { images: { maxCount: cfg.prov === 'puter' ? 1 : 6, maxInputBytes: 20e6, mediaTypes: ['image/jpeg', 'image/png', 'image/webp'] } } : {}) });
 
   // baixar: download comum do navegador
   const downloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); const a = document.createElement('a'); a.href = u; a.download = filename || 'arquivo'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); } };
@@ -181,6 +217,7 @@
   fundo.innerHTML = `<div class="ia-caixa" role="dialog" aria-label="Conectar uma IA"><h2>Conectar uma IA</h2>
   <p class="peq">O Estúdio usa esta IA para escrever a história, criar as cenas, a direção de arte, o cérebro e o coordenador. A chave fica só neste aparelho.</p>
   <div id="iaLogin"><div class="ia-linha"><button id="iaEntrar" class="prim" type="button">Entrar e usar IA grátis (OpenRouter)</button></div><p class="peq">Entre com Google, GitHub ou e-mail. A chave é criada sozinha e o Estúdio escolhe um modelo grátis (que veja imagens, se houver). O plano grátis tem limite de pedidos por dia.</p></div>
+  <div class="ia-linha"><button id="iaPuter" class="prim" type="button">Entrar com Puter (sem chave)</button></div><p class="peq">Outro jeito sem chave: o Puter é um serviço de terceiros. Os seus pedidos passam por ele e o uso conta na sua conta do Puter, com uma cota grátis por mês (depois pode ser cobrado). O código dele só carrega quando você toca aqui.</p>
   <div class="ia-linha"><button id="iaCola" type="button">Colar minha chave (reconhece sozinho)</button></div><p class="peq">Já tem uma chave do Google (Gemini/Gemma), Groq, OpenAI ou OpenRouter? Copie e toque aqui: o Estúdio acha o serviço e o modelo, testa e conecta.</p>
   <label for="iaProv">Qual IA</label><select id="iaProv">${Object.entries(PROV).map(([k, p]) => `<option value="${k}">${p.nome}</option>`).join('')}</select>
 
@@ -205,6 +242,16 @@
   function abre() { preenche(cfg.prov || 'openrouter'); msg(ativo() ? 'Conectado: ' + PROV[cfg.prov].nome + ' · ' + conf().modelo : 'Nenhuma IA conectada ainda.', ativo() ? 'ok' : ''); fundo.hidden = false; }
   $i('#iaProv').onchange = () => { preenche($i('#iaProv').value); msg(''); };
   $i('#iaEntrar').onclick = () => entrarOpenRouter();
+  $i('#iaPuter').onclick = async () => {
+    const bt = $i('#iaPuter'); bt.disabled = true; msg('Abrindo o login do Puter...');
+    try { const P = await carregaPuter(); let ja = false; try { ja = P.auth.isSignedIn(); } catch (e) { }
+      if (!ja) await P.auth.signIn();
+      msg('Entrou. Escolhendo um modelo...'); const m = await escolhePuter();
+      cfg = { prov: 'puter', modelo: m.modelo, visao: m.visao, auto: true }; grava(cfg); rotulo();
+      msg('Conectado ao Puter' + (m.modelo ? ' · ' + m.modelo : '') + (m.visao ? '' : ' (sem imagens: o coordenador fica desligado)') + '.', 'ok'); setTimeout(() => { fundo.hidden = true; }, 900); }
+    catch (e) { msg(/popup|block/i.test(String(e && e.message)) ? 'O navegador bloqueou a janela do Puter. Toque de novo no botão.' : 'Não consegui entrar no Puter: ' + ((e && (e.message || (e.error && e.error.message))) || e), 'erro'); }
+    finally { bt.disabled = false; }
+  };
   async function busca(automatico) {
     const f = doForm(); if (!PROV[f.prov].semChave && !f.chave) { msg('Cole a chave primeiro.', 'erro'); return null; }
     msg('Buscando os modelos que a sua chave pode usar...');
