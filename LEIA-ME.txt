@@ -45,6 +45,9 @@ Na primeira vez, a voz é baixada (cerca de 120 MB, use Wi-Fi); depois fica guar
 - Gemma 3 27B (Google) — GRÁTIS: crie a chave em aistudio.google.com/apikey e cole. Vê imagens.
 - Gemini (Google): a mesma chave grátis do AI Studio. Vê imagens.
 - ChatGPT (OpenAI): chave em platform.openai.com/api-keys (cobrada à parte do ChatGPT Plus). Vê imagens.
+- NVIDIA (build.nvidia.com): crie a chave em build.nvidia.com/settings/api-keys (começa com nvapi-) e toque em "Colar minha chave".
+  O plano grátis tem limite de 40 pedidos por minuto. ATENÇÃO: não sei se a NVIDIA aceita chamadas feitas direto do navegador (CORS);
+  se aparecer "Sem conexão com integrate.api.nvidia.com", use outra IA ou um proxy no campo "Endereço".
 - Llama 3.3 70B (Groq): chave em console.groq.com/keys. NÃO vê imagens: o coordenador fica desligado.
 - Ollama (Gemma 3 no computador): só funciona com o Estúdio aberto no próprio PC ou pelo Termux.
 Toque em "Testar" e depois em "Salvar e usar". Deixe o seletor "Assistente" na primeira opção (automática).
