@@ -147,7 +147,7 @@
     if (claudeOcupado) { msg('O Claude ainda está trabalhando no pedido anterior.', 'peq'); return false; }
     if (typeof gerando !== 'undefined' && gerando) { msg('O Claude está escrevendo as cenas em outra seção. Espere terminar.', 'peq erro'); return; }
     if (!lista || !lista.length) { msg('Crie ou cole um roteiro primeiro.', 'peq erro'); return; }
-    let sample = null; try { sample = window.claude && window.claude.use ? await claude.use('sample') : null; } catch (e) { }
+    let sample = window.usaSample ? await window.usaSample() : null;
     if (!sample) { msg('Pedir ao Claude só funciona dentro do Claude. Neste navegador use o botão Corrigir ou a seção Usar o ChatGPT.', 'peq erro'); return; }
     claudeOcupado = true; gerando = true; document.querySelectorAll('#cerebro button').forEach(x => x.disabled = true);
     msg('Claude está lendo o roteiro e aplicando a correção. Pode levar até 1 minuto...', 'peq');
@@ -170,7 +170,7 @@ CORREÇÕES PEDIDAS: ${txt}
 
 Aplique as correções e mantenha todo o resto como está. Continue sendo uma história contínua e coerente. Cada cena dura de 1,0 a 1,5 s e a soma deve ficar entre 58 e 62 s. Fala com no máximo 5 palavras por cena e narração total de 170 a 185 palavras, com pontuação onde a voz deve pausar. O fecho tem UMA única pergunta, na última cena. Responda SOMENTE com as linhas de TODAS as cenas no mesmo formato, sem comentários e sem texto antes ou depois.`;
     try {
-      const r = await sample(P, { modelTier: 'default', cache: false });
+      const r = await sample(P, { modelTier: 'default', cache: false, nivel: 'forte', etapa: 'cerebro' });
       const { novas } = parseLinhas(r.text || '', true);
       if (novas.length < 20) { msg(`O Claude respondeu com só ${novas.length} cenas, então não mudei nada. Toque em Pedir ao Claude de novo.`, 'peq erro'); return; }
       const antes = clone(lista), iguais = JSON.stringify(limpa(antes)) === JSON.stringify(limpa(novas));
@@ -216,7 +216,7 @@ Aplique as correções e mantenha todo o resto como está. Continue sendo uma hi
   $('#cerVisual').onclick = async () => {
     if (!lista || !lista.some(c => c.fala)) { msg('Crie ou cole um roteiro primeiro.', 'peq erro'); return; }
     if (typeof window.coordenar !== 'function') { msg('O coordenador ainda não carregou.', 'peq erro'); return; }
-    let sample = null; try { sample = window.claude && window.claude.use ? await claude.use('sample') : null; } catch (e) { }
+    let sample = window.usaSample ? await window.usaSample() : null;
     if (!sample) { msg('A revisão das imagens usa o Claude e só funciona dentro do Claude.', 'peq erro'); return; }
     const b = $('#cerVisual'); b.disabled = true; fase = 'Imagens'; chips(); backup = clone(lista); $('#cerDesfaz').hidden = false;
     try { const rel = await window.coordenar(sample, $('#tema').value.trim(), t => msg(t, 'peq')); relatorio(rel); mostraDiag();
@@ -376,9 +376,9 @@ Aplique as correções e mantenha todo o resto como está. Continue sendo uma hi
     };
     async function melhora(l) {
       try {
-        let sample = window.claude && window.claude.use ? await claude.use('sample') : null; if (!sample) return;
+        let sample = window.usaSample ? await window.usaSample() : null; if (!sample) return;
         const hist = l.slice(0, -1).map(c => c.fala).filter(Boolean).join(' ');
-        const r = await sample(`Roteiro de um Short em desenho animado, em português do Brasil:\n${hist}\n\nEscreva UMA única pergunta final para os comentários, de no máximo 7 palavras, ligada ao tema e à história, que faça o público querer responder (por exemplo: "E aí, o que você faria?" ou "Você continuaria sendo um pombo?"). Responda só a pergunta, terminando em ?`, { modelTier: 'default', cache: false });
+        const r = await sample(`Roteiro de um Short em desenho animado, em português do Brasil:\n${hist}\n\nEscreva UMA única pergunta final para os comentários, de no máximo 7 palavras, ligada ao tema e à história, que faça o público querer responder (por exemplo: "E aí, o que você faria?" ou "Você continuaria sendo um pombo?"). Responda só a pergunta, terminando em ?`, { modelTier: 'default', cache: false, nivel: 'leve', etapa: 'pergunta' });
         const q = String(r.text || '').trim().split('\n')[0].replace(/^["“]|["”]$/g, '');
         if (!/\?$/.test(q) || (q.match(/\?/g) || []).length !== 1 || q.split(/\s+/).length > 9) return;
         const u = l[l.length - 1];

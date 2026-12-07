@@ -1,3 +1,21 @@
+// ===== uso de IA: medição, níveis (forte/leve) e execução em paralelo =====
+window.IAUSO={n:0,env:0,rec:0,ms:0,erros:0,etapas:{},ias:{}};
+window.zeraIAUSO=()=>{window.IAUSO={n:0,env:0,rec:0,ms:0,erros:0,etapas:{},ias:{}};};
+// embrulha a função de IA: mede cada chamada (etapa, caracteres, tempo, qual IA) e traduz "nivel" para a IA que existe (Claude: rápido/padrão)
+window.instrumenta=sample=>{if(!sample||sample.__i)return sample;
+ const f=async(input,op={})=>{const o={...op},t0=Date.now(),env=(typeof input==='string'?input:(input||[]).map(m=>m.content).join('')).length,et=o.etapa||'outros';delete o.etapa;
+  if(o.nivel){o.modelTier=o.nivel==='leve'?'quick':(o.modelTier||'default');if(!window.IA_LOCAL){delete o.nivel;delete o.espalha;}}
+  const U=window.IAUSO,E=U.etapas[et]||(U.etapas[et]={n:0,env:0,rec:0,ms:0});
+  try{const r=await sample(input,o),ms=Date.now()-t0,rec=String((r&&r.text)||'').length;for(const x of[U,E]){x.n++;x.env+=env;x.rec+=rec;x.ms+=ms;}const ia=(r&&r.ia)||'Claude';U.ias[ia]=(U.ias[ia]||0)+1;return r;}
+  catch(e){U.erros++;E.n++;E.env+=env;E.ms+=Date.now()-t0;throw e;}};
+ f.json=sample.json&&sample.json.bind(sample);f.limits=sample.limits&&sample.limits.bind(sample);f.__i=true;return f;};
+window.usaSample=async()=>{try{const s=window.claude&&window.claude.use?await claude.use('sample'):null;return s?window.instrumenta(s):null;}catch(e){return null;}};
+// roda várias tarefas ao mesmo tempo, no máximo n por vez (as que são independentes entre si)
+window.emParalelo=async(tarefas,n)=>{const r=[];let i=0;const w=async()=>{while(i<tarefas.length){const k=i++;r[k]=await tarefas[k]();}};await Promise.all([...Array(Math.max(1,Math.min(n,tarefas.length)))].map(w));return r;};
+window.relatorioIA=()=>{const U=window.IAUSO;if(!U.n&&!U.erros)return '';const tk=c=>Math.round(c/3.6/100)/10,NOMES={historia:'história',cenas:'cenas',arte:'direção de arte',objetos:'objetos novos',coordenador:'coordenador',cerebro:'cérebro',titulo:'título',ideias:'ideias',pergunta:'pergunta final',ajuste:'ajustes',outros:'outros'};
+ const et=Object.entries(U.etapas).filter(([,v])=>v.n).sort((a,b)=>b[1].env-a[1].env).map(([k,v])=>`${NOMES[k]||k}: ${v.n}× (~${tk(v.env)} mil tokens)`).join(' · ');
+ const ia=Object.entries(U.ias).map(([k,v])=>`${k} ${v}×`).join(' · ');
+ return `Uso de IA (estimativa): ${U.n} chamadas${U.erros?` + ${U.erros} com erro`:''}, ~${tk(U.env)} mil tokens enviados e ~${tk(U.rec)} mil recebidos, ${Math.round(U.ms/1000)} s de IA somados. Por etapa: ${et}. Quem respondeu: ${ia}.`;};
 // ===== Interface =====
 const $=s=>document.querySelector(s);
 const EX=[
@@ -168,16 +186,16 @@ function serieMostra(){const i=$('#serieInfo');if(!i)return;$('#serieOn').checke
 let gerando=false;
 $('#gera').onclick=async()=>{cancelaAuto();if(gerando||ocupado())return;const tema=$('#tema').value.trim();const m=$('#msgia');
  if(tema.length<3){m.textContent='Escreva o tema do vídeo.';m.className='erro';return;}
- let sample=null;try{sample=window.claude?.use?await claude.use('sample'):null;}catch(e){}
+ let sample=await window.usaSample();
  if(!sample){m.textContent='A criação automática só funciona dentro do Claude. Em outro aparelho, use a seção Usar o ChatGPT mais abaixo: copie o pedido, cole no ChatGPT e traga a resposta.';m.className='erro';return;}
  gerando=true;$('#gera').disabled=true;m.className='';m.textContent='Claude está escrevendo as cenas...';
  try{let r,novas=[],narr='',sinop='';
   m.textContent='Etapa 1 de 2: Claude está criando a história...';
-  for(let t=1;t<=2;t++){try{const h=await sample(HISTORIA(tema),{modelTier:'default',cache:false});const tx=String(h.text||'');const ms=tx.match(/SINOPSE:\s*([\s\S]*?)(?=\n\s*NARRA)/i),mn=tx.match(/NARRA[ÇC][ÃA]O:\s*([\s\S]+)/i);
+  for(let t=1;t<=2;t++){try{const h=await sample(HISTORIA(tema),{modelTier:'default',cache:false,nivel:'forte',etapa:'historia'});const tx=String(h.text||'');const ms=tx.match(/SINOPSE:\s*([\s\S]*?)(?=\n\s*NARRA)/i),mn=tx.match(/NARRA[ÇC][ÃA]O:\s*([\s\S]+)/i);
     if(mn){const nn=mn[1].replace(/[*_#>`]/g,'').trim();if(nn.split(/\s+/).length>=110){narr=nn;sinop=ms?ms[1].replace(/\s+/g,' ').trim():'';break;}}}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))throw e;}}
   const extra=narr?`\n\nNARRAÇÃO JÁ ESCRITA (obrigatória). A história já foi criada e revisada. Use EXATAMENTE este texto, na mesma ordem, sem acrescentar, trocar nem tirar palavras: divida-o em cenas seguidas (42 a 48, no máximo 5 palavras cada) e escolha, para cada cena, o cenário, o personagem, a expressão, o gesto, a câmera, o movimento e o objeto que combinam com o que a frase diz. Não invente falas novas.\nSINOPSE: ${sinop}\nNARRAÇÃO:\n${narr}`:'';
   m.textContent=narr?'Etapa 2 de 2: dividindo a história em cenas...':'Claude está escrevendo as cenas...';
-  for(let t=1;t<=3;t++){r=await sample(PROMPT(tema)+extra,{modelTier:'default',cache:false,onText:({text})=>{const n=text.split('\n').filter(l=>l.includes('|')).length;m.textContent=`${narr?'Etapa 2 de 2: dividindo em cenas':'Claude está escrevendo as cenas'}${t>1?' (tentativa '+t+')':''}... ${n} até agora.`;}});
+  for(let t=1;t<=3;t++){r=await sample(PROMPT(tema)+extra,{modelTier:'default',cache:false,nivel:'forte',etapa:'cenas',onText:({text})=>{const n=text.split('\n').filter(l=>l.includes('|')).length;m.textContent=`${narr?'Etapa 2 de 2: dividindo em cenas':'Claude está escrevendo as cenas'}${t>1?' (tentativa '+t+')':''}... ${n} até agora.`;}});
    novas=parseLinhas(r.text||'',true).novas;if(novas.length>=20)break;console.warn('resposta curta',novas.length,(r.text||'').slice(0,300));}
   const sm=(r.text||'').match(/SINOPSE:\s*(.+)/i);$('#sinopse').textContent=sinop||(sm?sm[1].trim():'');
   if(novas.length<20){m.textContent=`A resposta veio incompleta (${novas.length} cenas lidas, mesmo depois de 3 tentativas). Toque em Criar de novo.`;m.className='erro';}
@@ -190,7 +208,7 @@ const linhasAtuais=()=>lista.map(c=>[(+c.dur).toFixed(1),c.fala,c.mundo,c.p1,c.p
 let anterior=null;
 $('#muda').onclick=async()=>{cancelaAuto();if(gerando||ocupado())return;const ins=$('#pedido').value.trim(),m=$('#msgmuda');
  if(ins.length<3){m.textContent='Escreva o que quer mudar.';m.className='peq erro';return;}
- let sample=null;try{sample=window.claude?.use?await claude.use('sample'):null;}catch(e){}
+ let sample=await window.usaSample();
  if(!sample){m.textContent='Isso só funciona dentro do Claude.';m.className='peq erro';return;}
  gerando=true;$('#muda').disabled=true;m.className='peq';m.textContent='Claude está aplicando a mudança...';
  const P=`Você edita o roteiro de um Short em desenho animado vertical de 60 segundos, em português do Brasil. Abaixo está o roteiro atual, uma cena por linha, no formato:
@@ -212,7 +230,7 @@ ${linhasAtuais()}
 MUDANÇA PEDIDA PELO USUÁRIO: "${ins}"
 
 Aplique a mudança e mantenha todo o resto como está. Continue sendo uma história contínua e coerente. Cada cena dura de 1,0 a 1,5 s e a soma deve ficar entre 58 e 62 s. Fala com no máximo 5 palavras por cena e narração total de 170 a 185 palavras, com pontuação onde a voz deve pausar. Responda SOMENTE com as linhas de TODAS as cenas no mesmo formato, sem comentários.`;
- try{const r=await sample(P,{modelTier:'default',cache:false});const {novas}=parseLinhas(r.text||'',true);
+ try{const r=await sample(P,{modelTier:'default',cache:false,nivel:'forte',etapa:'ajuste'});const {novas}=parseLinhas(r.text||'',true);
   if(novas.length<20){m.textContent='A resposta veio incompleta. Tente de novo, com o pedido mais claro.';m.className='peq erro';}
   else{anterior=lista;ajustaTempo(novas);if($('#narrAuto').checked){piperAtivo=true;piperSig='';}novaLista(novas);agendaPiperAuto();$('#desfaz').hidden=false;m.textContent='Mudança aplicada. Veja a prévia. Se não gostou, toque em Desfazer.';m.className='peq ok';}
  }catch(e){const c=e&&e.code;m.textContent=c==='not_granted'?'Você não permitiu que a página use o Claude.':c==='rate_limited'?'Muitos pedidos seguidos. Espere um pouco.':'Não foi possível agora ('+(c||e.message||'erro')+').';m.className='peq erro';}
@@ -325,7 +343,7 @@ $('#serieNovo').onclick=async()=>{const nome=$('#serieNome').value.trim(),tema=$
  if(!nome&&!tema){i.textContent='Escreva o assunto da série (ex.: filosofia estoica) e, se quiser, um nome.';i.className='peq erro';$('#serieTema').focus();return;}
  SERIE={on:true,nome:nome||tema,tema:tema||nome,eps:[],ep:0,chars:'',cenario:'',resumos:[]};serieSalva();serieMostra();i.className='peq ok';
  i.textContent='Série "'+SERIE.nome+'" criada e ligada. Pensando nos episódios...';
- let sample=null;try{sample=window.claude?.use?await claude.use('sample'):null;}catch(e){}
+ let sample=await window.usaSample();
  if(sample){try{const r=await sample(`Crie a lista de 10 episódios de uma série de Shorts em desenho animado sobre: "${SERIE.tema}". Cada episódio ensina UMA ideia, em ordem, do básico ao mais profundo, com um título curto e atraente em português do Brasil (até 8 palavras), que sirva de tema de um vídeo de 60 segundos com história. Responda só com 10 linhas, uma por episódio, sem numeração e sem comentários.`,{modelTier:'default',cache:false});
    SERIE.eps=String(r.text||'').split('\n').map(x=>x.replace(/^[\s\-*\d.)]+/,'').trim()).filter(x=>x.length>3).slice(0,12);serieSalva();}catch(e){}}
  serieMostra();
@@ -420,7 +438,7 @@ document.fonts.load('800 80px Montserrat').finally(()=>{lista_html();atualiza();
   for(const id of['#msgia','#msgaud'])obs.observe($(id),{childList:true,characterData:true,subtree:true});};
  const espera=async(ok,ms,cada)=>{const t0=Date.now();while(!ok()){if(Date.now()-t0>ms)return false;if(cada)cada();await dorme(400);}return true;};
  const erro=t=>{$('#pipeErro').textContent=t;$('#pipeErro').hidden=false;};
- const pedeClaude=async()=>{try{return window.claude?.use?await claude.use('sample'):null;}catch(e){return null;}};
+ const pedeClaude=window.usaSample;
 
  // ---------- storyboard: um quadro de cada cena, editável, antes de gravar ----------
  let sbSel=-1,sbResolve=null;
@@ -451,7 +469,7 @@ document.fonts.load('800 80px Montserrat').finally(()=>{lista_html();atualiza();
  // ---------- título e hashtags ----------
  async function geraSugestao(){sug=null;const sample=await pedeClaude();if(!sample)return null;
   const txt=lista.map(c=>c.fala).filter(Boolean).join(' ');
-  try{const r=await sample(`Crie um título curto e chamativo (até 60 caracteres, sem aspas) e 5 hashtags em português do Brasil para este Short de desenho animado. Roteiro: "${txt}". Responda só com JSON neste formato: {"titulo":"...","hashtags":["#...","#..."]}`,{modelTier:'default',cache:false});
+  try{const r=await sample(`Crie um título curto e chamativo (até 60 caracteres, sem aspas) e 5 hashtags em português do Brasil para este Short de desenho animado. Roteiro: "${txt}". Responda só com JSON neste formato: {"titulo":"...","hashtags":["#...","#..."]}`,{modelTier:'default',cache:false,nivel:'leve',etapa:'titulo',espalha:true});
    const m=String(r.text||'').match(/\{[\s\S]*\}/);const j=m?JSON.parse(m[0]):null;if(j&&j.titulo){sug={titulo:String(j.titulo).slice(0,90),hashtags:(j.hashtags||[]).map(String).filter(h=>/^#\S+$/.test(h)).slice(0,6)};}}catch(e){}
   return sug;}
  function mostraSugestao(){const b=$('#sugestao');if(!sug){b.hidden=true;return;}$('#sugTitulo').textContent=sug.titulo;$('#sugTags').textContent=sug.hashtags.join(' ');b.hidden=false;}
@@ -489,7 +507,7 @@ document.fonts.load('800 80px Montserrat').finally(()=>{lista_html();atualiza();
   if(assist!=='claude'){const E=$('#extIdeias');E.hidden=!E.hidden;$('#extIdResp').value='';$('#extIdMsg').textContent='';return;}
   const sample=await pedeClaude();if(!sample){m.textContent='Sem o Claude aqui: troque o assistente no canto de cima para ChatGPT.';return;}
   b.disabled=true;m.textContent='Pensando em 10 ideias...';
-  try{const r=await sample(PEDIDO_IDEIAS(base),{modelTier:'default',cache:false});mostraIdeias(r.text);}
+  try{const r=await sample(PEDIDO_IDEIAS(base),{modelTier:'default',cache:false,nivel:'leve',etapa:'ideias'});mostraIdeias(r.text);}
   catch(e){m.textContent=e&&e.code==='rate_limited'?'Muitos pedidos seguidos. Espere um pouco.':'Não consegui agora. Tente de novo.';}b.disabled=false;};
  $('#extIdCopia').onclick=async()=>{const txt=PEDIDO_IDEIAS($('#tema').value.trim()),m=$('#extIdMsg');
   try{await navigator.clipboard.writeText(txt);m.textContent='Pedido copiado. Cole no '+NOMES[assist]+'.';m.className='peq ok';}
@@ -516,15 +534,16 @@ document.fonts.load('800 80px Montserrat').finally(()=>{lista_html();atualiza();
  const lerJSON=t=>{const s=String(t||''),i=Math.min(...['[','{'].map(c=>{const k=s.indexOf(c);return k<0?1e9:k;})),j=Math.max(s.lastIndexOf(']'),s.lastIndexOf('}'));if(i>=1e9||j<i)return null;try{return JSON.parse(s.slice(i,j+1));}catch(e){return null;}};
  async function criaReceitas(sample,nomes,aviso=()=>{}){const falta=[...new Set(nomes.map(n=>String(n).trim()).filter(n=>n&&!DIRECAO.existe(n)))].slice(0,10);if(!falta.length)return 0;
   aviso(`Criando ${falta.length} objeto${falta.length>1?'s':''} novo${falta.length>1?'s':''}: ${falta.join(', ')}...`);let feitos=0;
-  for(let k=0;k<falta.length;k+=5){const grupo=falta.slice(k,k+5);
+  const grupos=[];for(let k=0;k<falta.length;k+=5)grupos.push(falta.slice(k,k+5));let parar=false;
+  await window.emParalelo(grupos.map(grupo=>async()=>{if(parar)return;
    try{const r=await sample(`Crie, no estilo desenho animado (formas simples, cores chapadas e alegres), estes itens: ${grupo.map(n=>`"${n}"`).join(', ')}.
 Objeto (modelo 3D): cabe numa caixa de 1 x 1 x 1: base no chão (y de 0 a 1), centro em x = 0 e z = 0, frente virada para +z. Use de 4 a 30 peças que se tocam e formam um objeto fácil de reconhecer, com os detalhes que o identificam (olhos, pernas, alças, folhas...).
 Cada peça: {"m":"box"|"sph"|"cyl"|"cone"|"roof","p":[x,y,z] (centro),"s":[largura,altura,profundidade],"c":"#rrggbb"} e, se precisar, "ry" e "rz" (giro em radianos). "altura": tamanho real típico do objeto em metros. "chata": true se o objeto é baixo e largo (tapete, poça, mancha).
 REGRA DO ESTÚDIO: cenário e objetos são 3D, mas SERES VIVOS (bicho, inseto, peixe, ave, monstro, alien, fantasma) NUNCA são 3D: para eles faça um DESENHO 2D no mesmo traço dos personagens (desenho animado, cores chapadas e alegres, contorno preto grosso que o estúdio põe sozinho em cada forma).
 Desenho 2D: área de 600 de largura por 1000 de altura, chão em y = 975, visto de LADO e virado para a DIREITA (cabeça à direita), ocupando x de 40 a 560 e com os pés/base encostando em y = 975 (se voa, pode ficar no alto). Formas, da mais de trás para a mais da frente: {"t":"elipse","x","y","rx","ry","rot","cor"}, {"t":"circulo","x","y","r","cor"}, {"t":"poli","p":[[x,y],...],"cor"} (polígono fechado) ou {"t":"linha","p":[[x,y],...],"w":10,"cor"} (pernas, antenas, bigodes). Não desenhe os olhos: diga onde ficam em "olhos": [[x,y,raio]] (raio 14 a 30). De 8 a 40 formas, com os detalhes que identificam o bicho.
-Responda SOMENTE com JSON neste formato: {"nome do objeto":{"nome":"...","altura":0.3,"chata":false,"pecas":[...]}, "nome do ser vivo":{"nome":"...","altura":0.5,"voa":false,"formas":[...],"olhos":[[420,800,22]]}} ("altura" = altura real em metros)`,{modelTier:'default',cache:false});
+Responda SOMENTE com JSON neste formato: {"nome do objeto":{"nome":"...","altura":0.3,"chata":false,"pecas":[...]}, "nome do ser vivo":{"nome":"...","altura":0.5,"voa":false,"formas":[...],"olhos":[[420,800,22]]}} ("altura" = altura real em metros)`,{modelTier:'default',cache:false,nivel:'forte',etapa:'objetos',espalha:true});
     const j=lerJSON(r.text);if(j&&typeof j==='object')for(const n of grupo){const chave=Object.keys(j).find(x=>DIRECAO.chaveDe(x)===DIRECAO.chaveDe(n))||Object.keys(j).find(x=>DIRECAO.chaveDe(x).includes(DIRECAO.chaveDe(n))||DIRECAO.chaveDe(n).includes(DIRECAO.chaveDe(x)));
-     const rec=chave&&DIRECAO.validaReceita(n,j[chave]);if(rec){await DIRECAO.guarda(rec);feitos++;}}}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))break;}}
+     const rec=chave&&DIRECAO.validaReceita(n,j[chave]);if(rec){await DIRECAO.guarda(rec);feitos++;}}}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))parar=true;}}),window.IA_LOCAL?3:2);
   return feitos;}
  async function dirigir(sample,aviso=()=>{}){await DIRECAO.carregou;const L=lista;if(!L.length)return;
   const linhas=L.map((c,i)=>`${i+1} | ${c.fala} | ${c.mundo} | ${c.p1}${c.p2?' + '+c.p2:''}`).join('\n');
@@ -548,7 +567,7 @@ Regras:
 - Cenas sem nada novo para mostrar podem repetir os itens da cena anterior, para manter a continuidade.
 Itens que o estúdio já tem prontos (prefira estes nomes): ${DIRECAO.catalogo().join(', ')}. Pode pedir qualquer outro objeto: ele será criado.
 
-Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"cena":1,"mundo":"...","escala":1,"postura":"em_pe","itens":[{"nome":"...","tamanho":1,"onde":"perto","qtd":1,"arranjo":""}],"efeito":""}]`,{modelTier:'default',cache:false});
+Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"cena":1,"mundo":"...","escala":1,"postura":"em_pe","itens":[{"nome":"...","tamanho":1,"onde":"perto","qtd":1,"arranjo":""}],"efeito":""}]`,{modelTier:'default',cache:false,nivel:'forte',etapa:'arte'});
     j=lerJSON(r.text);}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))break;}}
   if(!Array.isArray(j)){aviso('A direção de arte não respondeu; seguindo com as cenas como estão.');return;}
   const nomes=[];
@@ -592,7 +611,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
   let alvo=lista.map((_,i)=>i);const corrigidas=new Set(),notas=[];let fiel=true,motivo='',feitas=0,total=0;
   for(let rodada=0;rodada<2&&alvo.length;rodada++){
    aviso(rodada?`Coordenador: conferindo de novo ${alvo.length} cena${alvo.length>1?'s':''} corrigida${alvo.length>1?'s':''}...`:'Coordenador: olhando cada cena...');
-   const F=await folhas(alvo),proximas=new Set(),refazer=[];total+=Math.ceil(F.length/maxImg);
+   const F=await folhas(alvo),proximas=new Set(),refazer=[];total+=Math.ceil(F.length/maxImg);let fatal=false;const tarefas=[];
    for(let k=0;k<F.length;k+=maxImg){const aqui=alvo.slice(k*POR_FOLHA,(k+maxImg)*POR_FOLHA);
     const pedido=`Você é o COORDENADOR de qualidade de um Short em desenho animado (personagens 2D com contorno preto sobre cenários 3D). Seu trabalho é garantir que o vídeo faça sentido e seja exatamente o que o usuário pediu.
 
@@ -622,10 +641,13 @@ Cenários disponíveis: ${Object.keys(MUNDOS).join(', ')}.
 Corrija usando SÓ estes campos: "remover" (nomes exatos de itens da lista da cena), "deformado" (nomes exatos de itens malfeitos), "adicionar" ([{"nome","onde","tamanho"}], no máximo 2, só o essencial; tamanho em múltiplos da altura do personagem, 0 = natural), "mundo", "postura" (em_pe, sentado, deitado, dormindo), "escala" (tamanho do personagem: 1 normal), "tirar_p2" (true se o segundo personagem não deveria estar ali), "efeito".
 ${rodada===0?'Diga também se a história como um todo atende ao pedido do usuário ("fiel": true ou false) e, se não, o motivo em uma frase.':''}
 Responda SOMENTE com JSON: {"fiel":true,"motivo":"","cenas":[{"cena":3,"problema":"frase curta","remover":[],"deformado":[],"adicionar":[],"mundo":"","postura":"","escala":0,"tirar_p2":false}]}. Inclua só as cenas com problema. Se está tudo certo, "cenas": [].`;
-    let j=null;
-    try{const r=await sample(pedido,{images:F.slice(k,k+maxImg),modelTier:'default',cache:false});j=lerJSON(r.text);}
-    catch(e){if(e&&['not_granted','rate_limited','images_unavailable','sampling_disabled','not_declared','capability_disabled'].includes(e.code)){aviso('O coordenador parou: '+(e.code==='rate_limited'?'muitos pedidos seguidos.':'sem permissão para ver imagens.'));alvo=[];break;}}
-    feitas++;progresso(feitas/Math.max(total,1));
+    tarefas.push(async()=>{let j=null;
+     if(fatal)return {aqui,j};
+     try{const r=await sample(pedido,{images:F.slice(k,k+maxImg),modelTier:'default',cache:false,nivel:'forte',etapa:'coordenador',espalha:true});j=lerJSON(r.text);}
+     catch(e){if(e&&['not_granted','rate_limited','images_unavailable','sampling_disabled','not_declared','capability_disabled'].includes(e.code)){if(!fatal)aviso('O coordenador parou: '+(e.code==='rate_limited'?'muitos pedidos seguidos.':'sem permissão para ver imagens.'));fatal=true;}}
+     feitas++;progresso(feitas/Math.max(total,1));return {aqui,j};});}
+   const resultados=await window.emParalelo(tarefas,window.IA_LOCAL?3:2);if(fatal)alvo=[];
+   for(const {aqui,j} of resultados){
     if(!j||typeof j!=='object')continue;
     if(rodada===0&&j.fiel===false){fiel=false;motivo=String(j.motivo||'').slice(0,300);}
     for(const d of (Array.isArray(j.cenas)?j.cenas:[])){const i=(+d.cena||0)-1;if(!aqui.includes(i))continue;const m=aplicaCoord(d);
@@ -645,7 +667,7 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","cenas":[{"cena":3,"problema
   if(!sample){erro('A criação automática só funciona dentro do Claude. Neste aparelho, troque o assistente para ChatGPT no canto de cima.');return;}
   window.PIPE=true;cancelaAuto();para();clearTimeout(previaT);etapa='';alvo=0;mostrado=0;pinta();$('#ideias').hidden=true;$('#msgIdeias').textContent='';
   $('#pronto').hidden=true;$('#pipe').hidden=false;$('#criarVideo').disabled=true;$('#criarVideo').textContent='Criando o vídeo...';
-  giro=setInterval(tique,200);ouve();let pSug=null,refeito=false;window.NOTA_ROTEIRO='';window.COORDENADOR=null;window.CEREBRO_REL=null;if(window.CEREBRO&&CEREBRO.relatorio)CEREBRO.relatorio(null);
+  giro=setInterval(tique,200);ouve();let pSug=null,refeito=false;window.zeraIAUSO();$('#relIA').textContent='';window.NOTA_ROTEIRO='';window.COORDENADOR=null;window.CEREBRO_REL=null;if(window.CEREBRO&&CEREBRO.relatorio)CEREBRO.relatorio(null);
   try{
    for(;;){
     if(!desdeSB){
@@ -695,6 +717,7 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","cenas":[{"cena":3,"problema
    if(pSug)await Promise.race([pSug,dorme(8000)]);mostraSugestao();
    const v=$('#videoFinal');if(v.src&&v.src.startsWith('blob:'))URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(window.__ultimoMP4);
    $('#msgFinal').textContent=`${(QUADROS/30).toFixed(1).replace('.',',')} s, ${(window.__ultimoMP4.size/1048576).toFixed(1).replace('.',',')} MB. Ficou guardado em Meus vídeos.`+(window.COORDENADOR?(window.COORDENADOR.corrigidas?` O coordenador corrigiu ${window.COORDENADOR.corrigidas} cena${window.COORDENADOR.corrigidas>1?'s':''}.`:' O coordenador revisou todas as cenas.'):'');
+   $('#relIA').textContent=window.relatorioIA();
    await window.guardaMeuVideo(window.__ultimoMP4);
    await dorme(500);$('#pipe').hidden=true;$('#pronto').hidden=false;$('#pronto').scrollIntoView({block:'start',behavior:'smooth'});
   }catch(e){console.error(e);$('#pipe').hidden=true;$('#sb').hidden=true;erro('Não deu certo: '+((e&&e.message)||String(e))+' Toque em Criar vídeo para tentar de novo.');}

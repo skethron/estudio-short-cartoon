@@ -28,9 +28,12 @@
   const conf = (c = cfg) => ({ ...PROV[c.prov], base: (c.base || PROV[c.prov].base || '').replace(/\/+$/, ''), modelo: c.modelo || PROV[c.prov].modelo, visao: c.visao !== undefined ? !!c.visao : PROV[c.prov].visao });
   let LISTA = lerJ(LK, []).filter(ativoCx); if (!LISTA.length && ativoCx(cfg)) LISTA = [{ ...cfg }];
   const guardaLista = () => gravaJ(LK, LISTA);
+  // nível da IA: "leve" (rápida e barata: título, ideias, pergunta final) ou "forte" (história, cenas, direção de arte, revisão). Automático pelo nome do modelo; dá para mudar na fila.
+  const LEVE = /(^|[-/_.])(lite|nano|mini|haiku|small|scout|instant)($|[-/_.:])|\b[1-9]b\b|gemma-3n/i;
+  const nivelDe = c => c.nivel && c.nivel !== 'auto' ? c.nivel : (LEVE.test(conf(c).modelo || '') ? 'leve' : 'forte');
   const atual = k => LISTA.find(x => x.prov === k);
   const ativo = () => LISTA.some(ativoCx);
-  function guardaConexao(c) { const velho = atual(c.prov), novo = { ...c }; if (velho && velho.alts && velho.modelo === novo.modelo) novo.alts = velho.alts; LISTA = [novo, ...LISTA.filter(x => x.prov !== c.prov)]; guardaLista(); }
+  function guardaConexao(c) { const velho = atual(c.prov), novo = { ...c }; if (velho && velho.alts && velho.modelo === novo.modelo) novo.alts = velho.alts; if (velho && velho.nivel) novo.nivel = velho.nivel; LISTA = [novo, ...LISTA.filter(x => x.prov !== c.prov)]; guardaLista(); }
 
   // ---------- utilidades ----------
   const erro = (code, message) => Object.assign(new Error(message), { code, message });
@@ -175,11 +178,12 @@
     if (!p.pref) return [];
     return topo(await listaModelos({ ...cx, base: cx.base || p.base }), [...p.pref, /flash-lite/], 3, atual0);
   }
-  let ultimaOk = '', ultimoToast = 0;
-  const nomeCx = cx => PROV[cx.prov].nome.split(' (')[0];
+  let ultimaOk = '', ultimoToast = 0, rodizio = 0;
+  const NOME_CURTO = { gemini: 'Gemini', gemma: 'Gemma 3', openrouter: 'OpenRouter', groq: 'Groq', openai: 'ChatGPT', ollama: 'Ollama', outro: 'Outro' };
+  const nomeCx = cx => NOME_CURTO[cx.prov] || PROV[cx.prov].nome.split(' (')[0];
   function sucesso(cx, m, r, falhas) {
     const d = new Date().toISOString().slice(0, 10), c = lerJ(CK, {}); if (c.d !== d) { c.d = d; c.n = {}; } c.n[cx.prov] = (c.n[cx.prov] || 0) + 1; gravaJ(CK, c);
-    ultimaOk = cx.prov + '|' + m;
+    ultimaOk = cx.prov + '|' + m; if (r && typeof r === 'object') r.ia = nomeCx(cx) + (m ? ' · ' + String(m).split('/').pop() : '');
     if (falhas.length && Date.now() - ultimoToast > 20e3) { ultimoToast = Date.now(); const f = falhas[0]; aviso(`${f.nome} ${MOTIVO[f.t] || 'não respondeu'}: usando ${nomeCx(cx)}${m ? ' (' + m + ')' : ''}.`, 'ok'); }
     try { rotulo(); desenhaFila(); } catch (e) { }
     return r;
@@ -188,7 +192,13 @@
   async function sample(input, op = {}) {
     if (!LISTA.some(ativoCx)) { abre(); throw erro('not_granted', 'Nenhuma IA conectada. Toque em "Conectar IA" no topo e conecte uma.'); }
     const nImg = op.images ? (op.images.length !== undefined ? op.images.length : 1) : 0, falhas = []; let tentou = 0, ultimo = null, algum = false;
-    for (const cx of [...LISTA]) {
+    let ordem = [...LISTA];
+    if (op.nivel) ordem = ordem.map((cx, i) => [cx, i]).sort((a, b) => ((nivelDe(a[0]) === op.nivel ? 0 : 1) - (nivelDe(b[0]) === op.nivel ? 0 : 1)) || a[1] - b[1]).map(x => x[0]);   // tarefa leve: IAs leves primeiro; tarefa forte: IAs fortes primeiro
+    if (op.espalha) {   // tarefas que rodam juntas: cada uma começa por uma IA diferente (a cota de cada uma dura mais)
+      const livres = ordem.filter(cx => ativoCx(cx) && !emPausa(cx, cx.modelo || '') && (!op.nivel || nivelDe(cx) === op.nivel) && (!nImg || conf(cx).visao !== false));
+      if (livres.length > 1) { const k = (rodizio++) % livres.length, alvo = [...livres.slice(k), ...livres.slice(0, k)]; ordem = [...alvo, ...ordem.filter(x => !alvo.includes(x))]; }
+    }
+    for (const cx of ordem) {
       if (!ativoCx(cx)) continue;
       if (nImg && (conf(cx).visao === false || false)) continue;   // quem não vê imagens fica de fora
       algum = true; const fila = [cx.modelo || '', ...(cx.alts || [])]; let buscou = cx.alts !== undefined;
@@ -252,7 +262,7 @@
   .ia-caixa{background:var(--card,#fff);color:inherit;width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px 16px 22px;box-shadow:0 -6px 30px rgba(0,0,0,.25)}
   .ia-caixa h2{margin:0 0 6px;font-size:18px}.ia-caixa label{display:block;font-size:13px;font-weight:700;margin:12px 0 4px}.ia-caixa input,.ia-caixa select{width:100%;box-sizing:border-box}.ia-caixa label.ia-chk{display:flex;gap:10px;align-items:flex-start;font-weight:400}.ia-caixa label.ia-chk input{width:auto;min-height:0;margin-top:3px}
   .ia-linha{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.ia-linha button{flex:1 1 140px}.ia-msg{font-size:13px;margin:10px 0 0;min-height:1.2em}.ia-msg.ok{color:#2e8a4e}.ia-msg.erro{color:#c0392b}
-  .ia-fila{margin:8px 0}.ia-fila .lin{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.25);font-size:13px}.ia-fila .lin span{flex:1}.ia-fila .lin button{min-height:32px;padding:2px 10px;flex:0 0 auto}.ia-fila .est-ok{color:#2e8a4e}.ia-fila .est-pz{color:#c0392b}
+  .ia-fila{margin:8px 0}.ia-fila .lin{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid rgba(128,128,128,.25);font-size:13px}.ia-fila .lin span{flex:1}.ia-fila .lin button{min-height:32px;padding:2px 10px;flex:0 0 auto}.ia-fila .ia-nv{width:auto;min-height:32px;padding:2px 4px;font-size:12px;flex:0 0 auto}.ia-fila .est-ok{color:#2e8a4e}.ia-fila .est-pz{color:#c0392b}
   .ia-aviso{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 14px;border-radius:10px;font-size:14px;z-index:60;max-width:92vw}`;
   document.head.appendChild(st);
   function aviso(t, tipo) { const d = document.createElement('div'); d.className = 'ia-aviso'; d.textContent = t; if (tipo === 'erro') d.style.background = '#a93226'; document.body.appendChild(d); setTimeout(() => d.remove(), 5000); }
@@ -285,11 +295,14 @@
   function desenhaFila() {
     const U = $i('#iaFila'); if (!U) return; U.textContent = ''; if (!LISTA.length) return;
     const c = lerJ(CK, {}), hoje = c.d === new Date().toISOString().slice(0, 10) ? (c.n || {}) : {};
-    const t = document.createElement('div'); t.innerHTML = '<b>IAs na fila</b> <span class="peq">Quando uma chega no limite, o Estúdio passa para a próxima sozinho.</span>'; U.appendChild(t);
+    const t = document.createElement('div'); t.innerHTML = '<b>IAs na fila</b> <span class="peq">Quando uma chega no limite, o Estúdio passa para a próxima sozinho. Tarefas pesadas (história, cenas, arte, revisão) vão primeiro para as de nível <b>forte</b>; as leves (título, ideias) para as de nível <b>leve</b>.</span>'; U.appendChild(t);
     const hh = ms => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
     LISTA.forEach((x, i) => { const l = document.createElement('div'); l.className = 'lin'; const sp = document.createElement('span');
       const pz = pausaDe(x, x.modelo || ''), cv = pausas[x.prov + '|*'] > Date.now(), est = cv ? ['recusou a chave até ' + hh(pausas[x.prov + '|*']), 'est-pz'] : pz > Date.now() ? ['no limite até ' + hh(pz) + (x.alts && x.alts.length ? ' (usa outro modelo)' : ''), 'est-pz'] : ['pronta', 'est-ok'];
       sp.append(document.createTextNode(`${i + 1}. ${nomeCx(x)}${x.modelo ? ' · ' + x.modelo : ''} · `)); const e = document.createElement('b'); e.className = est[1]; e.textContent = est[0]; sp.append(e, document.createTextNode(` · ${hoje[x.prov] || 0} hoje`)); l.appendChild(sp);
+      const nv = document.createElement('select'); nv.title = 'Nível: forte = história, cenas, arte e revisão; leve = título, ideias e pergunta final'; nv.className = 'ia-nv';
+      [['auto', `Auto (${nivelDe({ ...x, nivel: 'auto' })})`], ['forte', 'Forte'], ['leve', 'Leve']].forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; nv.appendChild(o); }); nv.value = x.nivel || 'auto';
+      nv.onchange = () => { x.nivel = nv.value; guardaLista(); desenhaFila(); }; l.appendChild(nv);
       if (i > 0) { const b = document.createElement('button'); b.type = 'button'; b.textContent = '↑'; b.title = 'Usar antes'; b.onclick = () => { [LISTA[i - 1], LISTA[i]] = [LISTA[i], LISTA[i - 1]]; guardaLista(); rotulo(); desenhaFila(); }; l.appendChild(b); }
       const r = document.createElement('button'); r.type = 'button'; r.textContent = '×'; r.title = 'Remover'; r.onclick = () => { LISTA = LISTA.filter(y => y.prov !== x.prov); guardaLista(); rotulo(); desenhaFila(); }; l.appendChild(r); U.appendChild(l); });
   }
@@ -359,5 +372,5 @@
   })();
   // app instalável (PWA): funciona em https ou localhost
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-  window.IA = { sample, abre, PROV, config: () => ({ ...cfg, chave: cfg.chave ? '••••' : '', lista: LISTA.map(x => ({ prov: x.prov, modelo: x.modelo, alts: x.alts, auto: x.auto })), pausas: { ...pausas } }) };
+  window.IA = { sample, abre, PROV, config: () => ({ ...cfg, chave: cfg.chave ? '••••' : '', lista: LISTA.map(x => ({ prov: x.prov, modelo: x.modelo, alts: x.alts, auto: x.auto, nivel: nivelDe(x) })), pausas: { ...pausas } }) };
 })();
