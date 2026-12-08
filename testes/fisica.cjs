@@ -33,6 +33,7 @@ const CASOS = [
   { id: 'onibus-chega', cena: C('O ônibus chegou ao ponto.', 'rua', [{ nome: 'ônibus', tamanho: 0, onde: 'fundo' }]) },
 ];
 const FR = [0, .17, .34, .51, .68, .85];
+if (process.env.SO) for (let i = CASOS.length - 1; i >= 0; i--) if (!process.env.SO.split(',').includes(CASOS[i].id)) CASOS.splice(i, 1);
 (async () => {
   await new Promise(r => srv.listen(0, r)); const URL = 'http://localhost:' + srv.address().port + '/index.html';
   fs.rmSync(SAIDA, { recursive: true, force: true }); fs.mkdirSync(SAIDA, { recursive: true });
@@ -73,6 +74,7 @@ const FR = [0, .17, .34, .51, .68, .85];
       await Promise.all(cels.map((s, j) => new Promise(ok => { const im = new Image(); im.onload = () => { x.drawImage(im, j * 180, 26); ok(); }; im.src = s; }))); return c.toDataURL('image/jpeg', .8); }, [cels, k.id + ' — ' + k.cena.fala]);
     fs.writeFileSync(path.join(SAIDA, k.id + '.jpg'), Buffer.from(url.split(',')[1], 'base64'));
   }
+  if (!process.env.SO) {
   const P = (id, j, a = 1) => { const L = dados[id][j].atores, q = a === -1 ? L[L.length - 1] : L[a]; return q ? q.p : null; }, subindo = (v) => v.every((x, i) => i === 0 || x >= v[i - 1] - 1e-6);
   const seq = (id, a, e) => dados[id].map((d, j) => P(id, j, a) ? P(id, j, a)[e] : NaN);
   { const x = seq('aviao-cruza', -1, 0); ok('avião cruza o céu (x muda de um lado ao outro) e fica no alto', Math.abs(x[5] - x[0]) > 3 && seq('aviao-cruza', -1, 1).every(y => y > 1.5), `x ${x[0].toFixed(1)} → ${x[5].toFixed(1)}, y≈${seq('aviao-cruza', -1, 1)[2].toFixed(1)} m`); }
@@ -97,6 +99,7 @@ const FR = [0, .17, .34, .51, .68, .85];
   { const y = seq('pulo-lua', 0, 1); ok('pulo na Lua (g = 1,62): sobe bem mais alto que na Terra', Math.max(...y) > 1.5, `pico ${Math.max(...y).toFixed(2)} m (Terra: 0,55 m)`); }
   { const y = seq('flutua', 0, 1); ok('no espaço (sem gravidade) o personagem flutua acima do chão', y.every(v => v > .3), `y ${y.map(v => v.toFixed(2)).join(' ')}`); }
   { const z = seq('onibus-chega', 1, 2); ok('ônibus chega frenando (passos cada vez menores)', z.length === 6 && (z[1] - z[0]) > (z[5] - z[4]), `z: ${z.map(v => v.toFixed(1)).join(' ')}`); }
+  }
   if (erros.length) { console.log('erros de script:', [...new Set(erros)].slice(0, 5)); falhas++; }
   console.log(`\n${falhas ? falhas + ' falha(s)' : 'tudo certo'}. Tiras em testes/fisica-saida/`);
   await b.close(); srv.close(); process.exit(falhas ? 1 : 0);

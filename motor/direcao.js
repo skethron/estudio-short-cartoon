@@ -150,7 +150,7 @@
     // seres vivos: sempre o desenho 2D do estúdio (nunca peça 3D, nunca emoji)
     const VIVOS = [[/\bformigas?\b/, 'formiga'], [/\bjoaninhas?\b/, 'joaninha'], [/\babelhas?\b/, 'abelha'], [/\bborboletas?\b/, 'borboleta'], [/\b(passarinhos?|passaros?|canario|ave|aves)\b/, 'passaro'],
         [/\b(pombo|pombos|pomba)\b/, 'pombo'], [/\bpeix(e|es|inho)\b/, 'peixe'], [/\bminhocas?\b/, 'minhoca'], [/\baranhas?\b/, 'aranha'], [/\b(cobras?|serpente)\b/, 'cobra'], [/\b(ratos?|ratinho|camundongo)\b/, 'rato'],
-        [/\b(coelhos?|coelhinho)\b/, 'coelho'], [/\b(leao|leoa|leoes|leaozinho)\b/, 'leao'], [/\b(urso|ursa|ursos|ursas)\b/, 'urso'], [/\b(elefantes?|elefantinho)\b/, 'elefante'], [/\b(girafas?)\b/, 'girafa'], [/\b(raposas?)\b/, 'raposa'], [/\b(lobos?|loba|lobas)\b/, 'lobo'], [/\b(zebras?)\b/, 'zebra'], [/\b(galinhas?|galo|pintinho)\b/, 'galinha'], [/\b(patos?|patinho)\b/, 'pato'], [/\b(sapos?|ra|perereca)\b/, 'sapo'], [/\b(tartarugas?|jabuti)\b/, 'tartaruga'],
+        [/\b(coelhos?|coelhinho)\b/, 'coelho'], [/\b(leao|leoa|leoes|leaozinho)\b/, 'leao'], [/\b(urso|ursa|ursos|ursas)\b/, 'urso'], [/\b(elefantes?|elefantinho)\b/, 'elefante'], [/\b(girafas?)\b/, 'girafa'], [/\b(raposas?)\b/, 'raposa'], [/\b(lobos?|loba|lobas)\b/, 'lobo'], [/\b(zebras?)\b/, 'zebra'], [/\b(ovelhas?|carneiro|cordeiro)\b/, 'ovelha'], [/\b(galinhas?|galo|pintinho)\b/, 'galinha'], [/\b(patos?|patinho)\b/, 'pato'], [/\b(sapos?|ra|perereca)\b/, 'sapo'], [/\b(tartarugas?|jabuti)\b/, 'tartaruga'],
         [/\b(caracol|caramujo|lesma)\b/, 'caracol'], [/\b(porco|porquinho)\b/, 'porco'], [/\b(boi|touro)\b/, 'boi'],
         [/\b(bebe|nenem)\b/, 'bebe'], [/\b(menina|garota)\b/, 'menina'], [/\b(crianca|criancas|menino|garoto)\b/, 'crianca'], [/\b(idosa|vovozinha)\b/, 'idosa'], [/\b(idoso|vovo|avo)\b/, 'idoso'], [/\b(mulher|moca|senhora)\b/, 'mulher'], [/\b(homem|rapaz|senhor|pessoa|pessoas|gente)\b/, 'cidadao']];
     const VIVO_RE = /\b(bicho|animal|inseto|mosca|mosquito|grilo|gafanhoto|barata|lagarta|vagalume|libelula|cigarra|besouro|cupim|escorpiao|caranguejo|siri|polvo|lula|agua-?viva|estrela-do-mar|tubarao|baleia|golfinho|foca|pinguim|urso|leao|tigre|onca|lobo|raposa|macaco|gorila|elefante|girafa|zebra|hipopotamo|rinoceronte|camelo|canguru|coala|panda|esquilo|hamster|ovelha|cabra|bode|lhama|veado|cervo|jacare|crocodilo|lagarto|camaleao|dinossauro|dragao|coruja|aguia|gaviao|papagaio|arara|tucano|beija-?flor|gaivota|morcego|unicornio|alien|extraterrestre|fantasma|monstro|zumbi)\b/;
@@ -582,11 +582,25 @@
                         L = FIS.giraZ(L, a * (i % 2 ? -1 : 1), 0, bx.h / 2).map(o => ({ ...o, p: [o.p[0], o.p[1] + q.y, o.p[2]] }));
                     }
                 }
+                if (res.voa3d && FIS.POUSA3D.test(norm(s.fala || '')) && !FIS.DECOLA3D.test(norm(s.fala || ''))) { // pouso: desacelera com a mesma aceleração até parar no chão (y = H·(1−k)²), com a chama de freio apagando
+                    const k = FIS.lim(f / Math.max(1, (n || 60) * .82)), yy = 8 * (1 - k) ** 2, fl2 = Math.max(0, 1 - k) * .8 + .1, w = bx.w * .22;
+                    if (yy > .05) {
+                        const kk = bx.h / (/foguete|missil/.test(norm(it.nome || '')) ? 6.85 : 3.2);
+                        L = [...L, ...window.CHAMAS[/foguete|missil/.test(norm(it.nome || '')) ? 'foguete' : 'nave'](kk, fl2 * .8, f)];
+                    }
+                    p = [p[0], p[1] + yy, p[2]];
+                    if (r.cam && yy > 1) {
+                        const dy = Math.min(yy * .5, 4);
+                        r.cam = { ...r.cam, at: [r.cam.at[0], r.cam.at[1] + dy, r.cam.at[2]] };
+                    }
+                    if (k < .95)
+                        r.particles = ['poeira', f, 30];
+                }
                 if (res.voa3d && FIS.DECOLA3D.test(norm(s.fala || ''))) { // foguete: acelera do repouso (y = a·t²/2, a = 7 m/s²), a chama cresce e a câmera sobe junto
                     const t = Math.max(0, (f - Math.round((n || 60) * .22)) / FIS.FPS), yy = .5 * 7 * t * t, fl = FIS.lim(t * 3);
                     {
-                        const fl2 = .25 + fl * .75, w = bx.w * .26;
-                        L = [...L, { m: 'cone', p: [0, bx.h * .1 - bx.h * .26 * fl2, 0], s: [w, bx.h * .52 * fl2, w], c: '#f08a2a', glow: true, ink: 0, rz: Math.PI }, { m: 'cone', p: [0, bx.h * .1 - bx.h * .17 * fl2, 0], s: [w * .55, bx.h * .34 * fl2, w * .55], c: '#ffd23a', glow: true, ink: 0, rz: Math.PI }];
+                        const kk = bx.h / (/foguete|missil/.test(norm(it.nome || '')) ? 6.85 : 3.2);
+                        L = [...L, ...window.CHAMAS[/foguete|missil/.test(norm(it.nome || '')) ? 'foguete' : 'nave'](kk, t > 0 ? .35 + fl * .65 : .12, f)];
                     }
                     p = [p[0], p[1] + yy, p[2]];
                     if (r.cam && yy > 1.5) {

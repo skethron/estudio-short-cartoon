@@ -30,6 +30,9 @@ declare const drawChar: (c: Ctx, o: any) => void;
 declare const desenhaPombo: (c: Ctx, o: any) => void;
 declare const olhoBicho: (c: Ctx, x: number, y: number, face: string, lid: number, r: number) => void;
 declare const blob: (c: Ctx, cor: string, path: () => void, lw?: number) => void;
+declare const dot: (c: Ctx, x: number, y: number, r: number, cor?: string) => void;
+declare const poly: (c: Ctx, cor: string, pts: number[][], lw?: number) => void;
+declare const curva: (c: Ctx, a: number[], q: number[], b: number[], w: number, cor?: string) => void;
 declare const line: (c: Ctx, pts: number[][], w?: number, cor?: string) => void;
 declare let particles: (kind: string, f: number, n?: number, cor?: string) => void;
 declare const x2: Ctx;
@@ -57,7 +60,7 @@ interface FisicaAPI {
   angulo(fl: string, vista?: string): 'frente' | 'tras' | 'lado';
   voo(info: { id: string | null; inseto?: boolean }, fl: string, f: number, n: number, p0: Vec3, hc: number, i?: number, bz?: number, vista?: string): ResultadoVoo;
   pousado(fl: string): boolean;
-  PARADO: RegExp; DECOLA: RegExp; POUSA: RegExp; FALL: RegExp; PESADO: RegExp; PULO: RegExp; DECOLA3D: RegExp;
+  PARADO: RegExp; DECOLA: RegExp; POUSA: RegExp; FALL: RegExp; PESADO: RegExp; PULO: RegExp; DECOLA3D: RegExp; POUSA3D: RegExp;
   suave(x: number): number; lim(t: number, a?: number, b?: number): number;
 }
 interface ResultadoVoo { x: number; y: number; z: number; dir: number; pitch: number; voo: boolean; gear?: boolean; esc?: number; bate?: boolean; vista?: 'frente' | 'tras' }
@@ -69,4 +72,4 @@ declare const FIS: FisicaAPI;
 
 declare const ENVS: Record<string, (f: number) => any>;
 declare const ball: any, box: any, cyl: any, cone: any, ground: any, hills: any, textCard: any;
-interface Window { PLANETAS_NOMES: string[]; CENAS_EXTRA: { elevador(fl: string): boolean; escada(fl: string): boolean } }
+interface Window { ANIMAIS_QUAD: string[]; CHAMAS: Record<string, (k: number, fl: number, f: number) => Peca[]>; PLANETAS_NOMES: string[]; CENAS_EXTRA: { elevador(fl: string): boolean; escada(fl: string): boolean } }

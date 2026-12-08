@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Estúdio Short Cartoon</title>
+<title>Estúdio Short Cartoon</title><link rel="artifact-thumbnail" href="thumb.png">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap">
 <style>/* palco escuro de cinema sobre papel cálido; ação em âmbar */
@@ -78,7 +78,7 @@ header{position:relative}.assist{float:right;display:flex;flex-direction:column;
 <div class="sb-bt"><button id="sbAprova" class="prim grande">Aprovar e gerar vídeo</button><button id="sbRefaz" class="grande">Refazer o roteiro</button></div></div>
 <div id="pronto" hidden><video id="videoFinal" controls playsinline></video>
 <div id="sugestao" class="sugestao" hidden><span class="rot">Título sugerido</span><b id="sugTitulo"></b><span id="sugTags" class="peq"></span><button id="copiaSug" type="button">Copiar título e hashtags</button></div>
-<button id="baixarFinal" class="prim grande">Baixar MP4</button><button id="ajustaSB" class="grande">Ajustar no storyboard</button><button id="outroVideo" class="grande">Criar outro vídeo</button><p id="msgFinal" class="peq" role="status"></p><p id="relIA" class="peq"></p></div>
+<button id="baixarFinal" class="prim grande">Baixar MP4</button><button id="ajustaSB" class="grande">Ajustar no storyboard</button><button id="outroVideo" class="grande">Criar outro vídeo</button><p id="msgFinal" class="peq" role="status"></p><p id="relIA" class="peq"></p><button id="copiaRel" type="button" class="peq" style="margin:4px 0 10px">Copiar relatório de problemas</button></div>
 </section>
 <section class="painel" id="meus" hidden><label>Meus vídeos</label><p class="peq">Os últimos 8 vídeos ficam guardados neste aparelho.</p><div id="meusLista" class="meus-lista"></div><p id="msgMeus" class="peq" role="status"></p></section>
 <details class="avanc" id="avancado"><summary>Opções avançadas</summary>
@@ -112,7 +112,7 @@ import * as T from 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.modul
 window.THREE = T; window.dispatchEvent(new Event('three-pronto'));
 </script>
 <script>
-{const L=['motor/movimento.js','motor/motor3d.js','motor/personagem.js','motor/pecas.js','motor/trilha.js','motor/estudio.js','elenco.js','bichos.js','motor/rostos.js','veiculos.js','mundo3d.js','mundo-espaco.js','mar.js','objetos.js','vistas.js','motor/pecas-extra.js','motor/acoes.js','motor/direcao.js','motor/criaturas.js','motor/fisica.js','motor/cenas-extra.js','ui.js','biblioteca.js'];
+{const L=['motor/movimento.js','motor/motor3d.js','motor/personagem.js','motor/pecas.js','motor/trilha.js','motor/estudio.js','elenco.js','bichos.js','animais.js','motor/rostos.js','veiculos.js','mundo3d.js','mundo-espaco.js','mar.js','objetos.js','vistas.js','motor/pecas-extra.js','motor/acoes.js','motor/direcao.js','motor/criaturas.js','motor/fisica.js','motor/cenas-extra.js','ui.js','biblioteca.js'];
  const vai=()=>{const ult=L.length-1;L.forEach((src,i)=>{const e=document.createElement('script');e.src=src;e.async=false;if(i===ult)e.onload=()=>{const c=document.getElementById('carregando');if(c)c.remove();const ce=document.getElementById('cerebro'),ini=document.getElementById('gera').closest('section');if(ce&&ini)ini.after(ce);};document.body.appendChild(e);});};
  if(window.THREE)vai();else{addEventListener('three-pronto',vai,{once:true});setTimeout(()=>{if(!window.THREE){const c=document.getElementById('carregando');if(c)c.textContent='Não consegui carregar o three.js da internet. Verifique a conexão e recarregue a página.';}},20000);}}
 </script>

@@ -99,6 +99,7 @@
   window.FIS = { G, FPS, gDe, angulo, queda, tempoDeQueda, giro, giraZ, tombo, salto, chega, arranca, voo, pousado, PARADO, DECOLA, POUSA, suave, lim,
     FALL: /\b(caiu|cairam|cai|caindo|despencou|derrubou|derrubaram|soltou|largou|escapou|escorregou|jogou|atirou|lancou|tropecou em)\b/,
     PESADO: /\b(casa|predio|arvore|poste|muro|ponte|montanha|torre|castelo|mesa|cama|sofa|piano|geladeira|fogao|porta|banco|onibus|carro|aviao|navio|barco|helicoptero|caminhao|trem)\b/,
+    POUSA3D: /\b(pous\w*|aterris\w*|desceu|descendo|chegou ao solo)\b/,
     DECOLA3D: /\b(decol\w*|lanc\w*|dispar\w*|subiu|subindo|partiu|ligou os motores)\b/,
     PULO: /\b(pul(ou|a|ando|aram|am)|salt(ou|a|ando|aram|am))\b/ };
 

@@ -39,7 +39,7 @@
       S([8, 4, -44], [9, 5, 2], '#4a2a7a', { glow: true, ink: 0 }), S([11, 5, -44], [6, 4, 2], '#7a3a9a', { glow: true, ink: 0 })], near: [], rim: { c: '#9fc4ff', lado: 1 }, particles: ['estrelas', f, 110] });
   // sistema solar: o Sol e os oito planetas em ordem, subindo em diagonal para o fundo
   ENVS.sistema_solar = (f: number) => {
-    const P: [string, number, number, number, number][] = [['mercurio', 1.5, 2.2, -9, .8], ['venus', -1.6, 3.6, -11, 1.3], ['terra', 1.7, 5.4, -13, 1.5], ['marte', -1.7, 7.4, -15, 1.1], ['jupiter', 1.6, 10, -19, 3.6], ['saturno', -2, 13, -23, 3], ['urano', 2, 15.6, -27, 2.1], ['netuno', -1, 18, -32, 2.1]];
+    const P: [string, number, number, number, number][] = [['mercurio', 1.7, 1.6, -8, .8], ['venus', -1.7, 2.8, -9, 1.3], ['terra', 1.8, 4.1, -10.5, 1.5], ['marte', -1.8, 5.4, -12, 1.1], ['jupiter', 2.4, 7.1, -15, 3], ['saturno', -2.6, 9.6, -19, 2.6], ['urano', 2.2, 11.4, -22, 1.8], ['netuno', -1, 13, -26, 1.8]];
     return { sky: ESPACO, sun: '#fff2d0', amb: '#505480', fogDist: 700, back: [...planeta('sol', -5.5, -.5, -10, 7.5), ...P.flatMap(([n, x, y, z, d]) => planeta(n, x, y, z, d)),
       ...P.map(([, x, y, z], i) => B([x * .5 + 1, y - 1.5 + i * .02, z + 1], [.015, .015, 5 + i], '#2a3a6a', { glow: true, ink: 0 }))], near: [], rim: { c: '#ffd9a0', lado: -1 }, particles: ['estrelas', f, 120] };
   };

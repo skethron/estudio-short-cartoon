@@ -98,6 +98,14 @@ $('#aplicaGpt').onclick=()=>{const m=$('#msggpt'),bruto=$('#respostaGpt').value,
  ajustaTempo(novas);if($('#narrAuto').checked){piperAtivo=true;piperSig='';}novaLista(novas);if(sm)$('#sinopse').textContent=sm[1].trim();
  agendaPiperAuto();
  serieRegistra(novas);m.textContent=`${novas.length} cenas criadas a partir da resposta. Veja a prévia.`;m.className='peq ok';window.scrollTo({top:0,behavior:'smooth'});};
+// relatório de problemas do último vídeo, para colar numa conversa e pedir correção: o que o estúdio não soube mostrar, o que o coordenador apontou e o uso das IAs
+function montaRelProblemas(){const L=[];L.push('RELATÓRIO DO ESTÚDIO SHORT CARTOON');L.push('Tema: '+(($('#tema')||{}).value||'(sem tema)'));
+ const itens=[];(lista||[]).forEach((c,i)=>((c.vis&&c.vis.itens)||[]).forEach(it=>{if(it&&it.nome&&!(window.DIRECAO&&DIRECAO.existe(it.nome)))itens.push(`cena ${i+1}: "${it.nome}" não existe na biblioteca`);}));
+ L.push('');L.push('Itens que o estúdio não conhece ('+itens.length+'):');itens.forEach(x=>L.push('- '+x));
+ const co=window.COORDENADOR;if(co){L.push('');L.push(`Coordenador: ${co.corrigidas} cena(s) corrigida(s); ${co.fiel===false?'a história NÃO ficou fiel ao tema':'história fiel ao tema'}.`);(co.notas||[]).forEach(n=>L.push('- '+n));if((co.sem||[]).length){L.push('Falas sem solução no estúdio:');co.sem.forEach(x=>L.push('- '+x));}if(co.pulado)L.push('Revisão pulada: '+co.pulado);}
+ L.push('');L.push('Cenas:');(lista||[]).forEach((c,i)=>L.push(`${i+1}. [${c.mundo}] ${c.p1}${c.p2?' + '+c.p2:''}: ${c.fala}`));
+ L.push('');L.push(window.relatorioIA?window.relatorioIA():'');return L.join('\n');}
+$('#copiaRel').onclick=async()=>{const t=window.__relProblemas||montaRelProblemas();try{await navigator.clipboard.writeText(t);$('#copiaRel').textContent='Copiado! Cole na conversa para pedir a correção';}catch(e){$('#relIA').textContent=t;$('#copiaRel').textContent='Selecione o texto acima e copie';}setTimeout(()=>{$('#copiaRel').textContent='Copiar relatório de problemas';},4000);};
 // geração automática pelo Claude
 const PROMPT_BASE=(tema)=>`Você é roteirista de Shorts em desenho animado vertical, em português do Brasil. Crie o roteiro de um vídeo de 60 segundos sobre o tema: "${tema}".
 
@@ -737,6 +745,7 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
    const v=$('#videoFinal');if(v.src&&v.src.startsWith('blob:'))URL.revokeObjectURL(v.src);v.src=URL.createObjectURL(window.__ultimoMP4);
    $('#msgFinal').textContent=`${(QUADROS/30).toFixed(1).replace('.',',')} s, ${(window.__ultimoMP4.size/1048576).toFixed(1).replace('.',',')} MB. Ficou guardado em Meus vídeos.`+(window.COORDENADOR&&window.COORDENADOR.pulado?` ATENÇÃO: o coordenador NÃO rodou (${window.COORDENADOR.pulado}).`:window.COORDENADOR?(window.COORDENADOR.corrigidas?` O coordenador corrigiu ${window.COORDENADOR.corrigidas} cena${window.COORDENADOR.corrigidas>1?'s':''}.`:' O coordenador revisou todas as cenas.'):'');
    $('#relIA').textContent=window.relatorioIA();
+   window.__relProblemas=montaRelProblemas();
    await window.guardaMeuVideo(window.__ultimoMP4);
    await dorme(500);$('#pipe').hidden=true;$('#pronto').hidden=false;$('#pronto').scrollIntoView({block:'start',behavior:'smooth'});
   }catch(e){console.error(e);$('#pipe').hidden=true;$('#sb').hidden=true;erro('Não deu certo: '+((e&&e.message)||String(e))+' Toque em Criar vídeo para tentar de novo.');}

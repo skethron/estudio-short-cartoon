@@ -95,16 +95,47 @@
         [/\b(cavalete)\b/, () => [...[-.35, .35].map(x => B([x, .8, .1], [.05, 1.6, .05], WOOD, { rz: x * -.15 })), B([0, .8, -.3], [.05, 1.6, .05], WOOD), B([0, 1.05, .08], [.9, .04, .12], WOOD), B([0, 1.5, .12], [.7, .9, .04], WHITE)], 1.6],
         [/\b(graffiti|mural)\b/, () => [B([0, 1, 0], [2.2, 1.6, .12], '#9a948a'), B([-.4, 1.1, .08], [.9, .5, .02], '#f2c14e', { ink: 0 }), B([.5, .8, .08], [.8, .5, .02], '#3f8ad6', { ink: 0 }), B([0, 1.4, .08], [.4, .4, .02], RED, { ink: 0, rz: .4 })], 2],
         [/\b(tinta|latas? de tinta|balde de tinta)\b/, () => [Y([0, .15, 0], [.28, .3, .28], '#cfd3da'), Y([0, .31, 0], [.26, .02, .26], '#f2c14e', { ink: 0 }), B([0, .42, 0], [.28, .02, .02], '#5a5f68')], .42],
-        [/\b(foguete|foguetes|missil)\b/, () => [Y([0, 2.1, 0], [.95, 3.2, .95], '#f4f1ea'), { m: 'cone', p: [0, 4.3, 0], s: [.95, 1.3, .95], c: RED }, Y([0, 1.1, 0], [.98, .16, .98], RED, { ink: 0 }), Y([0, 3.1, 0], [.98, .16, .98], RED, { ink: 0 }),
-                S([0, 2.5, .46], [.46, .46, .1], '#8a93a6'), S([0, 2.5, .5], [.34, .34, .08], '#7fd0ff', { glow: true, ink: 0 }), B([0, .85, .66], [.14, 1.3, .8], RED), B([.66, .85, 0], [.8, 1.3, .14], RED), B([-.66, .85, 0], [.8, 1.3, .14], RED),
-                { m: 'cone', p: [0, .32, 0], s: [.62, .5, .62], c: GRAY, rz: PI }, ...[0, 1, 2].map(i => B([Math.cos(i * 2.1) * .5, .1, Math.sin(i * 2.1) * .5], [.1, .2, .1], '#5a5f68'))], 5.4, 0, 0, true],
-        [/\b(nave espacial|nave|onibus espacial|espaconave|modulo lunar|capsula espacial)\b/, () => [Y([0, .95, 0], [.95, 3.4, .95], '#f4f1ea', { rz: PI / 2 }), { m: 'cone', p: [2.25, .95, 0], s: [.95, 1.3, .95], c: '#2a2630', rz: -PI / 2 }, S([1.5, 1.35, 0], [.9, .4, .6], '#7fd0ff', { glow: true, ink: 0 }),
-                B([-.1, .62, 1], [1.7, .1, 1.3], '#cfd3da', { ry: -.25 }), B([-.1, .62, -1], [1.7, .1, 1.3], '#cfd3da', { ry: .25 }), B([-1.35, 1.7, 0], [.9, 1.1, .12], RED, { rz: .35 }), B([.5, .95, .5], [.7, .1, .02], RED, { ink: 0 }),
-                ...[[-1.8, 1.1, 0], [-1.8, .7, .35], [-1.8, .7, -.35]].map(p => ({ m: 'cone', p, s: [.34, .5, .34], c: GRAY, rz: PI / 2 })), ...[0, 1, 2].map(i => ({ m: 'cone', p: [-2.2, [1.1, .7, .7][i], [0, .35, -.35][i]], s: [.26, .6, .26], c: '#f08a2a', glow: true, ink: 0, rz: PI / 2 }))], 2.2, 0, 0, true],
+        [/\b(foguete|foguetes|missil)\b/, () => {
+                const L = [], W = '#f4f1ea', G2 = '#4a4f5a', BL = '#2f6fd6';
+                // motores: sino principal e três bocais menores
+                L.push({ m: 'cone', p: [0, .42, 0], s: [.86, .72, .86], c: G2, rz: PI }, Y([0, .78, 0], [.98, .12, .98], '#2a2d35'), ...[0, 1, 2].map(i => ({ m: 'cone', p: [Math.cos(i * 2.094 + .5) * .46, .3, Math.sin(i * 2.094 + .5) * .46], s: [.3, .44, .3], c: G2, rz: PI })));
+                // corpo em dois estágios, faixas, emendas, escotilha, janelas e emblema
+                L.push(Y([0, 2.3, 0], [1.06, 3.1, 1.06], W), Y([0, 1.0, 0], [1.1, .26, 1.1], RED, { ink: 0 }), Y([0, 3.55, 0], [1.1, .22, 1.1], BL, { ink: 0 }), Y([0, 3.86, 0], [1.1, .08, 1.1], RED, { ink: 0 }), ...[1.6, 2.2, 2.8].map(y => Y([0, y, 0], [1.075, .03, 1.075], '#b8b3a8', { ink: 0 })), Y([0, 4.7, 0], [.86, 1.6, .86], W), Y([0, 3.97, 0], [.98, .16, .98], '#8a93a6'), B([0, 1.9, .53], [.44, .78, .05], '#cfd3da'), B([.12, 1.9, .57], [.05, .12, .03], '#3a3d46', { ink: 0 }), S([0, 2.95, .5], [.46, .46, .1], '#8a93a6'), S([0, 2.95, .55], [.34, .34, .08], '#7fd0ff', { glow: true, ink: 0 }), S([0, 4.55, .42], [.34, .34, .1], '#8a93a6'), S([0, 4.55, .46], [.25, .25, .08], '#7fd0ff', { glow: true, ink: 0 }), S([0, 4.05 + .35, .43], [.4, .4, .06], RED, { ink: 0 }), S([0, 4.4, .46], [.16, .16, .03], '#ffffff', { ink: 0 }));
+                // ogiva, torre de escape e antena
+                L.push({ m: 'cone', p: [0, 6.1, 0], s: [.86, 1.3, .86], c: RED }, Y([0, 6.45, 0], [.07, .7, .07], '#8a93a6'), S([0, 6.85, 0], [.14, .14, .14], '#f2c14e'));
+                // quatro aletas inclinadas
+                L.push(B([-.84, .95, 0], [.8, 1.7, .12], RED, { rz: .3 }), B([.84, .95, 0], [.8, 1.7, .12], RED, { rz: -.3 }), B([0, .95, .84], [.12, 1.7, .8], RED, { rx: -.3 }), B([0, .95, -.84], [.12, 1.7, .8], RED, { rx: .3 }));
+                // dois foguetes laterais (boosters)
+                for (const sg of [-1, 1])
+                    L.push(Y([sg * 1.02, 1.7, .05], [.4, 2.6, .4], W), Y([sg * 1.02, 1.0, .05], [.42, .16, .42], RED, { ink: 0 }), { m: 'cone', p: [sg * 1.02, 3.35, .05], s: [.4, .7, .4], c: RED }, { m: 'cone', p: [sg * 1.02, .22, .05], s: [.3, .4, .3], c: G2, rz: PI });
+                return L;
+            }, 6.85, 0, 0, true],
+        [/\b(nave espacial|nave|onibus espacial|espaconave|modulo lunar|capsula espacial)\b/, () => {
+                const L = [], W = '#f4f1ea', DK = '#2a2630';
+                // fuselagem, ventre de placas térmicas, nariz, cabine e baía de carga
+                L.push(Y([0, 1.15, 0], [1.1, 4.8, 1.1], W, { rz: PI / 2 }), B([0, .62, 0], [4.6, .14, .98], DK, { ink: 0 }), { m: 'cone', p: [3.15, 1.12, 0], s: [1.1, 1.5, 1.1], c: DK, rz: -PI / 2 }, { m: 'cone', p: [3.9, 1.1, 0], s: [.2, .4, .2], c: '#8a93a6', rz: -PI / 2 }, B([1.85, 1.62, 0], [1.0, .24, .84], '#8a93a6'), B([1.9, 1.64, 0], [.86, .2, .8], '#7fd0ff', { glow: true, ink: 0 }), B([1.9, 1.64, 0], [.05, .22, .82], '#8a93a6', { ink: 0 }), ...[-.4, -.05, .3].map(x => B([x, 1.72, 0], [.3, .03, .9], '#b8b3a8', { ink: 0 })), B([-.1, 1.7, 0], [2.4, .04, .5], '#cfd3da', { ink: 0 }), ...[0, 1, 2, 3, 4, 5].map(i => B([-1.7 + i * .7, 1.2, .56], [.5, .3, .02], '#e0ddd2', { ink: 0 })));
+                // asas em delta, bordas de ataque escuras e listras
+                for (const sg of [-1, 1])
+                    L.push(B([.2, .72, sg * 1.5], [2.9, .12, 1.9], W, { ry: sg * -.32 }), B([.9, .72, sg * 1.85], [1.4, .13, .22], DK, { ry: sg * -.32, ink: 0 }), B([-.6, .73, sg * 1.35], [.9, .125, .5], RED, { ink: 0, ry: sg * -.32 }), B([1.15, .6, sg * .62], [.9, .2, .5], DK, { ink: 0 }));
+                // deriva vertical com listra, bocais dos três motores e pods
+                L.push(B([-1.85, 2.2, 0], [1.4, 1.7, .14], W, { rz: .55 }), B([-1.95, 2.55, 0], [.7, .45, .15], RED, { rz: .55, ink: 0 }), B([-1.85, 1.62, .08], [.9, .16, .15], DK, { ink: 0 }));
+                L.push({ m: 'cone', p: [-2.6, 1.3, 0], s: [.7, .85, .7], c: '#4a4f5a', rz: PI / 2 }, { m: 'cone', p: [-2.55, .78, .5], s: [.55, .7, .55], c: '#4a4f5a', rz: PI / 2 }, { m: 'cone', p: [-2.55, .78, -.5], s: [.55, .7, .55], c: '#4a4f5a', rz: PI / 2 }, Y([-2.1, 1.82, .38], [.28, 1.0, .28], '#cfd3da', { rz: PI / 2 }), Y([-2.1, 1.82, -.38], [.28, 1.0, .28], '#cfd3da', { rz: PI / 2 }));
+                return L;
+            }, 3.2, 0, 0, true],
         [/\b(ovni|disco voador|nave alienigena|nave extraterrestre)\b/, () => [S([0, .55, 0], [3, .5, 3], '#aab4c0'), S([0, 1.0, 0], [1.4, .95, 1.4], '#7fe0ff', { glow: true }), S([0, .28, 0], [1.3, .36, 1.3], '#7a8494'),
                 ...[...Array(10)].map((_, i) => S([Math.cos(i * .628) * 1.32, .55, Math.sin(i * .628) * 1.32], [.18, .18, .18], i % 2 ? YEL : '#ff5a5a', { glow: true, ink: 0 })), ...[0, 1, 2].map(i => Y([Math.cos(i * 2.1 + .5) * .7, .08, Math.sin(i * 2.1 + .5) * .7], [.08, .3, .08], GRAY))], 1.4],
         [/\b(bandeira)\b/, () => [Y([0, .8, 0], [.04, 1.6, .04], '#cfd3da'), B([.28, 1.4, 0], [.56, .36, .02], GREEN), B([.28, 1.4, .012], [.3, .2, .01], YEL, { ink: 0 })], 1.65]
     ];
+    // chamas dos motores: camadas (laranja, amarela, núcleo branco) + brilho no bocal, sempre no eixo do bocal, tremendo com o quadro f; k = escala do modelo; fl = potência (0..1)
+    const chama = (x, y, z, w, h, fl, f, deitada = false) => {
+        const tr = 1 + .09 * Math.sin(f * 1.9 + x * 3) + .05 * Math.sin(f * 3.3), hh = h * fl * tr, ww = w * (.55 + .45 * fl), rot = deitada ? { rz: PI / 2 } : { rz: PI };
+        const c = (sw, sh, cor) => { const len = hh * sh; return { m: 'cone', p: deitada ? [x - len / 2 + ww * .35, y, z] : [x, y - len / 2 + ww * .35, z], s: [ww * sw, len, ww * sw], c: cor, glow: true, ink: 0, ...rot }; };
+        return [c(1, 1, '#f08a2a'), c(.68, .74, '#ffd23a'), c(.36, .5, '#fff6c0'), { m: 'sph', p: [x, y, z], s: [ww * .9, ww * .9, ww * .9], c: '#ffe58a', glow: true, ink: 0 }];
+    };
+    window.CHAMAS = {
+        foguete: (k, fl, f) => [...chama(0, .62 * k, 0, 1.0 * k, 3.6 * k, fl, f), ...[-1, 1].flatMap(sg => chama(sg * 1.02 * k, .3 * k, .05 * k, .42 * k, 1.5 * k, fl, f + 3)), ...[0, 1, 2].flatMap(i => chama(Math.cos(i * 2.094 + .5) * .46 * k, .5 * k, Math.sin(i * 2.094 + .5) * .46 * k, .26 * k, 1.1 * k, fl, f + i))],
+        nave: (k, fl, f) => [...chama(-2.95 * k, 1.3 * k, 0, .62 * k, 2.2 * k, fl, f, true), ...chama(-2.9 * k, .78 * k, .5 * k, .48 * k, 1.8 * k, fl, f + 2, true), ...chama(-2.9 * k, .78 * k, -.5 * k, .48 * k, 1.8 * k, fl, f + 4, true)],
+    };
     window.PRONTOS_EXTRA = PRONTOS_EXTRA;
     window.PRONTOS_NOMES = ['bola', 'balão', 'cenoura', 'tomate', 'abóbora', 'lousa', 'carteira escolar', 'janela', 'prateleira', 'xícara', 'cesta', 'telhado', 'chaminé', 'cobertor', 'travesseiro', 'lanterna', 'vela', 'espada', 'escudo', 'machado', 'corda', 'tronco', 'pá', 'enxada', 'teclado', 'mouse', 'balde', 'mochila', 'despertador', 'relógio de parede', 'escada', 'fogueira', 'cubo', 'presente', 'geladeira', 'pia', 'mala', 'lua', 'estrela', 'arco-íris', 'tesouro', 'âncora', 'coral', 'alga', 'bolhas', 'portal', 'raio', 'caverna', 'penhasco', 'montanha', 'rio', 'ponte de corda', 'horta', 'espantalho', 'trave de gol', 'troféu', 'sino', 'lápis', 'chave', 'elevador', 'violão', 'nota musical', 'ovo', 'placa', 'barreira', 'barraca', 'caixa de papelão', 'urso de pelúcia', 'boneca', 'carrinho de brinquedo', 'vitrine', 'caixa registradora', 'novelo de lã', 'leite', 'projetor', 'mapa', 'bússola', 'calendário', 'paleta', 'pincel', 'cavalete', 'mural', 'lata de tinta', 'bandeira', 'foguete', 'nave espacial', 'disco voador (ovni)'];
 })();

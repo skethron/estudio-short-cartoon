@@ -37,7 +37,7 @@
   cenaDe = function (s: Cena, f: number, n: number): ResultadoCena {
     const r = _c(s, f, n); if (!r || !r.actors || !r.actors[0] || !s) return r;
     const fl = norm(s.fala || ''), a = r.actors[0], k = lim(f / Math.max(1, n - 1)), z0 = a.p[2];
-    if ((s.mundo === 'sistema_solar' || s.mundo === 'espaco') && r.cam) r.cam = { ...r.cam, pos: [r.cam.pos[0], r.cam.pos[1] - .2, r.cam.pos[2] + .8], at: [r.cam.at[0], r.cam.at[1] + (s.mundo === 'sistema_solar' ? 1.4 : 1.2), r.cam.at[2] - 6], fov: (r.cam.fov || 40) + 14 };
+    if ((s.mundo === 'sistema_solar' || s.mundo === 'espaco') && r.cam) r.cam = { ...r.cam, pos: [r.cam.pos[0], r.cam.pos[1] - .2, r.cam.pos[2] + .8], at: [r.cam.at[0], r.cam.at[1] + (s.mundo === 'sistema_solar' ? 3.4 : 1.2), r.cam.at[2] - 6], fov: (r.cam.fov || 40) + 14 };
     // ---------- escada ----------
     const sobe = ESC_SOBE.test(fl), desce = !sobe && ESC_DESCE.test(fl);
     if ((sobe || desce) && a.o && !r._escada) {
