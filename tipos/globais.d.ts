@@ -7,7 +7,7 @@ interface OpcoesDesenho { t?: number; vista?: 'dir' | 'esq' | 'frente' | 'tras' 
 interface Peca { m?: 'box' | 'sph' | 'cyl' | 'cone' | 'roof'; p: Vec3; s: Vec3; c: string; tex?: string; glow?: boolean; ink?: number; rx?: number; ry?: number; rz?: number }
 interface Camera { pos: Vec3; at: Vec3; fov?: number; near?: number }
 interface Ator { o: any; p: Vec3; h: number; draw?: (c: Ctx) => void; gray?: number; shadow?: boolean; blur?: number; _transito?: boolean; _tingido?: number; [k: string]: any }
-interface ItemCena { nome: string; tamanho: number; onde: string; qtd?: number; arranjo?: string; vista?: 'frente' | 'tras' | 'lado'; _mesa?: number }
+interface ItemCena { trecho?: string; nome: string; tamanho: number; onde: string; qtd?: number; arranjo?: string; vista?: 'frente' | 'tras' | 'lado'; _mesa?: number }
 interface VisCena { postura?: string; itens?: ItemCena[]; efeito?: string; face?: string; escala?: number }
 interface Cena { dur: number; fala: string; mundo: string; p1: string; p2: string; rosto?: string; pose?: string; camera?: string; placa?: string; parado?: boolean; mov?: string; obj?: string; vis?: VisCena; escala?: number; transicao?: string; _ini?: boolean; _fim?: boolean }
 interface ResultadoCena { actors: Ator[]; near?: Peca[]; back?: Peca[]; cam: Camera; gray?: number; particles?: any[]; _cama?: number[]; _quedas?: { t: number; y: number; parado: boolean }[]; _salto?: number; _camEsp?: number; _escada?: number; _elev?: number; _mesaP?: number[]; [k: string]: any }
@@ -54,3 +54,5 @@ interface Window { renderFrame: (f: number) => void; SEM_LEGENDA?: boolean; CAME
 declare const THREE: any;
 
 declare const claude: any, Mp4Muxer: any, CEREBRO: any, guardaUltimoMP4: any;
+
+interface Window { CONFORME: { cena(L: any[], i: number): { removidos: string[]; problemas: string[] }; todas(L: any[]): { removidos: string[]; problemas: string[] }; mundoOk(novo: string, atual: string, L: any[], i: number): boolean; temApoio(it: ItemCena, falas: string[]): boolean; efeitoOk(efeito: string, mundo: string, falas: string[]): boolean } }

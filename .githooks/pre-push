@@ -8,6 +8,8 @@ if command -v tsc >/dev/null 2>&1; then tsc -p "$RAIZ/tsconfig.json" --noEmit ||
 echo "[testes] rodando testes visuais..."
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/visual.cjs" || { echo "[testes] FALHOU (regras de sentido): envio cancelado."; exit 1; }
 node "$RAIZ/testes/validacao.cjs" || { echo "[testes] FALHOU (validação do JSON das IAs): envio cancelado."; exit 1; }
+node "$RAIZ/testes/conformidade.cjs" || { echo "[testes] FALHOU (fiscal do roteiro técnico): envio cancelado."; exit 1; }
+NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/direcao-conforme.cjs" || { echo "[testes] FALHOU (direção de arte × fiscal): envio cancelado."; exit 1; }
 NODE_PATH="$(npm root -g)" node "$RAIZ/testes/ia.cjs" || { echo "[testes] FALHOU (roteador de IAs): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fisica.cjs" || { echo "[testes] FALHOU (física e voo): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fumaca-ui.cjs" || { echo "[testes] FALHOU (fumaça da interface): envio cancelado."; exit 1; }

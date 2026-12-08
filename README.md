@@ -17,6 +17,7 @@ Depois de clonar: `git config core.hooksPath .githooks` liga a checagem automát
 
 `testes/fisica.cjs` confere a física (gravidade, quique, tombo, salto, inércia dos veículos) e o voo (avião cruza/decola/pousa, helicóptero, aves) e gera tiras de quadros em `testes/fisica-saida/`.
 `testes/fumaca-ui.cjs` abre a página e aperta todos os botões que não gastam IA, anotando qualquer erro de script (com `ANTES=pasta` compara com a versão antiga).
+`testes/conformidade.cjs` e `testes/direcao-conforme.cjs` testam o fiscal do roteiro técnico (`src/conformidade.ts`): item, cenário dramático, efeito de clima ou sombra que a fala não pede são retirados, e cada retirada aparece no relatório de problemas.
 `testes/varredura.cjs` imagina o que os 16 temas do banco pedem (itens, personagens, cenários, cenas por tema), monta tudo no motor e gera folhas de contato e `relatorio.md` com o que não existe, vira emoji ou aparece cortado.
 
 ## TypeScript

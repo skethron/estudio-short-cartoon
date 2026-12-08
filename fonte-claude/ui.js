@@ -1763,6 +1763,8 @@ Regras:
 - "mundo": o cenário da cena, coerente com o estado acima. Use só: ${Object.keys(MUNDOS).join(', ')}.
 - "postura": em_pe, sentado, deitado ou dormindo, sempre preenchida e coerente com o estado.
 - "escala": tamanho do personagem principal (1 = normal, 0.12 = do tamanho de uma formiga, 2.6 = gigante). Mude só quando a história mudar e mantenha nas cenas seguintes até mudar de novo.
+- "trecho" (OBRIGATÓRIO em cada item): copie as palavras EXATAS da fala (desta cena ou de uma das 3 anteriores) que pedem aquele item. Se não houver palavras na fala que peçam o item, NÃO peça o item. O estúdio confere isso: item sem apoio na fala é retirado.
+- Cenários dramáticos (lua, marte, espaco, sistema_solar, neve, deserto, tempestade, chuva, ventania) e "efeito" (chuva, neve, vento, estrelas...) só com motivo claro na fala; sem motivo, não use.
 - "itens": só coisas CONCRETAS e VISÍVEIS que a fala cita ou que precisam estar na cena para ela fazer sentido (no máximo 3 por cena; menos é mais: o cenário já mostra o lugar, não repita o que o cenário já tem e não invente enfeites). Na dúvida, deixe a lista vazia. Nunca coisas abstratas: "trabalho da escola" vira "caderno" ou "livro"; "ideia" não vira item; "tênis" (calçado) só se for para aparecer de verdade. Onde ele senta ou deita (banco, cadeira, sofá, cama) entra com "onde":"embaixo". Veículos de rua (ônibus, carro, moto, bicicleta) aparecem sempre andando NA RUA, vindo na direção da câmera ou indo embora (nunca atravessando a tela de lado); o cenário tem de ter rua (cidade, bairro, centro, transito, estrada). Veículos e prédios têm tamanho real grande em relação ao personagem (um ônibus tem cerca de 2 vezes a altura de uma pessoa). Cada item: "nome" curto em português, um substantivo (ex.: "grama", "poça", "formiga", "gota de chuva", "porta"); "tamanho" em múltiplos da altura do personagem principal NAQUELA cena (1 = da altura dele; se ele está do tamanho de uma formiga, a grama pode ter tamanho 3 e uma formiga de verdade tamanho 0.5); "onde": perto, esquerda, direita, atrás, em volta, céu ou frente; "qtd" (1 a 12) e "arranjo": "fila" ou "espalhado" quando houver vários.
 - VERSÃO DERIVADA de alguém (reflexo no espelho, sombra, clone/gêmeo, estátua, fantasma) é o PRÓPRIO desenho dele transformado: peça os itens "espelho", "sombra do personagem", "clone do personagem", "estátua do personagem" ou "fantasma do personagem" (para um bicho ou o segundo personagem, diga o nome: "sombra do gato"). Nunca invente esses itens como objeto 3D, poça ou mancha.
 - REGRA DO ESTÚDIO: o cenário e os objetos são 3D; todo SER VIVO (gente, bicho, inseto, peixe, ave) é desenho 2D no traço dos personagens. Pode pedir bichos como itens (formiga, joaninha, peixe, passarinho, abelha...): eles aparecem em 2D.
@@ -1772,7 +1774,7 @@ Regras:
 - Cenas sem nada novo para mostrar podem repetir os itens da cena anterior, para manter a continuidade.
 Itens que o estúdio já tem prontos (prefira estes nomes): ${DIRECAO.catalogo().join(', ')}. Pode pedir qualquer outro objeto: ele será criado.
 
-Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"cena":1,"mundo":"...","escala":1,"postura":"em_pe","itens":[{"nome":"...","tamanho":1,"onde":"perto","qtd":1,"arranjo":""}],"efeito":""}]`, { modelTier: 'default', cache: false, nivel: 'forte', dificil: true, etapa: 'arte' });
+Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"cena":1,"mundo":"...","escala":1,"postura":"em_pe","itens":[{"nome":"...","trecho":"palavras exatas da fala","tamanho":1,"onde":"perto","qtd":1,"arranjo":""}],"efeito":""}]`, { modelTier: 'default', cache: false, nivel: 'forte', dificil: true, etapa: 'arte' });
                 j = lerJSON(r.text);
             }
             catch (e) {
@@ -1791,18 +1793,29 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
             const c = L[d.cena - 1];
             if (!c)
                 continue;
-            if (d.mundo)
-                c.mundo = d.mundo;
+            if (d.mundo) {
+                if (window.CONFORME.mundoOk(d.mundo, c.mundo, L, d.cena - 1))
+                    c.mundo = d.mundo;
+                else
+                    window.PROBLEMAS_IA.push(`conformidade, cena ${d.cena}: não troquei o cenário para "${d.mundo}" (a fala não fala disso)`);
+            }
             if (d.escala)
                 c.escala = d.escala;
             c.vis = { itens: d.itens, efeito: d.efeito, postura: d.postura };
-            d.itens.forEach((x) => nomes.push(x.nome));
         }
+        {
+            const R = window.CONFORME.todas(L);
+            window.PROBLEMAS_IA = (window.PROBLEMAS_IA || []).concat(R.problemas);
+            if (R.removidos.length)
+                aviso(`Conferi o roteiro técnico: tirei ${R.removidos.length} item(ns) que a fala não pede.`);
+        }
+        L.forEach((c) => ((c.vis && c.vis.itens) || []).forEach((x) => nomes.push(x.nome)));
         await criaReceitas(sample, nomes, aviso);
         lista_html();
         atualiza(false);
     }
     window.criaReceitas = criaReceitas;
+    window.dirigir = dirigir;
     // ---------- COORDENADOR: olha os quadros de todas as cenas e confere se fazem sentido, se é o que foi pedido e se não há excesso ----------
     const POR_FOLHA = 8;
     async function folhas(idx) {
@@ -1882,7 +1895,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
             refazer.push(String(x.nome));
             mudou = true;
         }
-        if (d.mundo && MUNDOS[d.mundo] && d.mundo !== c.mundo) {
+        if (d.mundo && MUNDOS[d.mundo] && d.mundo !== c.mundo && window.CONFORME.mundoOk(d.mundo, c.mundo, lista, (+d.cena || 0) - 1)) {
             c.mundo = d.mundo;
             mudou = true;
         }
@@ -1902,6 +1915,17 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
         if (typeof d.efeito === 'string' && d.efeito !== (v.efeito || '') && /^(|chuva|gotas_gigantes|neve|vento|folhas|brasas|estrelas|vagalumes|poeira)$/.test(d.efeito)) {
             v.efeito = d.efeito;
             mudou = true;
+        }
+        {
+            const R = window.CONFORME.cena(lista, (+d.cena || 0) - 1);
+            if (R.removidos.length) {
+                window.PROBLEMAS_IA = (window.PROBLEMAS_IA || []).concat(R.problemas);
+                const rm = new Set(R.removidos.map(String));
+                for (let k = refazer.length - 1; k >= 0; k--)
+                    if (rm.has(refazer[k]))
+                        refazer.splice(k, 1);
+                mudou = true;
+            }
         }
         return mudou ? { refazer } : null;
     }

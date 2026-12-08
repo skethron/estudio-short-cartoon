@@ -1,0 +1,28 @@
+// Testes do fiscal do roteiro técnico (src/conformidade.ts): nada aparece na cena sem apoio na fala.   node testes/conformidade.cjs
+const vm = require('vm'), fs = require('fs'), path = require('path'), assert = require('assert');
+const ctx = { window: {}, console }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'conformidade.js'), 'utf8'), ctx); const C = ctx.window.CONFORME;
+let falhas = 0; const t = (nome, fn) => { try { fn(); console.log('✓ ' + nome); } catch (e) { falhas++; console.log('✗ ' + nome + '\n    ' + String(e.message).split('\n')[0]); } };
+const cena = (fala, itens = [], extra = {}) => ({ fala, mundo: 'rua', vis: { itens: itens.map(x => typeof x === 'string' ? { nome: x } : x), efeito: '', ...extra } });
+const nomes = c => c.vis.itens.map(i => i.nome);
+t('item que a fala cita fica', () => { const L = [cena('Ele sentou no banco da praça.', ['banco'])]; C.cena(L, 0); assert.deepEqual(nomes(L[0]), ['banco']); });
+t('item que ninguém citou é retirado e vira problema', () => { const L = [cena('Ele sentou no banco da praça.', ['banco', 'baleia'])]; const r = C.cena(L, 0); assert.deepEqual(nomes(L[0]), ['banco']); assert.equal(r.removidos[0], 'baleia'); assert.ok(r.problemas[0].includes('baleia')); });
+t('plural e singular têm a mesma raiz', () => { const L = [cena('Os cadernos ficaram na mesa.', ['caderno'])]; C.cena(L, 0); assert.equal(nomes(L[0]).length, 1); });
+t('objeto implicado pela história (trabalho da escola → caderno) fica', () => { const L = [cena('Ele terminou o trabalho da escola.', ['caderno'])]; C.cena(L, 0); assert.equal(nomes(L[0]).length, 1); });
+t('trecho citado que existe na fala justifica o item', () => { const L = [cena('A onda gigante chegou rápido.', [{ nome: 'tsunami', trecho: 'onda gigante' }])]; C.cena(L, 0); assert.equal(nomes(L[0]).length, 1); });
+t('trecho inventado não justifica nada', () => { const L = [cena('Ele sentou no banco.', [{ nome: 'dragão', trecho: 'o dragão cuspiu fogo' }])]; C.cena(L, 0); assert.equal(nomes(L[0]).length, 0); });
+t('o que a fala citou há 3 cenas ainda vale (a história continua)', () => { const L = [cena('Ele viu um gato.'), cena('Então correu.'), cena('Chegou em casa.'), cena('Dormiu.', ['gato'])]; C.cena(L, 3); assert.equal(nomes(L[3]).length, 1); });
+t('mas não vale depois de 4 cenas', () => { const L = [cena('Ele viu um gato.'), cena('a'), cena('b'), cena('c'), cena('Dormiu.', ['gato'])]; C.cena(L, 4); assert.equal(nomes(L[4]).length, 0); });
+t('poça ou mancha escura que a fala não cita some', () => { const L = [cena('A sombra dele cresceu na parede.', ['poça escura', 'mancha'])]; C.cena(L, 0); assert.equal(nomes(L[0]).length, 0); });
+t('poça fica se a fala fala de água ou chuva', () => { const L = [cena('Pulou na poça depois da chuva.', ['poça'])]; C.cena(L, 0); assert.equal(nomes(L[0]).length, 1); });
+t('"sombra do personagem" fica quando a fala fala de sombra; "sombra" solta não', () => { const L = [cena('A sombra dele se levantou.', ['sombra do personagem', 'sombra'])]; C.cena(L, 0); assert.deepEqual(nomes(L[0]), ['sombra do personagem']); });
+t('espelho entra quando ele "se olhou"', () => { const L = [cena('Ele se olhou e não se reconheceu.', ['espelho'])]; C.cena(L, 0); assert.equal(nomes(L[0]).length, 1); });
+t('efeito de neve sem motivo é retirado', () => { const L = [cena('Ele foi ao mercado.', [], { efeito: 'neve' })]; const r = C.cena(L, 0); assert.equal(L[0].vis.efeito, ''); assert.ok(r.problemas[0].includes('neve')); });
+t('efeito com motivo na fala fica', () => { const L = [cena('Começou a chover forte.', [], { efeito: 'chuva' })]; C.cena(L, 0); assert.equal(L[0].vis.efeito, 'chuva'); });
+t('cenário chuva já carrega o efeito chuva', () => { const L = [cena('Ele correu.', [], { efeito: 'chuva' })]; L[0].mundo = 'chuva'; C.cena(L, 0); assert.equal(L[0].vis.efeito, 'chuva'); });
+t('efeito desconhecido nunca passa', () => { const L = [cena('Chuva de meteoros!', [], { efeito: 'meteoros' })]; C.cena(L, 0); assert.equal(L[0].vis.efeito, ''); });
+t('cenário comum sempre pode ser trocado', () => { const L = [cena('Ele saiu.')]; assert.ok(C.mundoOk('parque', 'rua', L, 0)); });
+t('cenário dramático sem motivo é recusado', () => { const L = [cena('Ele tomou café.')]; assert.equal(C.mundoOk('lua', 'casa', L, 0), false); });
+t('cenário dramático com motivo na fala passa', () => { const L = [cena('O astronauta pisou na lua.')]; assert.ok(C.mundoOk('lua', 'rua', L, 0)); });
+t('cenário dramático que continua da cena anterior passa', () => { const L = [Object.assign(cena('Ele pisou na lua.'), { mundo: 'lua' }), cena('Pulou bem alto.')]; assert.ok(C.mundoOk('lua', 'rua', L, 1)); });
+t('cena sem "vis" não quebra', () => { const L = [{ fala: 'oi', mundo: 'rua' }]; const r = C.todas(L); assert.equal(r.removidos.length, 0); });
+console.log(falhas ? `\n${falhas} falha(s)` : '\ntodas as conferências passam'); process.exit(falhas ? 1 : 0);

@@ -12,7 +12,7 @@
   function item(v: Json): ItemCena | null {
     const o = obj(v); if (!o) return null; const nome = txt(o.nome, 40).trim(); if (!nome) return null;
     const vista = txt(o.vista, 10);
-    return { nome, tamanho: num(o.tamanho) > 0 ? Math.min(40, num(o.tamanho)) : 0, onde: txt(o.onde, 20, 'perto') || 'perto', qtd: Math.max(1, Math.min(12, Math.round(num(o.qtd)) || 1)), arranjo: txt(o.arranjo, 20), ...(VISTAS.includes(vista) ? { vista: vista as ItemCena['vista'] } : {}) };
+    return { nome, tamanho: num(o.tamanho) > 0 ? Math.min(40, num(o.tamanho)) : 0, onde: txt(o.onde, 20, 'perto') || 'perto', qtd: Math.max(1, Math.min(12, Math.round(num(o.qtd)) || 1)), arranjo: txt(o.arranjo, 20), ...(txt(o.trecho, 90).trim() ? { trecho: txt(o.trecho, 90).trim() } : {}), ...(VISTAS.includes(vista) ? { vista: vista as ItemCena['vista'] } : {}) };
   }
   const itens = (v: Json, max = 3): ItemCena[] => lista(v).map(item).filter((x): x is ItemCena => !!x).slice(0, max);
 
