@@ -61,6 +61,7 @@
     const zMin = fechado ? -2.35 : LIM.zMin, xMax = fechado ? 2.6 : LIM.x, els: El[] = []; let total = 0;
     for (const e of Array.isArray(j.elementos) ? j.elementos : []) {
       if (!e || typeof e !== 'object') { P.push('elemento que não é um objeto'); continue; }
+      if (window.DIRECAO && DIRECAO.ehVivo(String(e.nome || '')) && !e.usa) { P.push(`"${e.nome}" é um ser vivo: seres vivos são sempre 2D e vêm da direção de arte, não do cenário (descartado)`); continue; }
       const nm = String(e.nome || e.usa || 'elemento').slice(0, 30), x = lim(num(e.x, 0), -xMax, xMax), z = lim(num(e.z, fechado ? -1.5 : -6), zMin, LIM.zMax);
       if (Math.abs(num(e.x, 0)) > xMax || num(e.z, -6) > LIM.zMax || num(e.z, -6) < zMin) P.push(`"${nm}" estava fora dos limites e foi trazido para dentro`);
       const o: El = { nome: nm, args: (Array.isArray(e.args) ? e.args : []).slice(0, 3).map((v: unknown) => num(v, 0)), x, z, rot: lim(num(e.rot, 0), -7, 7), esc: lim(num(e.escala ?? e.esc, 1), LIM.esc[0], LIM.esc[1]), qtd: lim(Math.round(num(e.qtd, 1)), 1, LIM.qtd), passo: lim(num(e.passo, 2), .3, 12), eixo: e.eixo === 'z' ? 'z' : 'x' };

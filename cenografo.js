@@ -78,6 +78,10 @@
                 P.push('elemento que não é um objeto');
                 continue;
             }
+            if (window.DIRECAO && DIRECAO.ehVivo(String(e.nome || '')) && !e.usa) {
+                P.push(`"${e.nome}" é um ser vivo: seres vivos são sempre 2D e vêm da direção de arte, não do cenário (descartado)`);
+                continue;
+            }
             const nm = String(e.nome || e.usa || 'elemento').slice(0, 30), x = lim(num(e.x, 0), -xMax, xMax), z = lim(num(e.z, fechado ? -1.5 : -6), zMin, LIM.zMax);
             if (Math.abs(num(e.x, 0)) > xMax || num(e.z, -6) > LIM.zMax || num(e.z, -6) < zMin)
                 P.push(`"${nm}" estava fora dos limites e foi trazido para dentro`);

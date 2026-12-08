@@ -141,56 +141,52 @@ function motoCustom(c: Ctx, o: OpcoesDesenho) {
   pilotoJovem(c, o, rider, 'frente');
   c.restore();
 }
-// moto vista de frente ou de costas: pneu fino, garfo, paralama, farol(óis), carenagem/tanque, guidão e retrovisores — e o personagem de capacete SENTADO ATRÁS do tanque,
-// com os joelhos apertando as laterais do tanque e os pés nas pedaleiras (para não parecer que ele está sentado em cima do tanque)
+// moto vista de frente ou de costas. Ordem das camadas (de trás para a frente), como na moto de verdade:
+// pneu, motor e escapes → pernas do piloto → o PILOTO (tronco, cabeça, braços) → garfo e paralama → tanque/carenagem/para-lama, que TAPAM a metade de baixo do tronco → para-brisa → guidão e retrovisores
+// (o guidão fica na altura da cintura/peito dele, abaixo dos ombros, e as mãos descem até as manoplas).
 function motoFrontal(c: Ctx, o: OpcoesDesenho, tipo: string) {
   const t = VT(o), dy = Math.sin(t * 1.1) * 2, esp = tipo === 'esportiva', sco = tipo === 'scooter', cus = tipo === 'custom', fr = (o.dirz ?? 0) > 0;
   const cor = o.cor || (sco ? '#3fa7c9' : cus ? '#2f6fb0' : '#d6402e'), perna = (P: number[][], w = 20) => { line(c, P, w + 8, 'rgba(255,255,255,.55)'); line(c, P, w, INK); };
   const sapato = (x: number, y: number) => { c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, 31, 15, 0, 0, 7); c.fill(); c.fillStyle = INK; c.beginPath(); c.ellipse(x, y, 27, 12, 0, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.25)'; c.beginPath(); c.ellipse(x - 6, y - 4, 11, 3, 0, 0, 7); c.fill(); };
-  const pilotoK = .36, hipY = sco ? 770 : cus ? 752 : 732, ch = { ...((CHARS.cidadao && CHARS.cidadao.o) || {}), ...(o.piloto || {}) };
-  const barY = cus ? 626 : sco ? 650 : 664, barW = cus ? 128 : sco ? 108 : 100;
-  c.save(); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(300, 972, 130, 15, 0, 0, 7); c.fill(); c.translate(0, dy); c.translate(300, 975); c.scale(1.2, 1.2); c.translate(-300, -975);   // a moto aparece grande; o piloto é pequeno perto dela
+  const k = .36, hipY = sco ? 764 : cus ? 770 : 752, ch = { ...((CHARS.cidadao && CHARS.cidadao.o) || {}), ...(o.piloto || {}) };
+  const barY = sco ? 702 : cus ? 704 : 716, barW = cus ? 124 : sco ? 104 : 96;   // guidão: abaixo dos ombros dele (ombros ≈ y 650)
+  const piloto = (costas: boolean) => { c.save(); c.translate(300, hipY); c.scale(k, k); c.translate(-300, -760); const mao = (x: number) => [300 + (x - 300) / k, 760 + (barY - hipY) / k];
+    drawChar(c, { ...ch, sit: 40, semPernas: true, turn: 0, back: costas, capMoto: o.capCor || '#d6402e', walk: undefined, t: undefined, armL: mao(300 - barW), armR: mao(300 + barW) }); c.restore(); };
+  const guidao = () => { line(c, [[300 - barW, barY], [300 + barW, barY]], 11, INK); line(c, [[300 - barW, barY], [300 + barW, barY]], 4, '#4a4f5a'); dot(c, 300 - barW, barY, 11, '#2a2a30'); dot(c, 300 + barW, barY, 11, '#2a2a30'); };
+  c.save(); c.fillStyle = 'rgba(0,0,0,.28)'; c.beginPath(); c.ellipse(300, 972, 130, 15, 0, 0, 7); c.fill(); c.translate(0, dy); c.translate(300, 975); c.scale(1.2, 1.2); c.translate(-300, -975);
   // pneu fino com frisos que correm
   c.fillStyle = INK; c.beginPath(); c.ellipse(300, 892, 22, 84, 0, 0, 7); c.fill(); c.fillStyle = '#23262d'; c.beginPath(); c.ellipse(300, 892, 15, 76, 0, 0, 7); c.fill();
-  for (let k = 0; k < 5; k++) { const y = 826 + ((k * 28 + t * 7) % 130); line(c, [[290, y], [310, y]], 3, '#5a5f68'); }
+  for (let i = 0; i < 5; i++) { const y = 826 + ((i * 28 + t * 7) % 130); line(c, [[290, y], [310, y]], 3, '#5a5f68'); }
   if (!fr) {   // ----- DE COSTAS -----
-    poly(c, '#8a909c', [[256, 800], [344, 800], [350, 884], [250, 884]], 10);
-    for (const s of [-1, 1]) { line(c, [[300 + s * 52, 846], [300 + s * 96, 936]], 24, INK); line(c, [[300 + s * 52, 846], [300 + s * 96, 936]], 13, '#cfd3da'); dot(c, 300 + s * 98, 940, 10, '#2a2a30'); }   // escapes
-    suave(c, cor, [[246, 800], [262, 740], [300, 726], [338, 740], [354, 800], [336, 830], [264, 830]], 12); poly(c, '#d6403a', [[276, 768], [324, 768], [324, 796], [276, 796]], 6); poly(c, '#f4f4f0', [[278, 806], [322, 806], [322, 830], [278, 830]], 5);
-    for (const s of [-1, 1]) { perna([[300 + s * 22, 736], [300 + s * 76, 770], [300 + s * 62, 852]]); sapato(300 + s * 62, 862); }
-    const k = pilotoK; c.save(); c.translate(300, hipY); c.scale(k, k); c.translate(-300, -760); const mao = (x: number) => [300 + (x - 300) / k, 760 + (barY - hipY) / k];
-    drawChar(c, { ...ch, sit: 40, semPernas: true, turn: 0, back: true, capMoto: o.capCor || '#d6402e', walk: undefined, t: undefined, armL: mao(300 - barW), armR: mao(300 + barW) }); c.restore();
-    line(c, [[300 - barW, barY], [300 + barW, barY]], 11, INK); dot(c, 300 - barW, barY, 10, '#2a2a30'); dot(c, 300 + barW, barY, 10, '#2a2a30');
-    c.restore(); return;
+    poly(c, '#8a909c', [[256, 804], [344, 804], [350, 884], [250, 884]], 10);
+    for (const s of [-1, 1]) { line(c, [[300 + s * 52, 850], [300 + s * 96, 938]], 24, INK); line(c, [[300 + s * 52, 850], [300 + s * 96, 938]], 13, '#cfd3da'); dot(c, 300 + s * 98, 942, 10, '#2a2a30'); }
+    for (const s of [-1, 1]) { perna([[300 + s * 20, hipY + 8], [300 + s * 74, hipY + 40], [300 + s * 62, 856]]); sapato(300 + s * 62, 866); }
+    piloto(true);
+    suave(c, cor, [[240, 806], [258, 764], [300, 752], [342, 764], [360, 806], [338, 836], [262, 836]], 12); poly(c, '#d6403a', [[276, 784], [324, 784], [324, 808], [276, 808]], 6); poly(c, '#f4f4f0', [[278, 814], [322, 814], [322, 836], [278, 836]], 5);   // rabeta, lanterna e placa tapam a metade de baixo
+    guidao(); c.restore(); return;
   }
   // ----- DE FRENTE -----
-  // motor, escapamentos e pernas do piloto (panturrilha e pé) ficam ATRÁS do garfo e do carenado
-  poly(c, '#8a909c', [[248, 790], [352, 790], [358, 884], [242, 884]], 10); for (let i = 0; i < 4; i++) line(c, [[252, 806 + i * 18], [348, 806 + i * 18]], 5, '#4a4f5a');
-  for (const s of [-1, 1]) { line(c, [[300 + s * 66, 846], [300 + s * 98, 934]], 22, INK); line(c, [[300 + s * 66, 846], [300 + s * 98, 934]], 11, '#cfd3da'); }
-  const joelho = cus ? 84 : sco ? 66 : 78, peg = cus ? 76 : sco ? 56 : 62, pegY = cus ? 870 : sco ? 904 : 866;
-  for (const s of [-1, 1]) { perna([[300 + s * (joelho - 10), hipY + 30], [300 + s * (joelho + 4), hipY + 70], [300 + s * peg, pegY - 10]]); sapato(300 + s * peg, pegY); }
-  // garfo telescópico (tubos de cima dourados, de baixo prateados) e paralama
-  for (const s of [-1, 1]) { line(c, [[300 + s * 26, 736], [300 + s * 20, 886]], 22, INK); line(c, [[300 + s * 26, 736], [300 + s * 20, 886]], 11, '#cfd3da'); line(c, [[300 + s * 26, 736], [300 + s * 24, 800]], 12, '#e0b23c'); }
-  for (const s of [-1, 1]) { c.fillStyle = INK; c.beginPath(); c.ellipse(300 + s * 30, 872, 7, 30, 0, 0, 7); c.fill(); c.fillStyle = '#cfd3da'; c.beginPath(); c.ellipse(300 + s * 30, 872, 3.5, 26, 0, 0, 7); c.fill(); poly(c, '#d6403a', [[300 + s * 36, 850], [300 + s * 50, 850], [300 + s * 50, 872], [300 + s * 36, 872]], 4); }   // discos e pinças de freio
-  suave(c, cor, [[258, 846], [300, 818], [342, 846], [334, 868], [300, 858], [266, 868]], 11);
-  // tanque (largo) por trás do carenado: é nas laterais dele que os joelhos se apoiam
-  suave(c, cor, [[236, 746], [266, 700], [334, 700], [364, 746], [352, 790], [248, 790]], 12); luz(c, [[262, 722], [296, 706], [304, 710], [274, 734]]);
-  for (const s of [-1, 1]) { c.fillStyle = INK; c.beginPath(); c.ellipse(300 + s * (joelho - 2), hipY + 24, 22, 28, s * .25, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,.3)'; c.beginPath(); c.ellipse(300 + s * (joelho - 8), hipY + 14, 7, 12, s * .25, 0, 7); c.fill(); }   // joelhos
-  if (esp) { suave(c, cor, [[222, 806], [238, 750], [300, 722], [362, 750], [378, 806], [340, 836], [300, 842], [260, 836]], 12);
-    for (const s of [-1, 1]) poly(c, '#ffe9a0', [[300 + s * 14, 758], [300 + s * 60, 750], [300 + s * 56, 786], [300 + s * 16, 792]], 8);   // faróis duplos
-    for (const s of [-1, 1]) { dot(c, 300 + s * 74, 796, 8, '#ff9f2a'); line(c, [[300 + s * 40, 804], [300 + s * 62, 790]], 4, '#2a2a30'); line(c, [[300 + s * 40, 816], [300 + s * 64, 802]], 4, '#2a2a30'); }   // pisca-piscas e entradas de ar
-    poly(c, '#2a2a30', [[288, 800], [312, 800], [308, 830], [292, 830]], 6); line(c, [[240, 780], [262, 744]], 6, 'rgba(255,255,255,.7)'); line(c, [[360, 780], [338, 744]], 6, 'rgba(255,255,255,.7)'); }
-  if (sco) { suave(c, cor, [[236, 690], [300, 664], [364, 690], [376, 770], [364, 900], [300, 914], [236, 900], [224, 770]], 12); luz(c, [[250, 700], [290, 676], [300, 680], [262, 724]]);
-    dot(c, 300, 730, 36, '#e8eaf0'); dot(c, 300, 730, 28, INK); dot(c, 300, 730, 24, '#ffe9a0'); dot(c, 290, 722, 7, '#fff'); line(c, [[300, 780], [300, 880]], 6, 'rgba(0,0,0,.3)'); poly(c, '#d6403a', [[286, 888], [314, 888], [314, 904], [286, 904]], 5); }
-  if (cus) { suave(c, cor, [[232, 744], [262, 704], [338, 704], [368, 744], [352, 796], [248, 796]], 12); luz(c, [[258, 724], [296, 710], [306, 714], [268, 738]]);
-    dot(c, 300, 790, 44, '#e8eaf0'); dot(c, 300, 790, 36, INK); dot(c, 300, 790, 32, '#ffe9a0'); dot(c, 288, 780, 8, '#fff'); suave(c, cor, [[250, 850], [300, 824], [350, 850], [342, 872], [300, 862], [258, 872]], 11); }
-  // o personagem, de frente: o corpo sai de trás do tanque/para-brisa, mãos no guidão
-  const k = pilotoK; c.save(); c.translate(300, hipY); c.scale(k, k); c.translate(-300, -760); const mao = (x: number) => [300 + (x - 300) / k, 760 + (barY - hipY) / k];
-  drawChar(c, { ...ch, sit: 40, semPernas: true, turn: 0, back: false, capMoto: o.capCor || '#d6402e', walk: undefined, t: undefined, armL: mao(300 - barW), armR: mao(300 + barW) }); c.restore();
-  if (esp) { c.save(); c.globalAlpha = .6; poly(c, '#bfe3ff', [[262, 724], [338, 724], [324, 672], [276, 672]], 8); c.restore(); }   // para-brisa por cima do tronco
-  // guidão com manoplas e retrovisores (retrovisor para fora e para cima)
-  line(c, [[300 - barW, barY], [300 + barW, barY]], 11, INK); line(c, [[300 - barW, barY], [300 + barW, barY]], 4, '#4a4f5a'); dot(c, 300 - barW, barY, 11, '#2a2a30'); dot(c, 300 + barW, barY, 11, '#2a2a30');
-  for (const s of [-1, 1]) { line(c, [[300 + s * (barW - 14), barY - 4], [300 + s * (barW + 4), barY - 52]], 5, INK); c.fillStyle = '#cfd3da'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(300 + s * (barW + 6), barY - 64, 14, 19, s * .25, 0, 7); c.fill(); c.stroke(); }
+  poly(c, '#8a909c', [[248, 792], [352, 792], [358, 884], [242, 884]], 10); for (let i = 0; i < 4; i++) line(c, [[252, 808 + i * 18], [348, 808 + i * 18]], 5, '#4a4f5a');   // motor
+  for (const s of [-1, 1]) { line(c, [[300 + s * 66, 848], [300 + s * 98, 936]], 22, INK); line(c, [[300 + s * 66, 848], [300 + s * 98, 936]], 11, '#cfd3da'); }   // escapamentos
+  const joelho = cus ? 92 : 80, peg = cus ? 78 : 64, pegY = cus ? 872 : 868;
+  if (!sco) for (const s of [-1, 1]) { perna([[300 + s * 24, hipY + 6], [300 + s * joelho, hipY + 40], [300 + s * peg, pegY - 10]]); sapato(300 + s * peg, pegY); }   // coxa para fora, joelho no tanque, canela até a pedaleira
+  piloto(false);   // o piloto vem ANTES do corpo da moto: o tanque/carenagem tapam a metade de baixo do tronco dele
+  for (const s of [-1, 1]) { line(c, [[300 + s * 26, 760], [300 + s * 20, 886]], 22, INK); line(c, [[300 + s * 26, 760], [300 + s * 20, 886]], 11, '#cfd3da'); line(c, [[300 + s * 26, 760], [300 + s * 24, 812]], 12, '#e0b23c'); }   // garfo
+  for (const s of [-1, 1]) { c.fillStyle = INK; c.beginPath(); c.ellipse(300 + s * 30, 872, 7, 30, 0, 0, 7); c.fill(); c.fillStyle = '#cfd3da'; c.beginPath(); c.ellipse(300 + s * 30, 872, 3.5, 26, 0, 0, 7); c.fill(); poly(c, '#d6403a', [[300 + s * 36, 850], [300 + s * 50, 850], [300 + s * 50, 872], [300 + s * 36, 872]], 4); }   // discos e pinças
+  suave(c, cor, [[258, 848], [300, 820], [342, 848], [334, 870], [300, 860], [266, 870]], 11);   // paralama
+  if (esp) {
+    suave(c, cor, [[232, 770], [264, 724], [336, 724], [368, 770], [356, 800], [244, 800]], 12); luz(c, [[262, 744], [296, 730], [304, 734], [274, 756]]);   // tanque
+    suave(c, cor, [[222, 812], [236, 772], [300, 752], [364, 772], [378, 812], [340, 840], [300, 846], [260, 840]], 12);   // carenagem
+    for (const s of [-1, 1]) { poly(c, '#ffe9a0', [[300 + s * 14, 782], [300 + s * 60, 774], [300 + s * 56, 808], [300 + s * 16, 814]], 8); dot(c, 300 + s * 74, 812, 8, '#ff9f2a'); }   // faróis duplos e pisca
+    poly(c, '#2a2a30', [[288, 818], [312, 818], [308, 842], [292, 842]], 6);
+    c.save(); c.globalAlpha = .6; poly(c, '#bfe3ff', [[262, 752], [338, 752], [326, 700], [274, 700]], 8); c.restore();   // para-brisa
+  }
+  if (sco) { suave(c, cor, [[236, 730], [300, 716], [364, 730], [378, 790], [366, 900], [300, 914], [234, 900], [222, 790]], 12); luz(c, [[250, 742], [290, 728], [300, 732], [262, 760]]);   // escudo frontal (cobre as pernas); o guidão e o farol ficam POR CIMA dele
+    dot(c, 300, 742, 30, '#e8eaf0'); dot(c, 300, 742, 24, INK); dot(c, 300, 742, 20, '#ffe9a0'); dot(c, 292, 735, 6, '#fff'); suave(c, cor, [[250, 722], [300, 690], [350, 722], [340, 736], [260, 736]], 10); line(c, [[300, 800], [300, 880]], 6, 'rgba(0,0,0,.3)'); poly(c, '#d6403a', [[286, 890], [314, 890], [314, 906], [286, 906]], 5); }
+  if (cus) { suave(c, cor, [[228, 770], [262, 726], [338, 726], [372, 770], [354, 812], [246, 812]], 12); luz(c, [[256, 748], [296, 732], [306, 736], [266, 760]]);   // tanque largo
+    dot(c, 300, 806, 42, '#e8eaf0'); dot(c, 300, 806, 34, INK); dot(c, 300, 806, 30, '#ffe9a0'); dot(c, 289, 797, 8, '#fff'); suave(c, cor, [[246, 856], [300, 828], [354, 856], [346, 876], [300, 866], [254, 876]], 11); }   // farol redondo e paralama largo
+  guidao();
+  for (const s of [-1, 1]) { line(c, [[300 + s * (barW - 14), barY - 4], [300 + s * (barW + 2), barY - 50]], 5, INK); c.fillStyle = '#cfd3da'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(300 + s * (barW + 4), barY - 62, 13, 18, s * .25, 0, 7); c.fill(); c.stroke(); }   // retrovisores
   c.restore();
 }
 function bicicleta(c: Ctx, o: OpcoesDesenho) {

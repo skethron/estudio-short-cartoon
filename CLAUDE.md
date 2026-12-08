@@ -1,0 +1,36 @@
+# Estúdio Short Cartoon — regras de trabalho (valem para qualquer criação ou animação nova)
+
+## Entrega
+- Toda mudança vai para o **artefato** (claude.ai) E para o **GitHub** (pasta `/home/user/estudio` → `sh ferramentas/sincronizar.sh /home/user/estudio`; o hook `pre-push` roda os testes).
+- O usuário fala português e usa Android. Respostas curtas, em português, dizendo o que foi feito e o que NÃO foi testado.
+
+## Senso crítico: ANTES de mostrar qualquer imagem ou animação, responder por escrito (para mim mesmo) a estas perguntas
+1. **Referência na realidade.** Que coisa real é esta? Quais são as peças dela e onde ficam (de frente, de lado, de costas)? Desenhar a partir das peças reais, não de memória vaga.
+2. **Lógica física e anatômica.** Cada peça se liga a outra? Alturas fazem sentido (guidão abaixo dos ombros, assento na altura do quadril, pés no apoio)? Nada flutua nem atravessa outra coisa?
+3. **Camadas (quem está na frente de quem).** Fazer a lista de trás para a frente e conferir se o corpo do objeto tapa o que deve tapar (tanque tapa a cintura, escudo tapa as pernas).
+4. **Proporção.** Comparar com os tamanhos reais (personagem 1,65 m; moto ~2,1 m; carro ~4,2 m) e com o resto da cena. O personagem tem cabeça enorme: o objeto precisa continuar legível ao lado dela.
+5. **Cena de verdade, não só a folha isolada.** Ver o objeto DENTRO de uma cena (com o personagem, a câmera e o cenário) e em vários momentos (começo, meio, fim). O desenho certo pode estar escondido por outro, cortado pelo quadro ou minúsculo.
+6. **O que o usuário vai ver primeiro.** Se a imagem não deixa claro o que é, está errada. "Dá para distinguir?" tem de ser sim.
+7. **Dizer o que está feio.** Ao mostrar, apontar os defeitos que eu mesmo vejo e o que ainda é limite do motor, antes de o usuário apontar.
+
+## Como verificar (sempre rodar, não só "compilou")
+- `node testes/critico.cjs` mede, em cenas reais, se o que a fala pede fica à vista (não escondido atrás do personagem, não minúsculo).
+- `testes/corpo.cjs`, `motos.cjs`, `vistas.cjs`, `cenografo.cjs`, `espaco.cjs`, `visual.cjs` geram tiras/folhas de imagens: **abrir as imagens e olhar**, quadro a quadro.
+- Se um defeito aparecer, achar a CAUSA (composição, camada, proporção) e criar uma checagem automática para ele não voltar.
+
+## Convenções do motor
+- Personagens e seres vivos: 2D no traço do "jovem" (contorno preto grosso, cores chapadas, pernas de graveto preto com sapato oval). Cenário e objetos: 3D (three.js, tons chapados).
+- Tudo é função do quadro `f` (sem estado). Roteiro técnico: o fiscal `conformidade` tira o que a fala não pede; `espaco` impede dois objetos no mesmo lugar; `cenografo` monta cenários novos por receita.
+- TypeScript em `src/`; os `.js` são gerados (`tsc -p tsconfig.json`); nunca editar o `.js` de arquivo convertido.
+- Voar (estilo Superman, reto, com controle) é diferente de flutuar (sem controle, como no espaço).
+
+## Revisor independente
+- Antes de entregar qualquer imagem/animação nova, chamar o subagente **critico-visual** (`.claude/agents/critico-visual.md`) passando os caminhos das imagens geradas pelos testes e o que a fala pedia. Quem criou tende a achar o próprio trabalho bom; o revisor vê com olhos novos. Corrigir tudo o que ele apontar de grave e só então mostrar ao usuário.
+
+## Erros que já aconteceram (não repetir)
+- **Moto de frente com o guidão na altura do queixo, farol colado no tronco e joelhos soltos**: eu só olhei a folha isolada. Causa: alturas fora da proporção real e corpo da moto desenhado ATRÁS do piloto.
+- **Moto vindo pelo meio da rua, escondida atrás do personagem** (só o capacete aparecia): o desenho estava certo, a composição não. Causa: veículo na mesma linha do personagem. Solução: faixa ao lado + teste `critico.cjs` mede o quanto fica à vista.
+- **Porta como adesivo/emoji 🚪** em vez de uma porta de verdade que o personagem atravessa: o "tudo que a fala diz aparece" criava um objeto solto. Solução: a animação troca o adesivo pelo objeto animado.
+- **Animais "horríveis"**, pescoço de girafa pontudo, proporções erradas: usar a altura real de cada bicho (`mede()`) e folha de proporções.
+- **Voar × flutuar**: voar é reto e com controle (Superman); flutuar é sem controle (espaço). Não misturar.
+- **Cenário de biblioteca vazio**: as estantes estavam atrás da parede do fundo (z menor que -2,6). Conferir limites do cenário-base.

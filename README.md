@@ -19,6 +19,7 @@ Depois de clonar: `git config core.hooksPath .githooks` liga a checagem automát
 `testes/fumaca-ui.cjs` abre a página e aperta todos os botões que não gastam IA, anotando qualquer erro de script (com `ANTES=pasta` compara com a versão antiga).
 `testes/exporta.cjs` grava um vídeo de verdade (WebCodecs + MP4) e confere o arquivo; é lento (~1 min), por isso fica fora do hook de envio.
 `testes/corpo.cjs` (sentar, deitar, voar, nadar, astronauta, moto, carro, porta, agachar, pular), `testes/espaco.cjs` (dois objetos nunca no mesmo lugar) e `testes/cenografo.cjs` (cenários novos montados por receita com as peças do motor) geram tiras e folhas de imagens para olhar.
+`testes/critico.cjs` (crítico de composição: em cenas de verdade mede se o veículo/bicho do pedido fica à vista e não escondido atrás do personagem) e `testes/vivos2d.cjs` (todo ser vivo é 2D; nenhum vira 3D) completam o hook. As regras de revisão e os erros já cometidos estão em `CLAUDE.md`; o revisor independente é o subagente `.claude/agents/critico-visual.md`.
 `testes/conformidade.cjs` e `testes/direcao-conforme.cjs` testam o fiscal do roteiro técnico (`src/conformidade.ts`): item, cenário dramático, efeito de clima ou sombra que a fala não pede são retirados, e cada retirada aparece no relatório de problemas.
 `testes/varredura.cjs` imagina o que os 16 temas do banco pedem (itens, personagens, cenários, cenas por tema), monta tudo no motor e gera folhas de contato e `relatorio.md` com o que não existe, vira emoji ou aparece cortado.
 
