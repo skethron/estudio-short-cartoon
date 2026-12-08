@@ -52,3 +52,5 @@ interface Window { VISTAS_BASE: any; VISTAS_ESPEC: any }
 
 interface Window { renderFrame: (f: number) => void; SEM_LEGENDA?: boolean; CAMERA_CONTINUA?: boolean; __glPerdido?: boolean; [k: string]: any }
 declare const THREE: any;
+
+declare const claude: any, Mp4Muxer: any, CEREBRO: any, guardaUltimoMP4: any;

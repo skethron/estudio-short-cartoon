@@ -10,3 +10,4 @@ NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/visual.cjs" || { echo "[t
 node "$RAIZ/testes/validacao.cjs" || { echo "[testes] FALHOU (validação do JSON das IAs): envio cancelado."; exit 1; }
 NODE_PATH="$(npm root -g)" node "$RAIZ/testes/ia.cjs" || { echo "[testes] FALHOU (roteador de IAs): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fisica.cjs" || { echo "[testes] FALHOU (física e voo): envio cancelado."; exit 1; }
+NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fumaca-ui.cjs" || { echo "[testes] FALHOU (fumaça da interface): envio cancelado."; exit 1; }
