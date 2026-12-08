@@ -159,7 +159,7 @@ cenário: ${Object.keys(MUNDOS).join(', ')}
 personagem e segundo personagem (use a chave, que vem antes do parêntese): ${lstChars()}
 expressão: ${Object.keys(ROSTOS).join(', ')}
 gesto: ${Object.keys(POSES).join(', ')}
-câmera: ${Object.keys(CAMS).join(', ')}
+câmera: ${typeof (window as any).camCtx==='function'?(window as any).camCtx():Object.keys(CAMS).join(', ')}
 movimento (opcional): ${Object.keys(MOVS).filter(Boolean).join(', ')}
 objeto (opcional, último campo): uma palavra com o objeto da cena (bola, bolo, mochila...)
 

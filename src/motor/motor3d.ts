@@ -57,7 +57,8 @@ const TEXSRC: Record<string, any>={},texDe=(k: any,rep: any)=>{const key=k+'|'+r
 // ---------- materiais: tons de desenho animado (3 faixas) + luz de borda ----------
 const RAMPA=(()=>{const d=new Uint8Array([110,110,110,255,190,190,190,255,255,255,255,255]),t=new T3.DataTexture(d,3,1);t.minFilter=t.magFilter=T3.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;})();
 const BORDA={c:{value:new T3.Color('#fff2c0')},k:{value:.22}};
-function toon(cor: any,map: any){if(window.__PBR)return new T3.MeshStandardMaterial({color:cor,map:map||null,roughness:.58,metalness:0});   // estilo 3D realista: material com brilho, sem degraus de desenho
+function toon(cor: any,map: any,tex=''){if(window.__PBR){const fosco=/stone|planks|brick|grass|dirt|sand|plaster|wood|bark|cloth|fabric|asphalt|tile|roof|leaf/.test(tex),liso=/metal|glass|chrome|water|marble/.test(tex);   // madeira, pedra, tecido: foscos; pintura lisa: acetinada; metal e vidro: polidos
+  return new T3.MeshStandardMaterial({color:cor,map:map||null,roughness:fosco?.82:liso?.18:.38,metalness:/metal|chrome/.test(tex)?.85:0,envMapIntensity:fosco?.5:1});}   // estilo 3D realista: material com brilho, sem degraus de desenho
  const m=new T3.MeshToonMaterial({color:cor,map:map||null,gradientMap:RAMPA});
  m.onBeforeCompile=(sh: any)=>{sh.uniforms.uBorda=BORDA.c;sh.uniforms.uBordaK=BORDA.k;
   sh.fragmentShader='uniform vec3 uBorda;uniform float uBordaK;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',
@@ -66,7 +67,7 @@ function toon(cor: any,map: any){if(window.__PBR)return new T3.MeshStandardMater
 // 'perto' (peças da lista near): ganham do fundo quando estão no mesmo plano, como no motor antigo, em que o chão de perto cobria o fundo
 const MAT: Record<string, any>={},matDe=(o: any,perto: any)=>{const tex=o.tex||'',rep=o.rep==null?'':String(o.rep),key=o.c+'|'+tex+'|'+rep+'|'+(o.glow?1:0)+'|'+(o.brilho||0)+(perto?'|n':'')+(window.__PBR?'|pbr':'');
  if(MAT[key])return MAT[key];const map=tex?texDe(tex,o.rep):null;
- const m=o.glow?new T3.MeshBasicMaterial({color:o.c,map}):toon(o.c,map);if(o.brilho&&!o.glow)m.emissive=new T3.Color(o.c).multiplyScalar(o.brilho);if(perto){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-8;}return MAT[key]=m;};
+ const m=o.glow?new T3.MeshBasicMaterial({color:o.c,map}):toon(o.c,map,tex);if(o.brilho&&!o.glow)m.emissive=new T3.Color(o.c).multiplyScalar(o.brilho);if(perto){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-8;}return MAT[key]=m;};
 const TINTA=new T3.MeshBasicMaterial({color:INK3,side:T3.BackSide});
 // ---------- luzes ----------
 const LUZ=new T3.Group(),HEMI=new T3.HemisphereLight(0xffffff,0x444444,1),SOL=new T3.DirectionalLight(0xffffff,1),PONTOS=[0,1,2,3].map(()=>new T3.PointLight(0,0,5.5,1.6));
@@ -98,9 +99,10 @@ const EFEITOS={tinta:.9,dof:.42,raio:8,bloom:.5};
 const POS=(()=>{const dt=new T3.DepthTexture(W,H);dt.type=T3.UnsignedIntType;
  const rt=new T3.WebGLRenderTarget(W,H,{samples:4,depthTexture:dt,depthBuffer:true});rt.texture.colorSpace=T3.SRGBColorSpace;
  const mat=new T3.ShaderMaterial({transparent:false,depthTest:false,depthWrite:false,
-  uniforms:{tCor:{value:rt.texture},tProf:{value:dt},px:{value:new T3.Vector2(1/W,1/H)},foco:{value:5},abert:{value:.6},raio:{value:10},tinta:{value:.9},bloom:{value:.5},corTinta:{value:new T3.Color('#150b10')},near:{value:.1},far:{value:200}},
+  uniforms:{cine:{value:0},expo:{value:1},tCor:{value:rt.texture},tProf:{value:dt},px:{value:new T3.Vector2(1/W,1/H)},foco:{value:5},abert:{value:.6},raio:{value:10},tinta:{value:.9},bloom:{value:.5},corTinta:{value:new T3.Color('#150b10')},near:{value:.1},far:{value:200}},
   vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}',
-  fragmentShader:`uniform sampler2D tCor,tProf;uniform vec2 px;uniform float foco,abert,raio,tinta,bloom,near,far;uniform vec3 corTinta;varying vec2 vUv;
+  fragmentShader:`uniform sampler2D tCor,tProf;uniform vec2 px;uniform float cine,expo,foco,abert,raio,tinta,bloom,near,far;uniform vec3 corTinta;varying vec2 vUv;
+vec3 aces(vec3 x){x*=expo;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}   // curva de cor de cinema (ACES): realces suaves, sem estourar
 float lin(float d){return near*far/(far-d*(far-near));}
 float zEm(vec2 u){return lin(texture2D(tProf,u).x);}
 float cocDe(float z){return clamp(abs(z-foco)/max(z,.001)*abert,0.,1.);}
@@ -113,6 +115,7 @@ void main(){float z=zEm(vUv),coc=cocDe(z),r=coc*raio;vec4 cor=texture2D(tCor,vUv
  if(bloom>0.){vec3 bl=vec3(0.);for(int i=0;i<16;i++){float fi=float(i)+.5,ang=fi*2.39996,rr=(4.+sqrt(fi/16.)*26.);vec2 o=vec2(cos(ang),sin(ang))*rr*px;
    vec4 c=texture2D(tCor,vUv+o);float l=dot(c.rgb,vec3(.2126,.7152,.0722));bl+=c.rgb*smoothstep(.85,1.25,l);}
   cor.rgb+=bl/16.*bloom*1.6;cor.a=max(cor.a,min(1.,dot(bl/16.*bloom*1.6,vec3(.33))));}
+ if(cine>.5&&cor.a>.0001){vec3 c=cor.rgb/cor.a;cor.rgb=aces(c)*cor.a;}
  vec2 d=px*1.5;float zl=zEm(vUv-vec2(d.x,0.)),zr=zEm(vUv+vec2(d.x,0.)),zu=zEm(vUv+vec2(0.,d.y)),zd=zEm(vUv-vec2(0.,d.y));
  float zm=min(z,min(min(zl,zr),min(zu,zd))),e=max(max(abs(zl-z),abs(zr-z)),max(abs(zu-z),abs(zd-z)))/max(zm,.001);
  float ink=smoothstep(.05,.11,e)*tinta*(1.-smoothstep(18.,38.,zm))*(1.-coc*.85);
@@ -180,7 +183,15 @@ function ceu(S: any,VP: any,cam: any){const g=x2.createLinearGradient(0,0,0,H);g
 // cena: {cam:{pos,at,fov}, f, sky:[topo,base], sun, amb, fog, fogDist, lights:[{p,c}] (até 4), back, near, signs, actors, over, front,
 //        blur, frontBlur, tint:'rgba()', rim:{c:'#rrggbb',lado:±1}, glows:[{p,r,c}], particles:[tipo,quadro,n], fx(ctx,projetar), vinheta,
 //        sombraSol (0..1), sombraAtor (false desliga), solDir:[x,y,z]}
-function renderScene(S: any){const f=S.f||0;
+// AMBIENTE DE ESTÚDIO (estilo 3D realista): uma sala gerada em código, com teto claro (softbox), janela quente e contraluz fria,
+// convertida pelo PMREM em mapa de reflexo. Material com brilho (MeshStandardMaterial) sem ambiente parece plástico chapado.
+let AMBIENTE: any=null;
+function ambiente(){if(AMBIENTE)return AMBIENTE;const pm=new T3.PMREMGenerator(R3),sc=new T3.Scene();
+ const sala=new T3.Mesh(new T3.BoxGeometry(30,14,30),new T3.MeshBasicMaterial({color:new T3.Color('#5f5a55'),side:T3.BackSide}));sala.position.y=6;sc.add(sala);
+ const painel=(p: number[],w: number,h: number,cor: string,k: number)=>{const m=new T3.Mesh(new T3.PlaneGeometry(w,h),new T3.MeshBasicMaterial({color:new T3.Color(cor).multiplyScalar(k),side:T3.DoubleSide}));m.position.set(p[0],p[1],p[2]);m.lookAt(0,2,0);sc.add(m);};
+ painel([0,12.6,0],12,12,'#ffffff',3.2);painel([-14.5,5,3],7,8,'#ffdcb4',4.2);painel([14.5,4.5,-6],5,7,'#bcd2ff',2.4);painel([0,3,-14.5],16,3,'#ffffff',1.2);
+ AMBIENTE=pm.fromScene(sc,.04).texture;pm.dispose();return AMBIENTE;}
+function renderScene(S: any){const f=S.f||0;const pbr=!!window.__PBR;R3.toneMapping=pbr?T3.ACESFilmicToneMapping:T3.NoToneMapping;R3.toneMappingExposure=1;
  // câmera nunca parada: flutuação leve de "câmera na mão"
  const h=S.hand??.022,cam={...S.cam,at:[S.cam.at[0]+ruido(f,3,50)*h,S.cam.at[1]+ruido(f,9,60)*h,S.cam.at[2]]},VP=camera(cam);
  ceu(S,VP,cam);luzes(S,cam);
@@ -188,11 +199,11 @@ function renderScene(S: any){const f=S.f||0;
  const fogC=new T3.Color(S.fog||S.sky[1]),fd=S.fogDist||48;
  // foco na distância do ponto que a câmera olha (onde ficam os personagens); fundo desfoca, perto fica nítido
  const foco=Math.hypot(cam.at[0]-cam.pos[0],cam.at[1]-cam.pos[1],cam.at[2]-cam.pos[2]),tin=S.tinta??EFEITOS.tinta,dof=S.dof??EFEITOS.dof;
- const desenhaCamada=(L: any,listas: any,blur: any,comLuz: any)=>{L.n=0;L.sc.fog.color.copy(fogC);L.sc.fog.near=8;L.sc.fog.far=8+fd*1.15;
+ const desenhaCamada=(L: any,listas: any,blur: any,comLuz: any)=>{L.n=0;L.sc.environment=pbr?ambiente():null;L.sc.environmentIntensity=.55;L.sc.fog.color.copy(fogC);L.sc.fog.near=8;L.sc.fog.far=8+fd*1.15;
   if(comLuz)L.sc.add(LUZ);for(const [lista,perto] of listas)for(const o of lista||[])o.img?sign(L,o):solid(L,o,cam,perto);fecha(L);
   R3.setClearColor(0,0);R3.clear();if(!L.n)return;
   if(L===CAM.main&&(tin>0||dof>0||(S.bloom??EFEITOS.bloom)>0)){R3.setRenderTarget(POS.rt);R3.setClearColor(0,0);R3.clear();R3.render(L.sc,CAM3);R3.setRenderTarget(null);
-   const u=POS.mat.uniforms;u.foco.value=foco;u.near.value=CAM3.near;u.abert.value=dof;u.raio.value=EFEITOS.raio;u.tinta.value=tin;u.bloom.value=S.bloom??EFEITOS.bloom;R3.render(POS.cena,POS.cam);}
+   const u=POS.mat.uniforms;u.foco.value=foco;u.near.value=CAM3.near;u.abert.value=dof;u.raio.value=EFEITOS.raio;u.tinta.value=tin;u.bloom.value=S.bloom??EFEITOS.bloom;u.cine.value=pbr?1:0;u.expo.value=1;R3.render(POS.cena,POS.cam);}
   else R3.render(L.sc,CAM3);
   x2.filter=blur?`blur(${blur}px)`:'none';x2.drawImage(glc,0,0);x2.filter='none';};
  const signs=(S.signs||[]);
@@ -215,7 +226,7 @@ function runShots(shots: any,f: any,D=8){let i=0;while(i+1<shots.length&&f>=shot
  const paint=(k: any)=>{const s=shots[k][1](f-shots[k][0]);s.f=f;renderScene(s);},d=f-shots[i][0],tipo=shots[i][2]||'dissolve',n=tipo==='corte'?0:tipo==='clarao'||tipo==='fusao'?5:tipo==='zoomseco'?6:tipo==='chicote'?8:D;
  if(!i||d>=n){paint(i);return;}
  const k=CURVA.suave((d+1)/(n+1)),t=tmp.getContext('2d')!;
- if(tipo==='clarao'){paint(i);x2.fillStyle=`rgba(255,250,235,${1-k})`;x2.fillRect(0,0,W,H);return;}
+ if(tipo==='clarao'){paint(i);const a=k<.4?.65*(k/.4):.65*(1-(k-.4)/.6);x2.fillStyle=`rgba(255,250,235,${a})`;x2.fillRect(0,0,W,H);return;}   // luz que acende em 2 quadros e apaga (nunca um branco de uma vez)
  paint(i-1);t.clearRect(0,0,W,H);t.drawImage(out,0,0);paint(i);
  // chicote: a imagem velha sai e a nova entra borradas no sentido do movimento (3 a 12 quadros nos guias); zoom seco: a nova chega de perto em 6 quadros
  if(tipo==='chicote'||tipo==='zoomseco'){const T2=window.__t2||(window.__t2=Object.assign(document.createElement('canvas'),{width:W,height:H})),t2=T2.getContext('2d')!;t2.clearRect(0,0,W,H);t2.drawImage(out,0,0);

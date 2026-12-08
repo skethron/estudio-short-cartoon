@@ -44,7 +44,7 @@ function legendaDe(f: any){let i=0;while(i+1<N.length-1&&f>=N[i+1])i++;const s=C
  const raw=(f-N[i])/n*g.length,k=Math.min(g.length-1,Math.floor(raw));return[N[i]+Math.round(k*n/g.length),g[k],Math.max(0,Math.min(.999,raw-k))];}
 function desenha(f: any){f=Math.max(0,Math.min(QUADROS-1,f|0));FG=f;
  const E=window.ESTILOS,shots=CENAS.map((s,i)=>[N[i],(ff: any)=>continua(cenaDe(s,ff,N[i+1]-N[i]),i,ff),s.transicao||(E?E.transicao(i,s):'corte')]);
- runShots(shots,f);if(E)E.pos1(f);const l: any=window.SEM_LEGENDA?null:legendaDe(f);if(l&&!(E&&E.legenda(l[1],f-l[0],l[2],f)))caption(l[1],f-l[0],l[2]);if(E)E.pos2(f);}
+ runShots(shots,f);if(E)E.pos1(f);const l: any=window.SEM_LEGENDA?null:legendaDe(f);if(l&&!(E&&E.legenda(l[1],f-l[0],l[2],f)))caption(l[1],f-l[0],l[2]);if(E)E.pos2(f);guardaClarao(f);}
 window.renderFrame=desenha;
 // câmera contínua: entre cenas seguidas no mesmo cenário a câmera não corta; sai do enquadramento final da cena anterior
 // e desliza até o da cena nova (como uma tomada só). Em cenários diferentes, o corte continua.
@@ -93,3 +93,13 @@ function desenhaPombo(c: any,o: any){const t=o.t||0,fly=!!o.fly,fl=fly?Math.sin(
  if(fa==='pensativo'||fa==='convencido')line(c,[[ex-28,ey-34],[ex+28,ey-36]],8,INK);
  c.restore();}
 CHARS.pombo={nome:'Pombo',escala:.9,draw:true,voa:true,o:{}};
+// GUARDA DE CLARÃO (skill still-to-film, flash_check): um quadro que fica muito mais claro de uma vez (clarão branco, corte de cena escura
+// para cena estourada) incomoda e pode fazer mal a quem é sensível a luz piscando. Na sequência (gravação), o brilho médio só pode subir
+// LIMITE por quadro quando a imagem fica clara; o resto chega nos quadros seguintes. O mesmo quadro sai sempre igual na gravação.
+const GC={ult:-9,lum:0,LIMITE:46,CLARO:150,cv:null as any,cx:null as any};
+function brilhoQuadro(){if(!GC.cv){GC.cv=document.createElement('canvas');GC.cv.width=24;GC.cv.height=42;GC.cx=GC.cv.getContext('2d',{willReadFrequently:true});}
+ GC.cx.drawImage(out,0,0,24,42);const d=GC.cx.getImageData(0,0,24,42).data;let s=0;for(let i=0;i<d.length;i+=4)s+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];return s/(d.length/4);}
+function guardaClarao(f: number){const L=brilhoQuadro();let fim=L;
+ if(f===GC.ult+1&&L>GC.CLARO&&L-GC.lum>GC.LIMITE){const alvo=GC.lum+GC.LIMITE,a=1-alvo/L;x2.save();x2.globalAlpha=a;x2.fillStyle='#000';x2.fillRect(0,0,W,H);x2.restore();fim=alvo;window.__claroesSegurados=(window.__claroesSegurados||0)+1;}
+ GC.ult=f;GC.lum=fim;}
+

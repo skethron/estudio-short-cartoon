@@ -37,6 +37,11 @@
 - threejs-* (CloudAI-X/threejs-skills, MIT, 13 skills): referência de three.js (materiais, luz, sombras, texturas, geometria, pós-processamento, shaders, desempenho, animação, câmera e interação). Usar ao mexer em motor/motor3d.ts, materiais dos estilos (toon/PBR), bloom/DOF e desempenho da exportação. A de React Three Fiber não se aplica (o motor não usa React).
 - Análise de vídeos de referência (não instalados no repo; clonar quando precisar): JuneYaooo/rea-video (mede planos, cortes, cores, legendas, BPM) e bradautomates/claude-video (Watch: quadros + transcrição, aceita link se a rede permitir).
 
+## Câmera, realismo e clarões
+- A IA escolhe a câmera pelo guia camCtx() (src/ui.ts, da skill shot-director): pelo sentimento/função da cena; 1ª cena é a capa (sem tremor/zoom rápido); no máximo 2 giros; nada 3 vezes seguidas. fiscalCamera() corrige o que der.
+- Estilo 3D realista: ambiente de estúdio (PMREM) para reflexos, materiais por textura (fosco/acetinado/polido) e curva ACES no pós-processamento. Os outros estilos não usam.
+- Guarda de clarão (src/motor/estudio.ts): quadro claro não sobe mais de 46 de brilho de uma vez. Teste: testes/clarao.cjs.
+
 ## Revisor independente
 - Antes de entregar qualquer imagem/animação nova, chamar o subagente **critico-visual** (`.claude/agents/critico-visual.md`) passando os caminhos das imagens geradas pelos testes e o que a fala pedia. Quem criou tende a achar o próprio trabalho bom; o revisor vê com olhos novos. Corrigir tudo o que ele apontar de grave e só então mostrar ao usuário.
 

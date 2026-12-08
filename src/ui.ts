@@ -75,9 +75,31 @@ $('#cenas').addEventListener('click',(e: any)=>{const b=e.target.closest('button
  atual=Math.min(i+(a==='desce'?1:a==='dup'?1:0),lista.length-1);if(a==='sobe')atual=Math.max(0,i-1);lista_html();atualiza();});
 $('#nova').onclick=()=>{lista.push({...lista[lista.length-1],fala:'',placa:'',dur:1.2});atual=lista.length-1;lista_html();atualiza();};
 $('#restaura').onclick=()=>{lista=EX.map(doObj);atual=0;lista_html();atualiza();};
+// GUIA DE CÂMERA (skill shot-director, traduzida para as câmeras do motor): a câmera é escolhida pelo que a cena precisa fazer
+// ou pelo que o público deve sentir, nunca porque "fica bonito"; e o vídeo vertical tem regras próprias.
+function camCtx(){return `${Object.keys(CAMS).join(', ')}
+Escolha a câmera pelo que a cena precisa fazer ou sentir (não por enfeite):
+- situar o lugar (cena que abre um lugar novo, antes da ação): longe, panorama ou alta
+- emoção, pensamento, descoberta por dentro, fala importante: perto
+- poder, herói, ameaça, alguém grande: baixa · pequenez, solidão, derrota, visão do todo: alta
+- revelação ou surpresa: a cena ANTES fica em fixo (segura o suspense) e a da revelação usa zoom_rapido
+- impacto (batida, queda, explosão, susto): tremor, só nessa cena
+- conversa entre dois: tras (por cima do ombro), alternando com perto
+- alguém andando, correndo ou viajando: acompanha ou lado
+- algo grandioso, conquista, clímax: giro (no máximo 2 no vídeo)
+- fato marcante, pausa, tempo parado: fixo
+Regras do vídeo vertical: a PRIMEIRA cena é a capa do vídeo, bem composta (nunca tremor nem zoom_rapido); não repita a mesma câmera mais de 2 cenas seguidas; alterne plano aberto e fechado; perto do clímax as câmeras ficam mais fechadas.`;}
+(window as any).camCtx=camCtx;
+// fiscal de câmera: aplica as regras que dá para conferir sem olhar a imagem
+function fiscalCamera(L: any[]){const prob: string[]=[];if(!L.length)return prob;
+ if(/^(tremor|zoom_rapido)$/.test(L[0].camera)){prob.push(`câmera, cena 1: "${L[0].camera}" na capa do vídeo virou "perto"`);L[0].camera='perto';}
+ let giros=0;L.forEach((c,i)=>{if(c.camera==='giro'&&++giros>2){c.camera='perto';prob.push(`câmera, cena ${i+1}: giro demais no vídeo (máximo 2), virou "perto"`);}
+  if(i>=2&&c.camera===L[i-1].camera&&c.camera===L[i-2].camera){const alt=/^(perto|zoom_rapido|tremor|baixa)$/.test(c.camera)?'longe':'perto';prob.push(`câmera, cena ${i+1}: "${c.camera}" pela 3ª vez seguida, virou "${alt}"`);c.camera=alt;}});
+ return prob;}
 function parseLinhas(txt: any,tolerante: any){const L=txt.split('\n').map((l: any)=>l.trim()).filter((l: any)=>l&&l.includes('|')).map((l: any)=>l.replace(/^\s*[-*]?\s*\d+[.)]\s+(?=\d)/,'').split('|').map((x: any)=>x.trim()));const novas=[];let erro='';
  for(const [i,p] of L.entries()){let d=+String(p[0]).replace(',','.');if(!(d>=1&&d<=1.5)){if(tolerante&&d>0)d=Math.min(1.5,Math.max(1,d));else{erro=`Linha ${i+1}: a duração precisa estar entre 1 e 1,5.`;break;}}
   novas.push({dur:d,fala:p[1]||'',mundo:(MUNDOS as any)[p[2]]?p[2]:'dia',p1:CHARS[p[3]]?p[3]:'cidadao',p2:CHARS[p[4]]?p[4]:'',rosto:ROSTOS[p[5]]?p[5]:'neutro',pose:POSES[p[6]]?p[6]:'repouso',camera:CAMS[p[7]]?p[7]:'perto',placa:p[8]||'',parado:/^(sim|s|parado)$/i.test(p[9]||''),mov:(MOVS as any)[p[10]||'']!==undefined&&p[10]?p[10]:((MOVS as any)[p[9]||'']&&p[9]?p[9]:''),obj:(p[11]||'').slice(0,40)});}
+ if(!erro){const pc=fiscalCamera(novas);if(pc.length)window.PROBLEMAS_IA=(window.PROBLEMAS_IA||[]).concat(pc);}
  return {novas,erro};}
 function ajustaTempo(a: any){let t=a.reduce((s: any,c: any)=>s+c.dur,0),g=0;while(t<58.5&&g++<400){const c=a[g%a.length];if(c.dur<1.5){c.dur=+(c.dur+.1).toFixed(1);t+=.1;}}
  g=0;while(t>61.5&&g++<400){const c=a[g%a.length];if(c.dur>1){c.dur=+(c.dur-.1).toFixed(1);t-=.1;}}}
@@ -141,7 +163,7 @@ cenário: ${Object.keys(MUNDOS).join(', ')}
 personagem e segundo personagem (use a chave, que vem antes do parêntese): ${lstChars()}
 expressão: ${Object.keys(ROSTOS).join(', ')}
 gesto: ${Object.keys(POSES).join(', ')}
-câmera: ${Object.keys(CAMS).join(', ')}
+câmera: ${camCtx()}
 movimento (opcional; vazio = sem movimento; veículos já passam pela tela sozinhos): ${Object.keys(MOVS).filter(Boolean).join(', ')}
 objeto (opcional, último campo): UM objeto importante que aparece no chão da cena, em uma palavra (bola, bolo, mochila, livro, chave, presente, cadeira...). Sempre preencha quando a fala citar um objeto concreto (bola, celular, bolo...). Se o objeto não estiver na lista, escreva mesmo assim: o estúdio desenha. Objetos prontos: bola, basquete, balão, presente e mais de 100 em desenho (comida, ferramentas, móveis, bichos extras como macaco, leão, tubarão, dragão). Bola com fala de chute ou gol é chutada pela tela.
 placa: texto curto em maiúsculas que aparece no cenário (ex.: "ANO 52 a.C."), usado em poucas cenas.`;
@@ -242,7 +264,7 @@ cenário: ${Object.keys(MUNDOS).join(', ')}
 personagem e segundo personagem (use a chave, que vem antes do parêntese): ${lstChars()}
 expressão: ${Object.keys(ROSTOS).join(', ')}
 gesto: ${Object.keys(POSES).join(', ')}
-câmera: ${Object.keys(CAMS).join(', ')}
+câmera: ${camCtx()}
 movimento (opcional; vazio = sem movimento; veículos já passam pela tela sozinhos): ${Object.keys(MOVS).filter(Boolean).join(', ')}
 objeto (opcional, último campo): UM objeto importante que aparece no chão da cena, em uma palavra (bola, bolo, mochila, livro, chave, presente, cadeira...). Sempre preencha quando a fala citar um objeto concreto (bola, celular, bolo...). Se o objeto não estiver na lista, escreva mesmo assim: o estúdio desenha. Objetos prontos: bola, basquete, balão, presente e mais de 100 em desenho (comida, ferramentas, móveis, bichos extras como macaco, leão, tubarão, dragão). Bola com fala de chute ou gol é chutada pela tela.
 Cenas com "sim" no campo "tempo parado" mostram o tempo parado: tudo imóvel e o mundo em cinza, só o primeiro personagem colorido.
