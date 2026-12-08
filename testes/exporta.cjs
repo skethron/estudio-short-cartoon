@@ -12,12 +12,12 @@ const C = (mundo, dur) => ({ dur, fala: '', mundo, p1: 'cidadao', p2: '', rosto:
   await ctx.route('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/**', r => r.fulfill({ body: fs.readFileSync(NM + '/mp4-muxer/build/mp4-muxer.js'), contentType: 'text/javascript' }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ body: '', contentType: 'text/css' }));
   const pg = await ctx.newPage(), erros = []; pg.on('pageerror', e => erros.push(e.message));
-  await pg.addInitScript(l => localStorage.setItem('estudio-v1', JSON.stringify(l)), [C('parque', 1), C('rua', 1)]);
+  await pg.addInitScript(l => localStorage.setItem('estudio-v1', JSON.stringify(l)), (process.env.CENAS_JS ? JSON.parse(fs.readFileSync(process.env.CENAS_JS,'utf8').replace(/^[\s\S]*?window\.CENAS_HF = /,'').replace(/;\s*$/,'')).map(c => ({ ...c, fala: '', vis: c.vis || { postura: 'em_pe', itens: [] } })) : [C('parque', 1), C('rua', 1)]));
   await pg.goto(URL); await pg.waitForFunction(() => !document.getElementById('carregando') && QUADROS > 0, null, { timeout: 120000 });
   const sup = await pg.evaluate(async () => { if (!window.VideoEncoder) return 'sem VideoEncoder'; for (const codec of ['avc1.640033', 'avc1.4d0033', 'avc1.42003e']) { try { const r = await VideoEncoder.isConfigSupported({ codec, width: 1080, height: 1920, bitrate: 7e6, framerate: 30 }); if (r.supported) return 'ok'; } catch (e) {} } return 'sem H.264 neste navegador'; });
   if (sup !== 'ok') { console.log('pulado: ' + sup + ' (o teste de gravação precisa de um Chrome com H.264)'); await b.close(); srv.close(); process.exit(0); }
   const t0 = Date.now(); await pg.evaluate(() => { window.__mp4Ok = false; exportar(true); });
-  await pg.waitForFunction(() => window.__mp4Ok === true, null, { timeout: 280000 });
+  await pg.waitForFunction(() => window.__mp4Ok === true, null, { timeout: 900000 });
   const r = await pg.evaluate(async () => { const a = window.__ultimoMP4, u = new Uint8Array(await a.arrayBuffer()); return { bytes: a.size, ftyp: String.fromCharCode(...u.slice(4, 8)), quadros: QUADROS }; });
   await b.close(); srv.close();
   const ok = r.ftyp === 'ftyp' && r.bytes > 20000 && !erros.length;

@@ -160,6 +160,11 @@
                 if (a.peca === 'cama')
                     r._cama = [px, pz, .5];
                 L = at(L, px, pz, lado > 0 ? -.35 : .35);
+                {
+                    const m = P3[a.peca](0).reduce((q, o) => ({ x0: Math.min(q.x0, o.p[0] - o.s[0] / 2), x1: Math.max(q.x1, o.p[0] + o.s[0] / 2), z0: Math.min(q.z0, o.p[2] - o.s[2] / 2), z1: Math.max(q.z1, o.p[2] + o.s[2] / 2), h: Math.max(q.h, o.p[1] + o.s[1] / 2) }), { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, h: 0 }), gs = (r._grupos || (r._grupos = [])), gid = gs.length;
+                    gs.push({ nm: a.peca, cx: px + (m.x0 + m.x1) / 2, cz: pz + (m.z0 + m.z1) / 2, w: m.x1 - m.x0, d: m.z1 - m.z0, y0: 0, h: m.h, ceu: false, ativ: true });
+                    L = L.map(o => ({ ...o, _g: gid }));
+                }
                 (r.near || (r.near = [])).push(...L);
             }
         }

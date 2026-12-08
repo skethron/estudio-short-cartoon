@@ -12,4 +12,7 @@ node "$RAIZ/testes/conformidade.cjs" || { echo "[testes] FALHOU (fiscal do rotei
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/direcao-conforme.cjs" || { echo "[testes] FALHOU (direção de arte × fiscal): envio cancelado."; exit 1; }
 NODE_PATH="$(npm root -g)" node "$RAIZ/testes/ia.cjs" || { echo "[testes] FALHOU (roteador de IAs): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fisica.cjs" || { echo "[testes] FALHOU (física e voo): envio cancelado."; exit 1; }
+NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/corpo.cjs" || { echo "[testes] FALHOU (movimentos do corpo): envio cancelado."; exit 1; }
+NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/espaco.cjs" || { echo "[testes] FALHOU (regra do espaço ocupado): envio cancelado."; exit 1; }
+NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/cenografo.cjs" || { echo "[testes] FALHOU (cenógrafo): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fumaca-ui.cjs" || { echo "[testes] FALHOU (fumaça da interface): envio cancelado."; exit 1; }

@@ -4,7 +4,7 @@ type Ctx = CanvasRenderingContext2D;
 
 // opções que cada desenho 2D recebe: tempo (quadro), vista/ângulo, expressão, caminhada e marcas de voo
 interface OpcoesDesenho { t?: number; vista?: 'dir' | 'esq' | 'frente' | 'tras' | 'cima' | 'baixo' | string; dirz?: number; cor?: string; face?: string; lid?: number; walk?: number; walkAmp?: number; back?: boolean; capX?: string; bici?: boolean; voo?: boolean; fly?: boolean; [k: string]: any }
-interface Peca { m?: 'box' | 'sph' | 'cyl' | 'cone' | 'roof'; p: Vec3; s: Vec3; c: string; tex?: string; glow?: boolean; ink?: number; rx?: number; ry?: number; rz?: number }
+interface Peca { _g?: number; m?: 'box' | 'sph' | 'cyl' | 'cone' | 'roof'; p: Vec3; s: Vec3; c: string; tex?: string; glow?: boolean; ink?: number; rx?: number; ry?: number; rz?: number }
 interface Camera { pos: Vec3; at: Vec3; fov?: number; near?: number }
 interface Ator { o: any; p: Vec3; h: number; draw?: (c: Ctx) => void; gray?: number; shadow?: boolean; blur?: number; _transito?: boolean; _tingido?: number; [k: string]: any }
 interface ItemCena { trecho?: string; nome: string; tamanho: number; onde: string; qtd?: number; arranjo?: string; vista?: 'frente' | 'tras' | 'lado'; _mesa?: number }
@@ -44,7 +44,7 @@ interface Window {
 }
 declare const FIS: FisicaAPI;
 
-interface Window { VALIDA: { item(v: unknown): ItemCena | null; itens(v: unknown, max?: number): ItemCena[]; direcao(j: unknown, n: number, mundos: Record<string, string>): { dados: any[]; problemas: string[] }; coordenador(j: unknown, n: number, mundos: Record<string, string>): { dados: any; problemas: string[] }; num(v: unknown): number; txt(v: unknown, max: number, vazio?: string): string }; ANIMAIS_OUTROS: string[]; ANIMAIS_UTIL: { olhoBoneco: (c: Ctx, x: number, y: number, R: number, fa: string, lid: number) => void; shade: (hex: string, k: number) => string; mede: (draw: (c: Ctx, o: any) => void, tipo: string, metros: number) => number }; ANIMAIS_QUAD: string[]; CHAMAS: Record<string, (k: number, fl: number, f: number) => Peca[]>; PLANETAS_NOMES: string[]; CENAS_EXTRA: { elevador(fl: string): boolean; escada(fl: string): boolean } }
+interface Window { VALIDA: { item(v: unknown): ItemCena | null; itens(v: unknown, max?: number): ItemCena[]; direcao(j: unknown, n: number, mundos: Record<string, string>): { dados: any[]; problemas: string[] }; coordenador(j: unknown, n: number, mundos: Record<string, string>): { dados: any; problemas: string[] }; locais(j: unknown, n: number, mundos: Record<string, string>): { dados: { nome: string; cenas: number[]; usar?: string; receita?: unknown }[]; problemas: string[] }; num(v: unknown): number; txt(v: unknown, max: number, vazio?: string): string }; ANIMAIS_OUTROS: string[]; ANIMAIS_UTIL: { olhoBoneco: (c: Ctx, x: number, y: number, R: number, fa: string, lid: number) => void; shade: (hex: string, k: number) => string; mede: (draw: (c: Ctx, o: any) => void, tipo: string, metros: number) => number }; ANIMAIS_QUAD: string[]; CHAMAS: Record<string, (k: number, fl: number, f: number) => Peca[]>; PLANETAS_NOMES: string[]; CENAS_EXTRA: { elevador(fl: string): boolean; escada(fl: string): boolean } }
 
 // (temporário: definidos em mundo3d.js, ainda não convertido)
 declare const VISTAS: string[];

@@ -104,7 +104,7 @@
     } else if (ob.chave === 'balao') p = [dois ? 0 : .45, .35 + Math.sin(f * .08) * .08, dois ? 1.1 : .75];
     else p = [dois ? 0 : .45, Math.abs(Math.sin(f * .09)) * .03, dois ? 1.1 : .75];
     const draw = feito ? ((c: any) => feito[0](c, o)) : ob.generico ? ((c: any) => generico(c, o)) : ob.emoji ? ((c: any) => emoji(c, o)) : null; if (!draw) return r;
-    r.actors.push(Object.assign(ator(o, p, hh, { draw }), { gray: r.gray || 0 }));
+    r.actors.push(Object.assign(ator(o, p, hh, { draw }), { gray: r.gray || 0, _obj: String(ob.chave || '') }));
     return r;
   };
 })();

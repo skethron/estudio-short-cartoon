@@ -41,6 +41,12 @@ function fumaca(c, t, x, y) {
 function janela(c, pts) { poly(c, '#bfe3ff', pts, 8); line(c, [pts[0], pts[1]], 5, 'rgba(255,255,255,.7)'); }
 // piloto/motoqueiro sentado: quadril no assento, tronco inclinado, braço no guidão, pés nas pedaleiras
 function piloto(c, o) {
+    const AP = window.__PILOTO_A;
+    if (AP === 0)
+        return; // subindo/descendo da moto: o piloto aparece aos poucos (corpo.ts)
+    c.save();
+    if (AP != null)
+        c.globalAlpha = AP;
     const [hx, hy] = o.hip, [sx, sy] = o.sh, [mx, my] = o.hand, [px, py] = o.peg, [kx, ky] = o.knee, cor = o.jaq || '#2a2f3a', pele = '#fdf4ea', calca = o.calca || '#2a3050';
     const dx = sx - hx, dy = sy - hy, L = Math.hypot(dx, dy), nx = -dy / L, ny = dx / L;
     const perna = (ox, w, col) => { curva(c, [hx + ox, hy], [kx + ox, ky], [px + ox * .4, py - 14], w, INK); if (col)
@@ -78,6 +84,7 @@ function piloto(c, o) {
     blob(c, cap, () => { c.moveTo(hxx - 54, hyy + 12); c.bezierCurveTo(hxx - 58, hyy - 72, hxx + 54, hyy - 78, hxx + 56, hyy + 4); c.lineTo(hxx + 22, hyy - 22); c.quadraticCurveTo(hxx - 6, hyy - 10, hxx - 54, hyy + 12); c.closePath(); }, 11);
     line(c, [[hxx - 38, hyy - 40], [hxx + 34, hyy - 50]], 8, 'rgba(255,255,255,.75)');
     curva(c, [hxx - 28, hyy + 20], [hxx - 14, hyy + 52], [hxx + 10, hyy + 46], 6, INK);
+    c.restore();
 }
 // ---------- MOTOS ----------
 function motoEsportiva(c, o) {
@@ -406,14 +413,23 @@ function carroBase(c, o, cfg) {
     if (cfg.extra)
         cfg.extra(c, t);
     line(c, cfg.porta, 6, 'rgba(0,0,0,.35)');
+    if (o.portaK > 0) {
+        const k = o.portaK, P = cfg.porta;
+        poly(c, 'rgba(20,16,26,.92)', [...P, [P[P.length - 1][0] - 8, P[P.length - 1][1]], [P[0][0] - 8, P[0][1]]], 6);
+        poly(c, cfg.cor, [...P.map((p) => [p[0] - 70 * k, p[1] + 16 * k * (p[1] > 800 ? 1 : .4)]), P[P.length - 1], P[0]], 11);
+    } // porta aberta (corpo.ts)
     poly(c, '#ffe9a0', cfg.farol, 8);
     poly(c, '#d6403a', cfg.lanterna, 8);
     poly(c, '#8a8f99', cfg.parachoque, 9);
     for (const x of cfg.rodas)
         roda(c, x, cfg.yr, cfg.r, t, cfg.aro || '#d8dce4');
-    if (cfg.motorista) {
+    if (cfg.motorista && !o.semMotorista) {
+        c.save();
+        if (o.motoA != null)
+            c.globalAlpha = o.motoA;
         dot(c, cfg.motorista[0], cfg.motorista[1], 26, '#fdf4ea');
         dot(c, cfg.motorista[0] + 10, cfg.motorista[1] - 2, 4, INK);
+        c.restore();
     }
     c.restore();
 }

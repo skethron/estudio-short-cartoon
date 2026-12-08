@@ -113,9 +113,11 @@ let drawChar = function (c, o) {
     c.save();
     const w = o.walk, br = o.t == null ? 0 : Math.sin(o.t * Math.PI * 2 / 73), br2 = o.t == null ? 0 : Math.sin((o.t - 7) * Math.PI * 2 / 73);
     const manca = o.limp && w != null ? Math.pow(Math.max(0, Math.sin(w)), 2) : 0;
-    const A = o.walkAmp ?? 1, bob = o.sit ? -(typeof o.sit === 'number' ? o.sit : 30) : w == null ? 0 : (7 - 7 * Math.cos(2 * w) - manca * 30) * A, lado = (o.turn || 0) > 0 ? 1 : -1, calc = o.sandalia ? '#c28a5c' : INK;
+    const KB = o.sitK != null, K = KB ? Math.max(0, Math.min(1, o.sitK)) : 0, A = o.walkAmp ?? 1, bob = KB ? -(o.sitFundo ?? 40) * K : o.sit ? -(typeof o.sit === 'number' ? o.sit : 30) : w == null ? 0 : (7 - 7 * Math.cos(2 * w) - manca * 30) * A, lado = (o.turn || 0) > 0 ? 1 : -1, calc = o.sandalia ? '#c28a5c' : INK;
     // pernas e pés
     const pes = [[262, 1], [338, -1]].map(([x, d]) => {
+        if (KB)
+            return [(x - 6) + ((x + d * -34 - 6) - (x - 6)) * K, 964 + (962 - 964) * K];
         if (o.sit)
             return [x + (o.turn ? lado * 86 : d * -34) - 6, 962];
         if (w == null)
@@ -130,7 +132,7 @@ let drawChar = function (c, o) {
     }
     if (!o.semPernas)
         [262, 338].forEach((x, i) => {
-            const f = pes[i], j = o.sit ? [x + (o.turn ? lado * 112 : (i ? 1 : -1) * 96), 712 - bob - 34] : [(x + f[0]) / 2 + (w == null ? 0 : 14 * A), 845 - bob];
+            const f = pes[i], j = KB ? [((x + f[0]) / 2) + ((x + (i ? 1 : -1) * 96) - ((x + f[0]) / 2)) * K, (845 - bob) + ((712 - bob - 34) - (845 - bob)) * K] : o.sit ? [x + (o.turn ? lado * 112 : (i ? 1 : -1) * 96), 712 - bob - 34] : [(x + f[0]) / 2 + (w == null ? 0 : 14 * A), 845 - bob];
             curva(c, [x, 712 - bob], j, [f[0], f[1] - 6], 27);
             c.fillStyle = INK;
             c.beginPath();
@@ -167,9 +169,23 @@ let drawChar = function (c, o) {
         c.translate(-300, -720);
     }
     const sk = o.skin || '#fdf4ea', t = (o.turn || 0) * 46, hair = o.hair || '#5a3624', style = o.style || 'curto', armL = o.armL || POSE.repouso[0], armR = o.armR || POSE.repouso[1];
+    if (o.mochila && !o.back) {
+        blob(c, '#c9ced6', () => c.roundRect(150, 462, 300, 290, [60, 60, 40, 40]), 13);
+        blob(c, '#8a93a0', () => c.roundRect(176, 560, 248, 70, 16), 8);
+        for (const x of [200, 400])
+            line(c, [[x, 470], [x, 430]], 12, INK);
+        dot(c, 300, 500, 12, '#d6403a');
+    }
+    if (o.mochila && o.back) {
+        blob(c, '#c9ced6', () => c.roundRect(176, 470, 248, 270, [50, 50, 36, 36]), 13);
+        blob(c, '#8a93a0', () => c.roundRect(198, 560, 204, 64, 14), 8);
+        dot(c, 300, 510, 14, '#d6403a');
+        for (const x of [222, 378])
+            line(c, [[x, 640], [x, 720]], 10, '#5a5f68');
+    }
     braco(c, 226, armL, '#2c2330');
     // corpo
-    const db = o.sit ? 768 : 872, corpo = () => {
+    const db = KB ? 872 + (768 - 872) * K : o.sit ? 768 : 872, corpo = () => {
         if (o.dress) {
             c.moveTo(236, 484);
             c.quadraticCurveTo(300, 438, 364, 484);
@@ -195,6 +211,16 @@ let drawChar = function (c, o) {
     }
     curva(c, [o.dress ? 372 : 378, 500], [o.dress ? 392 : 396, 620], [o.dress ? 402 : 382, 720], 8, 'rgba(255,232,205,.55)');
     const D = o.back ? [] : o.detail || [];
+    if (o.traje && !o.back) {
+        blob(c, '#2b3a55', () => c.roundRect(244, 520, 112, 84, 14), 9);
+        for (const [x, y, cl] of [[270, 545, '#d6403a'], [300, 545, '#3fd07a'], [330, 545, '#ffd23a'], [270, 575, '#7fd0ff'], [330, 575, '#fff']])
+            dot(c, x, y, 9, cl);
+        line(c, [[204, 690], [396, 690]], 14, '#8a93a0');
+        blob(c, '#2f6fd6', () => c.roundRect(208, 486, 46, 30, 6), 7);
+        line(c, [[214, 494], [248, 494]], 9, '#d6403a');
+        for (const x of [222, 378])
+            line(c, [[x, 452], [x, 492]], 10, '#8a93a0');
+    }
     if (o.toga) {
         const col = typeof o.toga === 'string' ? o.toga : '#e9dfc8';
         blob(c, col, () => {
@@ -479,6 +505,36 @@ let drawChar = function (c, o) {
             for (const x of [118, 482])
                 blob(c, col || '#b8914a', () => c.roundRect(x - 24, 226, 48, 96, 20), 12);
         }
+        c.restore();
+    }
+    if (o.capacete && !o.back) {
+        c.save();
+        const hc = () => c.ellipse(300, 288, 238, 228, 0, 0, 7);
+        c.beginPath();
+        hc();
+        c.fillStyle = 'rgba(190,232,255,.2)';
+        c.fill();
+        c.lineWidth = 22;
+        c.strokeStyle = INK;
+        c.stroke();
+        c.beginPath();
+        hc();
+        c.lineWidth = 9;
+        c.strokeStyle = 'rgba(255,255,255,.9)';
+        c.stroke();
+        c.beginPath();
+        c.ellipse(300, 288, 238, 228, 0, Math.PI * 1.08, Math.PI * 1.42);
+        c.lineWidth = 16;
+        c.lineCap = 'round';
+        c.strokeStyle = 'rgba(255,255,255,.75)';
+        c.stroke();
+        c.beginPath();
+        c.ellipse(300, 288, 238, 228, 0, Math.PI * .12, Math.PI * .3);
+        c.lineWidth = 12;
+        c.strokeStyle = 'rgba(160,215,255,.55)';
+        c.stroke();
+        blob(c, '#e9eef5', () => c.ellipse(300, 484, 150, 34, 0, 0, 7), 13);
+        line(c, [[190, 484], [410, 484]], 6, 'rgba(0,0,0,.18)');
         c.restore();
     }
     if (o.steam != null)

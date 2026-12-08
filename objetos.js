@@ -208,7 +208,7 @@
         const draw = feito ? ((c) => feito[0](c, o)) : ob.generico ? ((c) => generico(c, o)) : ob.emoji ? ((c) => emoji(c, o)) : null;
         if (!draw)
             return r;
-        r.actors.push(Object.assign(ator(o, p, hh, { draw }), { gray: r.gray || 0 }));
+        r.actors.push(Object.assign(ator(o, p, hh, { draw }), { gray: r.gray || 0, _obj: String(ob.chave || '') }));
         return r;
     };
 })();

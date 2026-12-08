@@ -183,15 +183,16 @@
     if (s.vis && s.mundo !== 'frente_casa' && !INTER.test(norm(s.mundo || '')) && (s.vis.itens || []).some((it: any) => /^portas?( (de|da) (casa|entrada))?$/.test(norm(it.nome || ''))))
       s = { ...s, mundo: 'frente_casa', vis: { ...s.vis, itens: (s.vis.itens as ItemCena[]).filter(it => !/^portas?( (de|da) (casa|entrada))?$|^casa$/.test(norm(it.nome || ''))) } };
     const fc = s.mundo === 'frente_casa', fl = norm(s.fala || ''), kf = lim(f / Math.max(1, (n || 60) - 1));
-    const entra = fc && /\b(entr\w*)\b/.test(fl), fecha = fc && /\b(fechad\w*|trancad\w*|bate\w*|bateu)\b/.test(fl) && !/\babr\w*/.test(fl);
-    const abre = fc && !fecha ? CURVA.suave(lim((kf - .22) / .36)) : 0;
+    const sai = fc && /\b(sai\w*|saiu|sair|saindo) (de dentro|da casa|pela porta|da porta)\b/.test(fl), entra = fc && !sai && /\b(entr\w*|atravess\w*|passou pela porta|passando pela porta)\b/.test(fl), fecha = fc && /\b(fech(ou|ar|ando|a|aram)|trancad\w*|trancou|bate\w*|bateu)\b/.test(fl) && !/\babr(iu|ir|indo|e|iram)\b/.test(fl);
+    const abre = fc ? (fecha ? 1 - CURVA.suave(lim((kf - .3) / .4)) : sai ? CURVA.suave(lim(kf / .3)) : CURVA.suave(lim((kf - .22) / .36))) : 0;
     if (fc) { window._PORTA = abre; if (kf > .12 && kf < .6 && !fecha && (!s.pose || s.pose === 'repouso')) s = { ...s, pose: 'apontaE' }; }
     const r = _c(s, f, n);
     { const ch = `${s.fala}|${s.mundo}|${s.camera}|${n}`; if (!CAMC.has(ch)) { let c0: Camera | null = null; try { const rm = _c(s, Math.round((n || 60) * .5), n); c0 = rm && rm.cam; } catch (e) {} CAMC.set(ch, c0); if (CAMC.size > 400) CAMC.delete(CAMC.keys().next().value as string); } CAM_MEIO = CAMC.get(ch) || r.cam; }
     if (fc && r && r.actors && r.actors[0]) {   // ele fica ao lado da porta; se a fala diz que entrou, passa pela porta aberta
-      const a = r.actors[0], k2 = entra ? CURVA.suave(lim((kf - .62) / .3)) : 0, p0 = [.95, 0, -.75], p1 = [0, 0, -2.05];
+      const a = r.actors[0], k2 = entra ? CURVA.suave(lim((kf - .62) / .3)) : sai ? 1 - CURVA.suave(lim((kf - .3) / .45)) : 0, p0 = [.95, 0, -.75], p1 = [0, 0, -2.05];
       a.p = [p0[0] + (p1[0] - p0[0]) * k2, a.p[1], p0[2] + (p1[2] - p0[2]) * k2];
       if (k2 > 0 && k2 < 1) a.o = { ...a.o, walk: k2 * 9, walkAmp: 1.1 };
+      if (entra || sai) { const al = 1 - Math.max(0, (k2 - .7) / .3), o2 = a.o, d0 = a.draw; a.draw = (c: Ctx) => { c.save(); c.globalAlpha = Math.max(0, Math.min(1, al)); if (d0) d0(c); else drawChar(c, o2); c.restore(); }; }
       r.actors.slice(1).forEach((b: any, i: any) => { if (!b._transito) b.p = [-1.2 - i * .7, b.p[1], -.6]; });
       if (r.cam) { const dx = .45 - r.cam.at[0]; r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2]], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] }; }
     }
@@ -262,7 +263,7 @@
           const vai = /\b(passou|passa|passando|foi embora|partiu|partindo|se afast\w*|sumiu|arrancou|saiu)\b/.test(norm(s.fala || '') + ' ' + norm(it.onde || '')), dz = vai ? -1 : 1;
           const k = lim(f / Math.max(1, (n || 60) * .8 - 1)), arr = /\b(arrancou|partiu|saiu|largou)\b/.test(norm(s.fala || '')), e = window.FIS ? (vai ? (arr ? FIS.arranca(k) : k) : FIS.chega(k)) : 1 - Math.pow(1 - k, 2.4), ld = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : lado;
           for (let i = 0; i < Math.min(qtd, 3); i++) { const z = (dz > 0 ? base[2] - 22 + (22 - Math.max(2.8, h * .42)) * e : base[2] - 2.8 - 17 * e) - i * 7, oo = { ...o, dirz: dz, t: dz > 0 ? e * 70 : f };
-            r.actors.push(Object.assign(ator(oo, [Math.min(qtd, 3) > 1 ? (i % 2 ? .45 : -.45) * ld : 0, 0, z], h, ch.draw ? { draw: (c: Ctx) => desenhoDe(ch)(c, { ...oo }) } : undefined), { gray: r.gray || 0 })); }
+            r.actors.push(Object.assign(ator(oo, [Math.min(qtd, 3) > 1 ? (i % 2 ? .45 : -.45) * ld : 0, 0, z], h, ch.draw ? { draw: (c: Ctx) => desenhoDe(ch)(c, { ...oo }) } : undefined), { gray: r.gray || 0, _veic: true })); }
           continue;
         }
         for (const [i, p] of posicoes({ ...it, onde: /fundo|atras|longe|direit|esquerd/.test(norm(it.onde || '')) ? it.onde : 'atrás' }, Math.min(qtd, 3), base, hc, comp, sd).entries()) { const pp: Vec3 = [base[0] + lado * (.15 * comp + i * comp * .9) * (/esquerd/.test(norm(it.onde || '')) ? -1 : 1), 0, base[2] - Math.max(1.4, comp * .95) - i * .5]; r.actors.push(Object.assign(ator(o, pp, h, ch.draw ? { draw: (c: Ctx) => desenhoDe(ch)(c, { ...o }) } : undefined), { gray: r.gray || 0 })); } continue; }
@@ -292,6 +293,7 @@
           if (t > 0) r.particles = ['poeira', f, 40];
         }
         L = at(L, p[0], p[2], (i * 1.7 + sd) % 6.28 * (/fila/.test(norm(it.arranjo || '')) ? 0 : .15), p[1]);
+        { const gs = (r._grupos || (r._grupos = [])), gid = gs.length; gs.push({ nm: norm(it.nome || ''), cx: p[0], cz: p[2], w: larg, d: Math.max(.05, bx.d), y0: p[1], h: bx.h, ceu: !!res.ceu }); L = L.map(o => ({ ...o, _g: gid })); }
         if (it._mesa || /^(mesa|escrivaninha)$/.test(norm(it.nome || ''))) r._mesaP = [p[0] - Math.sign(p[0] - base[0] || 1) * bx.w * .3, bx.h * .99, p[2] + .05];
         (r.near || (r.near = [])).push(...L);
       });

@@ -52,5 +52,17 @@
     }
     return { dados, problemas };
   }
-  window.VALIDA = { item, itens, direcao, coordenador, num, txt };
+  interface LocalCenas { nome: string; cenas: number[]; usar?: string; receita?: unknown }
+  // locais do cenógrafo: grupos de cenas seguidas no mesmo lugar, cada um com um cenário existente ("usar") ou uma receita nova
+  function locais(j: Json, nCenas: number, mundos: Record<string, string>): { dados: LocalCenas[]; problemas: string[] } {
+    const problemas: string[] = [], o = obj(j); const arr = Array.isArray(j) ? j : o ? lista(o.locais) : []; const dados: LocalCenas[] = [], usadas = new Set<number>();
+    if (!arr.length) return { dados, problemas: ['o cenógrafo não trouxe nenhum local'] };
+    for (const x of arr) { const l = obj(x); if (!l) { problemas.push('local que não é um objeto'); continue; }
+      const cenas = lista(l.cenas).map(v => Math.round(num(v))).filter(n => n >= 1 && n <= nCenas && !usadas.has(n)); if (!cenas.length) { problemas.push(`local "${txt(l.nome, 30) || '?'}" sem cenas válidas`); continue; }
+      cenas.forEach(n => usadas.add(n)); const usar = txt(l.usar, 30).trim(), nome = txt(l.nome, 40).trim() || 'local';
+      if (usar && mundos[usar]) dados.push({ nome, cenas, usar }); else if (obj(l.receita)) { if (usar) problemas.push(`local "${nome}": cenário "${usar}" não existe; usei a receita`); dados.push({ nome, cenas, receita: l.receita }); }
+      else problemas.push(`local "${nome}": sem cenário existente nem receita; ficou como estava`); }
+    return { dados, problemas };
+  }
+  window.VALIDA = { item, itens, direcao, coordenador, locais, num, txt };
 })();

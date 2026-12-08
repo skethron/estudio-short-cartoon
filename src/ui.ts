@@ -161,6 +161,7 @@ const CAPACIDADES=()=>`O QUE O ESTÚDIO SABE MOSTRAR (a história só pode depen
 - ÂNGULOS DOS VEÍCULOS: todo veículo (carro, ônibus, moto, bicicleta, avião, helicóptero, barco) aparece de lado, de frente ou de costas (vindo na direção da câmera ou indo embora); aviões e helicópteros podem cruzar o céu de lado ou vir/ir em direção à câmera.
 - ANIMAÇÕES COM CENÁRIO: subir e descer ESCADA (degrau por degrau), ENTRAR e SAIR DO ELEVADOR (a porta abre e fecha), FOGUETE decolando, NAVE ESPACIAL e DISCO VOADOR; cenários no espaço: lua (gravidade baixa: o pulo vai muito alto), marte, espaco (sem gravidade: o personagem flutua) e sistema_solar (Sol e os oito planetas na ordem certa).
 - FÍSICA REAL (gravidade, inércia, voo): objetos pequenos que "caem", "são derrubados" ou "despencam" caem com a gravidade e quicam; objetos grandes "desabam" tombando de verdade; o personagem pode "pular" (salto com gravidade); veículos de rua chegam frenando e arrancam acelerando; AVIÃO cruza o céu, decola e pousa; HELICÓPTERO paira e voa; AVES (pássaro, pombo) voam batendo as asas e planando, ou ficam paradas se a fala disser que "pousou", "cantou no galho", "dormia".
+- MOVIMENTOS DO CORPO do personagem principal: sentar na CADEIRA e levantar dela, deitar no chão ou na CAMA, levantar da cama, VOAR (de lado pelo céu; com capa se a fala falar de super-herói) e NADAR (mar, praia, piscina). O ASTRONAUTA é um personagem pronto (traje, capacete e mochila) que flutua no espaço e pula na lua. Escreva o verbo na fala ("ele sentou na cadeira", "deitou na cama", "voou sobre a cidade", "nadou até a boia").
 - Clima e efeitos: chuva, neve, vento, folhas, brasas, estrelas, vagalumes, poeira. Postura: em pé, sentado, deitado, dormindo.
 EVITE o que o estúdio não sabe mostrar: reflexo na água, mudança de roupa, fogo ou explosão realista, multidões grandes, texto escrito dentro da cena, transformações complicadas.`;
 const capCtx=()=>'\n\n'+CAPACIDADES();
@@ -574,6 +575,42 @@ Responda SOMENTE com JSON neste formato: {"nome do objeto":{"nome":"...","altura
     const j=lerJSON(r.text);if(j&&typeof j==='object')for(const n of grupo){const chave=Object.keys(j).find(x=>DIRECAO.chaveDe(x)===DIRECAO.chaveDe(n))||Object.keys(j).find(x=>DIRECAO.chaveDe(x).includes(DIRECAO.chaveDe(n))||DIRECAO.chaveDe(n).includes(DIRECAO.chaveDe(x)));
      const rec=chave&&DIRECAO.validaReceita(n,j[chave]);if(rec){await DIRECAO.guarda(rec);feitos++;}}}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))parar=true;}}),window.IA_LOCAL?3:2);
   return feitos;}
+// ---------- CENÓGRAFO: planeja os LUGARES da história (e cria cenários novos com as peças que o motor já tem) antes da direção de arte ----------
+ async function cenografar(sample: any,aviso: (...a: any[]) => void = () => {}){await window.CENOGRAFO.carregou;const L=lista;if(!L.length)return;
+  const linhas=L.map((c,i)=>`${i+1} | ${c.fala} | ${c.mundo}`).join('\n'),existentes=Object.entries(MUNDOS).map(([k,v])=>`${k} = ${v}`).join('; ');
+  aviso('Cenógrafo: planejando os lugares da história...');
+  let j=null;
+  for(let t=0;t<2&&!j;t++){try{const r=await sample(`Você é o CENÓGRAFO de um Short em desenho animado: cuida SÓ do lugar onde o personagem está (o ambiente 3D), nunca do roteiro nem do que o personagem faz.
+
+CENAS (número | fala | cenário atual):
+${linhas}
+
+TAREFA
+1. Agrupe as cenas SEGUIDAS que acontecem no mesmo lugar físico em LOCAIS. Dentro e fora de uma casa são locais diferentes. O lugar só muda quando a história muda de lugar.
+2. Para cada local, escolha um cenário que JÁ EXISTE se ele servir de verdade: ${existentes}.
+3. Só se NENHUM existente servir (ex.: feira de rua, biblioteca, estação de trem, oficina, circo), crie uma RECEITA de cenário nova para esse local.
+
+COMO É UMA RECEITA (o motor desenha; você só escolhe e posiciona peças):
+{"nome":"Feira de rua","base":"dia","chao":{"cor":"#b8b0a0","tex":"cobble"},"morros":"#7a9a58","nuvens":true,"elementos":[{"nome":"barracas","usa":"barraca","x":-4,"z":-5,"qtd":3,"passo":3.2,"escala":1.1},{"nome":"postes","usa":"poste","x":-6,"z":-4,"qtd":4,"passo":4,"eixo":"x"},{"nome":"prédios ao fundo","usa":"predio","args":[2],"x":-8,"z":-16,"qtd":4,"passo":5.5},{"nome":"fonte","pecas":[{"m":"cyl","p":[0,.25,0],"s":[1.6,.5,1.6],"c":"#c9c3b8","tex":"stone"},{"m":"cyl","p":[0,.5,0],"s":[1.2,.1,1.2],"c":"#4aa8e0","tex":"water"}],"x":5,"z":-6}]}
+- "base" (céu e luz): dia, tarde, noite, interior, campo... (um cenário existente da lista). "chao": cor em #rrggbb e tex entre ${window.CENOGRAFO.CHAOS.join(', ')}.
+- "usa": SÓ um destes nomes do catálogo (não invente nome): ${window.CENOGRAFO.lista().join(' | ')}.
+- "pecas" (para algo que o catálogo não tem): até ${window.CENOGRAFO.LIM.perEl} peças {"m":"box|cyl|sph|cone|roof","p":[x,y,z],"s":[largura,altura,profundidade],"c":"#rrggbb","tex":opcional entre ${window.CENOGRAFO.TEXS.join(', ')}} em metros, com a base do objeto em y=0 e o centro em x=0,z=0. Use cores de desenho (tons chapados, sem neon).
+- Posição: x vai de -14 (esquerda) a 14 (direita); z=0 é a linha do personagem, negativo é o fundo (até -34), positivo vem para a câmera (até 4). O personagem tem 1,65 m. Objetos perto dele: z de -1,5 a -7. Prédios e morros ao fundo: z de -10 a -25. Repetição: "qtd" e "passo" (distância entre as cópias, no eixo "x" ou "z").
+- AMBIENTE FECHADO (base "interior", com "fundoBase":true): é uma sala com a parede do fundo em z=-2,6 (nada atrás dela); móveis ficam junto às paredes, entre z=-2,3 e z=-0,8, com x de -2,6 a 2,6, e o corredor do personagem é só x de -0,9 a 0,9 e z de -1 a 2,2.
+- DEIXE LIVRE o corredor do personagem: x de -1,9 a 1,9 e z de -1,9 a 2,7. Nada fica em cima de outra coisa. Poucos elementos bem escolhidos (de 6 a 14): o cenário tem de fazer sentido para o lugar, sem enfeite sem motivo.
+
+Responda SOMENTE com JSON, todas as ${L.length} cenas em algum local: {"locais":[{"nome":"...","cenas":[1,2,3],"usar":"id de cenário existente ou null","receita":{...só se usar for null}}]}`,{modelTier:'default',cache:false,nivel:'forte',dificil:true,etapa:'cenario'});
+    const x=lerJSON(r.text);if(x)j=x;}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))break;}}
+  const V=window.VALIDA.locais(j,L.length,MUNDOS);window.PROBLEMAS_IA=(window.PROBLEMAS_IA||[]).concat(V.problemas);
+  if(!V.dados.length){aviso('O cenógrafo não respondeu; seguindo com os cenários que já estavam nas cenas.');return;}
+  let novos=0;
+  for(const loc of V.dados){let id: string|null=null,custom=false;
+   if(loc.usar)id=loc.usar;
+   else if(loc.receita){const r=await window.CENOGRAFO.registra(loc.receita);window.PROBLEMAS_IA=(window.PROBLEMAS_IA||[]).concat(r.problemas.map((p: string)=>`cenógrafo, "${loc.nome}": ${p}`));id=r.id;custom=!!r.id;if(r.id)novos++;}
+   if(id)for(const n of loc.cenas){const c=L[n-1];if(!c)continue;c.mundo=id;c._local=loc.nome;if(custom)c._custom=true;else delete c._custom;}}
+  if(novos)aviso(`Cenógrafo: ${novos} lugar${novos>1?'es':''} novo${novos>1?'s':''} montado${novos>1?'s':''} com as peças do estúdio.`);
+  lista_html();atualiza(false);}
+ window.cenografar=cenografar;
  async function dirigir(sample: any,aviso: (...a: any[]) => void = () => {}){await DIRECAO.carregou;const L=lista;if(!L.length)return;
   const linhas=L.map((c,i)=>`${i+1} | ${c.fala} | ${c.mundo} | ${c.p1}${c.p2?' + '+c.p2:''}`).join('\n');
   aviso('Direção de arte: lendo o roteiro cena por cena...');
@@ -606,7 +643,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
   if(!V.dados.length){aviso('A direção de arte não respondeu; seguindo com as cenas como estão.');return;}
   const nomes: any[]=[];
   for(const d of V.dados){const c=L[d.cena-1];if(!c)continue;
-   if(d.mundo){if(window.CONFORME.mundoOk(d.mundo,c.mundo,L,d.cena-1))c.mundo=d.mundo;else window.PROBLEMAS_IA.push(`conformidade, cena ${d.cena}: não troquei o cenário para "${d.mundo}" (a fala não fala disso)`);}if(d.escala)c.escala=d.escala;
+   if(d.mundo&&!c._custom){if(window.CONFORME.mundoOk(d.mundo,c.mundo,L,d.cena-1))c.mundo=d.mundo;else window.PROBLEMAS_IA.push(`conformidade, cena ${d.cena}: não troquei o cenário para "${d.mundo}" (a fala não fala disso)`);}if(d.escala)c.escala=d.escala;
    c.vis={itens:d.itens,efeito:d.efeito,postura:d.postura};}
   {const R=window.CONFORME.todas(L);window.PROBLEMAS_IA=(window.PROBLEMAS_IA||[]).concat(R.problemas);
    if(R.removidos.length)aviso(`Conferi o roteiro técnico: tirei ${R.removidos.length} item(ns) que a fala não pede.`);}
@@ -624,7 +661,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
    F.push(await new Promise(r=>g.toBlob(r,'image/jpeg',.84)));await dorme(0);}}finally{window.SEM_LEGENDA=sem;}
   return F;}
  const descreve=(i: any)=>{const c=lista[i],v=c.vis||{},nm=(k: any)=>k?((CHARS[k]&&CHARS[k].nome)||k):'';
-  return `${i+1} | fala: "${c.fala||''}" | cenário: ${c.mundo} | personagens: ${[nm(c.p1),nm(c.p2)].filter(Boolean).join(' + ')||'-'} | postura: ${v.postura||'-'} | tamanho: ${c.escala||1} | itens: ${(v.itens||[]).map((x: any)=>x.nome).join(', ')||'-'}${v.efeito?' | efeito: '+v.efeito:''}`;};
+  return `${i+1} | fala: "${c.fala||''}" | cenário: ${c.mundo}${(window.CENOGRAFO.CENARIOS[c.mundo]||{elementos:null}).elementos?' (cenário criado com: '+window.CENOGRAFO.CENARIOS[c.mundo].elementos.map((e: any)=>e.nome).join(', ')+')':''} | personagens: ${[nm(c.p1),nm(c.p2)].filter(Boolean).join(' + ')||'-'} | postura: ${v.postura||'-'} | tamanho: ${c.escala||1} | itens: ${(v.itens||[]).map((x: any)=>x.nome).join(', ')||'-'}${v.efeito?' | efeito: '+v.efeito:''}`;};
  function aplicaCoord(d: any){const c=lista[(+d.cena||0)-1];if(!c)return null;const v=c.vis||(c.vis={itens:[],efeito:'',postura:''});v.itens=v.itens||[];
   const nk=(x: any)=>DIRECAO.chaveDe(String(x||'')),arr=(x: any)=>Array.isArray(x)?x:[];let mudou=false;const refazer=[];
   // deformado: se foi criado pela IA, apaga a receita e cria de novo; se é peça pronta, tira da cena
@@ -633,10 +670,12 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
   if(tira.size){const antes=v.itens.length;v.itens=v.itens.filter((x: any)=>!tira.has(nk(x.nome)));if(v.itens.length!==antes)mudou=true;}
   for(const x of arr(d.adicionar).slice(0,2)){if(!x||!x.nome||v.itens.length>=3||v.itens.some((y: any)=>nk(y.nome)===nk(x.nome)))continue;
    v.itens.push({nome:String(x.nome).slice(0,40),tamanho:+x.tamanho>0?+x.tamanho:0,onde:String(x.onde||'perto').slice(0,20),qtd:Math.max(1,Math.min(12,+x.qtd||1)),arranjo:''});refazer.push(String(x.nome));mudou=true;}
-  if(d.mundo&&(MUNDOS as any)[d.mundo]&&d.mundo!==c.mundo&&window.CONFORME.mundoOk(d.mundo,c.mundo,lista,(+d.cena||0)-1)){c.mundo=d.mundo;mudou=true;}
+  if(d.mundo&&!c._custom&&(MUNDOS as any)[d.mundo]&&d.mundo!==c.mundo&&window.CONFORME.mundoOk(d.mundo,c.mundo,lista,(+d.cena||0)-1)){c.mundo=d.mundo;mudou=true;}
   if(/^(em_pe|sentado|deitado|dormindo)$/.test(d.postura||'')&&d.postura!==v.postura){v.postura=d.postura;mudou=true;}
   const e=+d.escala;if(e>0&&e<20&&Math.abs(e-(+c.escala||1))>.01){c.escala=Math.round(e*100)/100;mudou=true;}
   if(d.tirar_p2===true&&c.p2){c.p2='';mudou=true;}
+  { const rc=window.CENOGRAFO.CENARIOS[c.mundo];const fora=arr(d.remover_cenario).map((x: any)=>String(x||'').trim().toLowerCase());
+    if(rc&&fora.length){const antes=rc.elementos.length;rc.elementos=rc.elementos.filter((e: any)=>!fora.includes(String(e.nome).toLowerCase()));if(rc.elementos.length!==antes){window.CENOGRAFO.instala(rc);window.CENOGRAFO.registra(rc);window.PROBLEMAS_IA=(window.PROBLEMAS_IA||[]).concat(`coordenador: tirei do cenário "${rc.nome}": ${fora.join(', ')}`);mudou=true;}} }
   if(typeof d.efeito==='string'&&d.efeito!==(v.efeito||'')&&/^(|chuva|gotas_gigantes|neve|vento|folhas|brasas|estrelas|vagalumes|poeira)$/.test(d.efeito)){v.efeito=d.efeito;mudou=true;}
   {const R=window.CONFORME.cena(lista,(+d.cena||0)-1);if(R.removidos.length){window.PROBLEMAS_IA=(window.PROBLEMAS_IA||[]).concat(R.problemas);const rm=new Set(R.removidos.map(String));for(let k=refazer.length-1;k>=0;k--)if(rm.has(refazer[k]))refazer.splice(k,1);mudou=true;}}
   return mudou?{refazer}:null;}
@@ -676,7 +715,7 @@ REGRAS DO DONO DO ESTÚDIO (cobre todas, em toda cena, com a mesma exigência):
 - Cenário e objetos são 3D; todo ser vivo (gente, bicho, inseto, peixe, ave) é desenho 2D com contorno preto, no mesmo traço dos personagens. Ser vivo em 3D, em emoji ou num estilo diferente está errado: marque em "deformado".
 Cenários disponíveis: ${Object.keys(MUNDOS).join(', ')}.
 Para uma fala que cita reflexo no espelho, sombra, clone, estátua ou fantasma de alguém, a correção é adicionar o item "espelho", "sombra do personagem", "clone do personagem", "estátua do personagem" ou "fantasma do personagem" (o estúdio desenha o próprio personagem transformado). Uma sombra que aparece como poça ou mancha, ou um espelho vazio, está ERRADO: marque em "deformado" e adicione o item certo. Se o problema NÃO tem correção com os campos abaixo (a fala pede algo que o estúdio não sabe mostrar), NÃO invente: coloque a cena em "sem_solucao".
-Corrija usando SÓ estes campos: "remover" (nomes exatos de itens da lista da cena), "deformado" (nomes exatos de itens malfeitos), "adicionar" ([{"nome","onde","tamanho"}], no máximo 2, só o essencial; tamanho em múltiplos da altura do personagem, 0 = natural), "mundo", "postura" (em_pe, sentado, deitado, dormindo), "escala" (tamanho do personagem: 1 normal), "tirar_p2" (true se o segundo personagem não deveria estar ali), "efeito".
+Corrija usando SÓ estes campos: "remover" (nomes exatos de itens da lista da cena), "deformado" (nomes exatos de itens malfeitos), "adicionar" ([{"nome","onde","tamanho"}], no máximo 2, só o essencial; tamanho em múltiplos da altura do personagem, 0 = natural), "mundo", "postura" (em_pe, sentado, deitado, dormindo), "escala" (tamanho do personagem: 1 normal), "tirar_p2" (true se o segundo personagem não deveria estar ali), "efeito", "remover_cenario" (nomes exatos dos elementos de um cenário CRIADO que ficaram estranhos, sobrepostos ou sem sentido para o lugar).
 ${rodada===0&&k===0?'Diga também se a história como um todo atende ao pedido do usuário ("fiel": true ou false) e, se não, o motivo em uma frase.':''}
 Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"problema":"o que a fala pede e o estúdio não mostra"}],"cenas":[{"cena":3,"problema":"frase curta","remover":[],"deformado":[],"adicionar":[],"mundo":"","postura":"","escala":0,"tirar_p2":false}]}. Inclua só as cenas com problema. Se está tudo certo, "cenas": [].`;
     tarefas.push(async()=>{let j=null;
@@ -721,7 +760,7 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
      // cérebro: revisa o roteiro (tempos, cenários e expressões pelo texto, gancho, pergunta final) antes da arte
      if(window.CEREBRO&&CEREBRO.revisaRoteiro){vai('arte',.01,'Cérebro: revisando o roteiro...');window.CEREBRO_REL=await CEREBRO.revisaRoteiro(!!sampleArte&&assist==='claude',(t: any)=>{$('#pipeEtapa').textContent=t;});}
      // direção de arte: precisa do Claude; sem ele, as cenas seguem como estão
-     if(sampleArte){vai('arte',.05,'Direção de arte: lendo o roteiro...');let na=0;await dirigir(sampleArte,(t: any)=>{$('#pipeEtapa').textContent=t;vai('arte',Math.min(.9,(na+=.2)),null);});
+     if(sampleArte){vai('arte',.02,'Cenógrafo: planejando os lugares...');try{await cenografar(sampleArte,(t: any)=>{$('#pipeEtapa').textContent=t;});}catch(e){console.error(e);}vai('arte',.05,'Direção de arte: lendo o roteiro...');let na=0;await dirigir(sampleArte,(t: any)=>{$('#pipeEtapa').textContent=t;vai('arte',Math.min(.9,(na+=.2)),null);});
       // coordenador: revisa as imagens; se a história não atende ao pedido, refaz o roteiro uma vez
       vai('coord',.02,'Coordenador: olhando cada cena...');
       const rel=await coordenar(sampleArte,tema,(t: any)=>{$('#pipeEtapa').textContent=t;},(p: any)=>vai('coord',.05+.9*p,null));
