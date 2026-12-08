@@ -16,7 +16,7 @@
         if (!nome)
             return null;
         const vista = txt(o.vista, 10);
-        return { nome, tamanho: num(o.tamanho) > 0 ? Math.min(40, num(o.tamanho)) : 0, onde: txt(o.onde, 20, 'perto') || 'perto', qtd: Math.max(1, Math.min(12, Math.round(num(o.qtd)) || 1)), arranjo: txt(o.arranjo, 20), ...(VISTAS.includes(vista) ? { vista: vista } : {}) };
+        return { nome, tamanho: num(o.tamanho) > 0 ? Math.min(40, num(o.tamanho)) : 0, onde: txt(o.onde, 20, 'perto') || 'perto', qtd: Math.max(1, Math.min(12, Math.round(num(o.qtd)) || 1)), arranjo: txt(o.arranjo, 20), ...(txt(o.trecho, 90).trim() ? { trecho: txt(o.trecho, 90).trim() } : {}), ...(VISTAS.includes(vista) ? { vista: vista } : {}) };
     }
     const itens = (v, max = 3) => lista(v).map(item).filter((x) => !!x).slice(0, max);
     // direção de arte: um array (ou um objeto com o array dentro) de { cena, mundo, escala, postura, efeito, itens }
