@@ -33,7 +33,7 @@
   };
 
   // mede o desenho (caixa dos pixels) e devolve a escala que faz o bicho ter o tamanho real: 1000 px do desenho = 1,65 m × escala
-  const mede = (draw: (c: Ctx, o: any) => void, tipo: string, metros: number): number => { const cv = document.createElement('canvas'); cv.width = 150; cv.height = 250; const x = cv.getContext('2d', { willReadFrequently: true })!; x.scale(.25, .25); draw(x, { t: 0 }); const d = x.getImageData(0, 0, 150, 250).data; let x0 = 150, x1 = -1, y0 = 250, y1 = -1; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { const q = i / 4, xx = q % 150, yy = (q / 150) | 0; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } const px = (tipo === 'w' ? x1 - x0 + 1 : y1 - y0 + 1) * 4; return px > 8 ? +(metros / (px / 1000 * 1.65)).toFixed(3) : 1; };
+  const mede = (draw: (c: Ctx, o: OpcoesDesenho) => void, tipo: string, metros: number): number => { const cv = document.createElement('canvas'); cv.width = 150; cv.height = 250; const x = cv.getContext('2d', { willReadFrequently: true })!; x.scale(.25, .25); draw(x, { t: 0 }); const d = x.getImageData(0, 0, 150, 250).data; let x0 = 150, x1 = -1, y0 = 250, y1 = -1; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { const q = i / 4, xx = q % 150, yy = (q / 150) | 0; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } const px = (tipo === 'w' ? x1 - x0 + 1 : y1 - y0 + 1) * 4; return px > 8 ? +(metros / (px / 1000 * 1.65)).toFixed(3) : 1; };
   const shade = (hex: string, k: number): string => { const n = parseInt(hex.slice(1), 16), f = (v: number) => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `#${[f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('')}`; };
   const olhoBoneco = (c: Ctx, x: number, y: number, R: number, fa: string, lid: number) => {                  // o olho do jovem: oval preto com brilho
     const rx = R * .125, ry = R * .18;
@@ -44,7 +44,7 @@
     if (['bravo', 'desconfiado', 'furioso'].includes(fa)) line(c, [[x - rx * 2, y - ry * 1.9], [x + rx * 2, y - ry * 1.3]], 8, INK);
   };
 
-  function desenha(c: Ctx, o: any, id: string) {
+  function desenha(c: Ctx, o: OpcoesDesenho, id: string) {
     const E = ESP[id], t = o.t || 0, W = o.walk != null, wk = o.walk || 0, wa = W ? Math.min(1.6, o.walkAmp || 1) : 0, fa = o.face || 'neutro', lid = o.lid ?? 1;
     const bob = Math.sin(t * .14) * 3 - (W ? Math.abs(Math.sin(wk)) * 9 * wa : 0), cx = 270;
     const yB = 975 - E.perna + bob, yT = yB - E.Db, x0 = cx - E.Lb / 2, x1 = cx + E.Lb / 2, cy = (yB + yT) / 2;                       // corpo: barriga, costas, trás, frente
@@ -125,7 +125,7 @@
     c.restore();
   }
 
-  for (const id of Object.keys(ESP)) { const E = ESP[id], dr = (c: Ctx, o: any) => desenha(c, o || {}, id); CHARS[id] = { ...(CHARS[id] || {}), nome: E.nome, escala: mede(dr, E.alvo[0], E.alvo[1]), vivo: true, draw: dr, o: {} }; }
+  for (const id of Object.keys(ESP)) { const E = ESP[id], dr = (c: Ctx, o: OpcoesDesenho) => desenha(c, o || {}, id); CHARS[id] = { ...(CHARS[id] || {}), nome: E.nome, escala: mede(dr, E.alvo[0], E.alvo[1]), vivo: true, draw: dr, o: {} }; }
   window.ANIMAIS_QUAD = Object.keys(ESP);
   window.ANIMAIS_UTIL = { olhoBoneco, shade, mede };
 })();

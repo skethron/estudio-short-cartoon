@@ -1,0 +1,34 @@
+// Comportamento do roteador de IAs (ia.js): quem atende cada tipo de tarefa, e para quem a tarefa vai quando uma IA bate no limite.
+// Os provedores são simulados (nenhuma chave real). Uso: NODE_PATH=$(npm root -g) node testes/ia.cjs
+const { chromium, devices } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
+const RAIZ = path.resolve(__dirname, '..'), srv = http.createServer((q, r) => { const f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': 'text/javascript' }); fs.createReadStream(f).pipe(r); });
+const SAIDAS = [];
+(async () => { await new Promise(ok => srv.listen(8765, ok)); const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'], serviceWorkers: 'block' }); const pg = await ctx.newPage(); const errs = []; pg.on('pageerror', e => errs.push(e.message));
+  const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, J = (o, st = 200) => ({ status: st, contentType: 'application/json', headers: cors, body: JSON.stringify(o) });
+  const limite = { or: false, groq: false, gem: false };
+  const ok = (t) => J({ choices: [{ message: { content: '{"x":1}' } }] });
+  await pg.route('https://generativelanguage.googleapis.com/**', async r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); if (limite.gem) return r.fulfill(J({ error: { message: 'Quota exceeded, retry in 60s' } }, 429)); return r.fulfill(J({ candidates: [{ content: { parts: [{ text: '{"x":1}' }] } }] })); });
+  await pg.route('https://api.groq.com/**', async r => { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); if (limite.groq) return r.fulfill(J({ error: { message: 'rate limit, retry in 60s' } }, 429)); return r.fulfill(ok()); });
+  await pg.route('https://openrouter.ai/**', async r => { const u = r.request().url(); if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 204, headers: cors }); if (/\/models/.test(u)) return r.fulfill(J({ data: [] })); if (limite.or) return r.fulfill(J({ error: { message: 'Rate limit exceeded: free-models-per-day' } }, 429)); return r.fulfill(ok()); });
+  await pg.route('http://localhost:8765/teste.html*', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<html><body><header><p>x</p></header><select id="assist"><option value="claude">C</option></select><script src="/ia.js"></script><script src="/ui-teste.js"></script></body></html>' }));
+  await pg.route('http://localhost:8765/ui-teste.js', r => r.fulfill({ status: 200, contentType: 'text/javascript', body: (() => { const L = require('fs').readFileSync(path.join(RAIZ, 'ui.js'), 'utf8').split('\n'); return L.slice(0, L.findIndex(l => l.includes('Quem respondeu')) + 1).join('\n'); })() }));
+  await pg.route('http://localhost:11434/**', r => r.abort());
+  const monta = async (lista) => { await pg.goto('http://localhost:8765/teste.html'); await pg.evaluate(l => { localStorage.clear(); localStorage.setItem('ssc_ia_lista', JSON.stringify(l)); }, lista); await pg.goto('http://localhost:8765/teste.html'); await pg.waitForTimeout(350); };
+  const um = (o, img = 0) => pg.evaluate(async ([o, img]) => { const s = window.instrumenta(await claude.use('sample')); const imgs = []; for (let i = 0; i < img; i++) imgs.push(await new Promise(r => { const c = document.createElement('canvas'); c.width = c.height = 8; c.toBlob(r, 'image/jpeg'); }));
+    return (await s('Responda SOMENTE com JSON: {"a":1}', { ...o, ...(imgs.length ? { images: imgs } : {}) })).ia.replace('Â', '').split(' · ')[0]; }, [o, img]);
+  const OR = { prov: 'openrouter', chave: 'sk-or-x', modelo: 'qwen/qwen3.8-27b:free', visao: true, auto: true }, GQ = { prov: 'groq', chave: 'gsk_x', modelo: 'llama-3.3-70b-versatile', visao: false }, GM = { prov: 'gemini', chave: 'AIza-x', modelo: 'gemini-2.5-flash', visao: true };
+  const dif = { nivel: 'forte', dificil: true, etapa: 'arte' }, rev = { nivel: 'forte', etapa: 'coordenador', revisaDe: 'arte', espalha: true }, lev = { nivel: 'leve', etapa: 'titulo' };
+  await monta([GM, GQ, OR]);   // fila em qualquer ordem
+  SAIDAS.push(['padrão: difícil', await um(dif)], ['padrão: revisão com imagens', await um(rev, 2)], ['padrão: leve', await um(lev)]);
+  SAIDAS.push(['4 folhas do coordenador em paralelo', JSON.stringify(await pg.evaluate(async (o) => { const s = window.instrumenta(await claude.use('sample')); const im = async () => await new Promise(r => { const c = document.createElement('canvas'); c.width = c.height = 8; c.toBlob(r, 'image/jpeg'); }); return Promise.all([1, 2, 3, 4].map(async () => (await s('Responda SOMENTE com JSON: {"a":1}', { ...o, images: [await im()] })).ia.replace('Â', '').split(' · ')[0])); }, rev))]);
+  limite.or = true; SAIDAS.push(['OpenRouter no limite: difícil', await um(dif)]);
+  limite.groq = true; SAIDAS.push(['+ Groq no limite: difícil', await um(dif)]);
+  limite.or = false; limite.groq = false; await monta([GM, GQ, OR]); limite.gem = true; SAIDAS.push(['Gemini no limite: revisão', await um(rev, 2)]);
+  limite.gem = false; await monta([GM, GQ, { ...OR, modelo: 'google/gemma-3-27b-it:free' }]); SAIDAS.push(['modelo fraco no OpenRouter: difícil', await um(dif)]);
+  await monta([GM, GQ, OR]); await pg.evaluate(() => { const l = JSON.parse(localStorage.getItem('ssc_ia_lista')); l.find(x => x.prov === 'gemini').nivel = 'topo'; localStorage.setItem('ssc_ia_lista', JSON.stringify(l)); }); await pg.goto('http://localhost:8765/teste.html'); await pg.waitForTimeout(300);
+  SAIDAS.push(['Gemini marcado Mais forte: difícil', await um(dif)]);
+  await b.close(); srv.close();
+  const ESPERADO = { 'padrão: difícil': 'OpenRouter', 'padrão: revisão com imagens': 'Gemini', 'padrão: leve': 'Groq', 'OpenRouter no limite: difícil': 'Groq', '+ Groq no limite: difícil': 'Gemini', 'Gemini no limite: revisão': 'OpenRouter', 'modelo fraco no OpenRouter: difícil': 'Groq', 'Gemini marcado Mais forte: difícil': 'Gemini' };
+  let falhas = 0; for (const [nome, v] of SAIDAS) { if (nome.startsWith('4 folhas')) { const ok = Array.isArray(v) ? v.every(x => x === 'Gemini') : /Gemini/.test(v); console.log((ok ? '✓ ' : '✗ ') + nome + '  ' + JSON.stringify(v)); if (!ok) falhas++; continue; } const ok = v === ESPERADO[nome]; console.log((ok ? '✓ ' : '✗ ') + nome + ': ' + v + (ok ? '' : '  (esperado ' + ESPERADO[nome] + ')')); if (!ok) falhas++; }
+  if (errs.length) { console.log('erros de script:', errs.slice(0, 3)); falhas++; }
+  console.log(falhas ? falhas + ' falha(s)' : 'o roteador de IAs se comporta como esperado'); process.exit(falhas ? 1 : 0); })();

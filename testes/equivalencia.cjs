@@ -25,7 +25,7 @@ const CENAS_T = [
     await ctx.route('https://cdn.jsdelivr.net/npm/gsap@3.15.0/**', r => r.fulfill({ body: fs.readFileSync(NM + '/gsap/dist/gsap.min.js'), contentType: 'text/javascript' }));
     await ctx.route('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/**', r => r.fulfill({ body: fs.readFileSync(NM + '/mp4-muxer/build/mp4-muxer.js'), contentType: 'text/javascript' }));
     await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ body: '', contentType: 'text/css' }));
-    if (velho) await ctx.route(/\/motor\/(direcao|fisica|pecas-extra|criaturas)\.js/, r => { const n = r.request().url().split('?')[0].split('/').pop(); r.fulfill({ body: fs.readFileSync(path.join(ANTES, n)), contentType: 'text/javascript' }); });
+    if (velho) await ctx.route(/\.js(\?|$)/, r => { const n = r.request().url().split('?')[0].split('/').pop(); const f = path.join(ANTES, n); if (r.request().url().startsWith('http://localhost') && fs.existsSync(f)) r.fulfill({ body: fs.readFileSync(f), contentType: 'text/javascript' }); else r.fallback(); });
     const pg = await ctx.newPage(), erros = []; pg.on('pageerror', e => erros.push(e.message));
     await pg.addInitScript(l => localStorage.setItem('estudio-v1', JSON.stringify(l)), CENAS_T);
     await pg.goto(URL); await pg.waitForFunction(() => !document.getElementById('carregando') && QUADROS > 0, null, { timeout: 120000 }); await pg.waitForTimeout(600);

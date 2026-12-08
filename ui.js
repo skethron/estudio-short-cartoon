@@ -104,6 +104,7 @@ function montaRelProblemas(){const L=[];L.push('RELATÓRIO DO ESTÚDIO SHORT CAR
  L.push('');L.push('Itens que o estúdio não conhece ('+itens.length+'):');itens.forEach(x=>L.push('- '+x));
  const co=window.COORDENADOR;if(co){L.push('');L.push(`Coordenador: ${co.corrigidas} cena(s) corrigida(s); ${co.fiel===false?'a história NÃO ficou fiel ao tema':'história fiel ao tema'}.`);(co.notas||[]).forEach(n=>L.push('- '+n));if((co.sem||[]).length){L.push('Falas sem solução no estúdio:');co.sem.forEach(x=>L.push('- '+x));}if(co.pulado)L.push('Revisão pulada: '+co.pulado);}
  L.push('');L.push('Cenas:');(lista||[]).forEach((c,i)=>L.push(`${i+1}. [${c.mundo}] ${c.p1}${c.p2?' + '+c.p2:''}: ${c.fala}`));
+ if((window.PROBLEMAS_IA||[]).length){L.push('');L.push('Respostas de IA descartadas ou corrigidas ('+window.PROBLEMAS_IA.length+'):');window.PROBLEMAS_IA.forEach(x=>L.push('- '+x));}
  L.push('');L.push(window.relatorioIA?window.relatorioIA():'');return L.join('\n');}
 $('#copiaRel').onclick=async()=>{const t=window.__relProblemas||montaRelProblemas();try{await navigator.clipboard.writeText(t);$('#copiaRel').textContent='Copiado! Cole na conversa para pedir a correção';}catch(e){$('#relIA').textContent=t;$('#copiaRel').textContent='Selecione o texto acima e copie';}setTimeout(()=>{$('#copiaRel').textContent='Copiar relatório de problemas';},4000);};
 // geração automática pela IA
@@ -594,12 +595,12 @@ Itens que o estúdio já tem prontos (prefira estes nomes): ${DIRECAO.catalogo()
 
 Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"cena":1,"mundo":"...","escala":1,"postura":"em_pe","itens":[{"nome":"...","tamanho":1,"onde":"perto","qtd":1,"arranjo":""}],"efeito":""}]`,{modelTier:'default',cache:false,nivel:'forte',dificil:true,etapa:'arte'});
     j=lerJSON(r.text);}catch(e){if(e&&(e.code==='not_granted'||e.code==='rate_limited'))break;}}
-  if(!Array.isArray(j)){aviso('A direção de arte não respondeu; seguindo com as cenas como estão.');return;}
+  const V=window.VALIDA.direcao(j,L.length,MUNDOS);window.PROBLEMAS_IA=(window.PROBLEMAS_IA||[]).concat(V.problemas);
+  if(!V.dados.length){aviso('A direção de arte não respondeu; seguindo com as cenas como estão.');return;}
   const nomes=[];
-  for(const d of j){const c=L[(+d.cena||0)-1];if(!c)continue;
-   if(d.mundo&&MUNDOS[d.mundo])c.mundo=d.mundo;const e=+d.escala;if(e>0&&e<20)c.escala=Math.round(e*100)/100;
-   const itens=(Array.isArray(d.itens)?d.itens:[]).filter(x=>x&&x.nome).slice(0,3).map(x=>({nome:String(x.nome).slice(0,40),tamanho:+x.tamanho>0?+x.tamanho:0,onde:String(x.onde||'perto').slice(0,20),qtd:Math.max(1,Math.min(12,+x.qtd||1)),arranjo:String(x.arranjo||'').slice(0,20),...(/^(frente|tras|lado)$/.test(String(x.vista||''))?{vista:String(x.vista)}:{})}));
-   c.vis={itens,efeito:String(d.efeito||'').slice(0,30),postura:String(d.postura||'').slice(0,20)};itens.forEach(x=>nomes.push(x.nome));}
+  for(const d of V.dados){const c=L[d.cena-1];if(!c)continue;
+   if(d.mundo)c.mundo=d.mundo;if(d.escala)c.escala=d.escala;
+   c.vis={itens:d.itens,efeito:d.efeito,postura:d.postura};d.itens.forEach(x=>nomes.push(x.nome));}
   await criaReceitas(sample,nomes,aviso);
   lista_html();atualiza(false);}
  window.criaReceitas=criaReceitas;
@@ -673,8 +674,9 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
      catch(e){if(e&&['not_granted','rate_limited','images_unavailable','sampling_disabled','not_declared','capability_disabled'].includes(e.code)){if(!fatal)aviso('O coordenador parou: '+(e.code==='rate_limited'?'muitos pedidos seguidos.':'sem permissão para ver imagens.'));fatal=true;}}
      feitas++;progresso(feitas/Math.max(total,1));return {aqui,j};});}
    const resultados=await window.emParalelo(tarefas,window.IA_LOCAL?3:2);if(fatal)alvo=[];
-   for(const {aqui,j} of resultados){
-    if(!j||typeof j!=='object')continue;
+   for(const {aqui,j:jBruto} of resultados){
+    if(!jBruto||typeof jBruto!=='object')continue;
+    const Vc=window.VALIDA.coordenador(jBruto,lista.length,MUNDOS),j=Vc.dados;window.PROBLEMAS_IA=(window.PROBLEMAS_IA||[]).concat(Vc.problemas);
     if(rodada===0&&j.fiel===false){fiel=false;motivo=String(j.motivo||'').slice(0,300);}
     for(const x of (Array.isArray(j.sem_solucao)?j.sem_solucao:[])){const i=(+x.cena||0)-1,c=lista[i];if(c&&x.problema&&!semSolucao.some(y=>y.i===i)){c._alerta=String(x.problema).slice(0,160);semSolucao.push({i,t:`Cena ${i+1}: ${c._alerta}`});}}
     for(const d of (Array.isArray(j.cenas)?j.cenas:[])){const i=(+d.cena||0)-1;if(!aqui.includes(i))continue;const m=aplicaCoord(d);
@@ -694,7 +696,7 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
   if(!sample){erro('A criação automática só funciona com uma IA conectada (botão Conectar IA, no topo). Neste aparelho, troque o assistente para ChatGPT no canto de cima.');return;}
   window.PIPE=true;cancelaAuto();para();clearTimeout(previaT);etapa='';alvo=0;mostrado=0;pinta();$('#ideias').hidden=true;$('#msgIdeias').textContent='';
   $('#pronto').hidden=true;$('#pipe').hidden=false;$('#criarVideo').disabled=true;$('#criarVideo').textContent='Criando o vídeo...';
-  giro=setInterval(tique,200);ouve();let pSug=null,refeito=false;window.zeraIAUSO();$('#relIA').textContent='';window.NOTA_ROTEIRO='';window.COORDENADOR=null;window.CEREBRO_REL=null;if(window.CEREBRO&&CEREBRO.relatorio)CEREBRO.relatorio(null);
+  giro=setInterval(tique,200);ouve();let pSug=null,refeito=false;window.zeraIAUSO();window.PROBLEMAS_IA=[];$('#relIA').textContent='';window.NOTA_ROTEIRO='';window.COORDENADOR=null;window.CEREBRO_REL=null;if(window.CEREBRO&&CEREBRO.relatorio)CEREBRO.relatorio(null);
   try{
    for(;;){
     if(!desdeSB){

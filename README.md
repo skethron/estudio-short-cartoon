@@ -21,3 +21,6 @@ Depois de clonar: `git config core.hooksPath .githooks` liga a checagem automát
 ## TypeScript
 O motor novo está em TypeScript: as fontes ficam em `src/` (e os tipos compartilhados em `tipos/globais.d.ts`) e o `tsc -p tsconfig.json` gera os `.js` que o app carrega (`motor/direcao.js`, `motor/fisica.js`, `motor/cenas-extra.js`, `motor/pecas-extra.js`, `motor/criaturas.js`, `mundo-espaco.js`). **Edite o `.ts`, não o `.js` gerado.**
 `tsc -p tsconfig.json --noEmit` confere os tipos (o gancho de push faz isso). `testes/equivalencia.cjs` prova que uma conversão não mudou nenhum quadro.
+
+`testes/validacao.cjs` confere a validação do JSON que as IAs devolvem (`src/validacao.ts`); `testes/ia.cjs` confere o roteador de IAs (quem atende cada tarefa e a troca quando uma bate no limite); `testes/proporcao.cjs` desenha todos os bichos em tamanho real lado a lado.
+Agora também em TypeScript: `acoes`, `veiculos`, `ia` e `validacao`, com `noImplicitAny` ligado. Ainda em JavaScript: `ui.js`, `biblioteca.js`, `estudio.js`, `motor3d.js`, `objetos.js`, `elenco.js`, `bichos.js`, `mar.js`, `mundo3d.js`, `vistas.js`.

@@ -7,8 +7,8 @@
     // gravidade de cada mundo (m/s²): na Lua o salto sobe 6x mais e dura 6x mais; em Marte 2,6x
     const GRAV = { lua: 1.62, marte: 3.71, espaco: 0, sistema_solar: 0 };
     const gDe = (mundo) => (mundo && mundo in GRAV ? GRAV[mundo] : G);
-    const lim = (t, a = 0, b = 1) => Math.max(a, Math.min(b, t)), suave = x => { x = lim(x); return x * x * (3 - 2 * x); };
-    const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const lim = (t, a = 0, b = 1) => Math.max(a, Math.min(b, t)), suave = (x) => { x = lim(x); return x * x * (3 - 2 * x); };
+    const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
     // ---- queda livre com quiques: y(t) = y0 + v0·t − g·t²/2; a cada choque a velocidade vira −e·v ----
     function queda(y0, t, o = {}) {
         const g = o.g || G, e = o.e ?? .38;
@@ -33,7 +33,7 @@
         return alvo * (k < 1 ? k * (2 - k) * .35 + k * .65 : 1);
     }
     // gira uma lista de peças em torno do ponto (cx, cy) no plano da câmera (eixo z)
-    const giraZ = (L, a, cx, cy) => L.map(o => { const dx = o.p[0] - cx, dy = o.p[1] - cy, c = Math.cos(a), s = Math.sin(a); return { ...o, p: [cx + dx * c - dy * s, cy + dx * s + dy * c, o.p[2]], rz: (o.rz || 0) + a }; });
+    const giraZ = (L, a, cx, cy) => L.map((o) => { const dx = o.p[0] - cx, dy = o.p[1] - cy, c = Math.cos(a), s = Math.sin(a); return { ...o, p: [cx + dx * c - dy * s, cy + dx * s + dy * c, o.p[2]], rz: (o.rz || 0) + a }; });
     // ---- tombo de um objeto alto (torre, poste, árvore): haste presa no pé, θ'' = (3g/2L)·senθ; bate no chão e quica pouco ----
     function tombo(L, t, th0 = .1, g = G) {
         const k = 1.5 * g / Math.max(.2, L), dt = 1 / 480;
@@ -57,9 +57,9 @@
     // a velocidade de saída é a de um salto de h metros na Terra; a altura e a duração dependem da gravidade do mundo (Lua: 6x mais alto e mais longo)
     const salto = Object.assign((t, h = .55, g = G) => { const v0 = Math.sqrt(2 * G * h), T = 2 * v0 / g; return t > 0 && t < T ? v0 * t - g * t * t / 2 : 0; }, { duracao: (h = .55, g = G) => 2 * Math.sqrt(2 * G * h) / g });
     // ---- inércia de veículo de rua: chega frenando com desaceleração constante (s = d·(1−(1−k)²)), arranca com aceleração constante (s = d·k²) ----
-    const chega = k => 1 - (1 - lim(k)) ** 2, arranca = k => lim(k) ** 2;
+    const chega = (k) => 1 - (1 - lim(k)) ** 2, arranca = (k) => lim(k) ** 2;
     // ---- voo ----
-    const TIPO_AERO = id => /^(aviao_|helicoptero_)/.test(id || '');
+    const TIPO_AERO = (id) => /^(aviao_|helicoptero_)/.test(id || '');
     const PARADO = /\b(pousad\w*|empoleir\w*|dormi\w*|ninho|galho|cantou|cantando|cantar|parad\w*|comeu|bicou|bicando|sentad\w*|estacionad\w*|hangar|no chao|na pista parad\w*)\b/;
     const DECOLA = /\b(decol\w*|levantou voo|levantou o voo|subiu aos ceus|partiu do aeroporto)\b/, POUSA = /\b(aterris\w*|pousou|pouso|pousando|desceu na pista|chegou ao aeroporto)\b/;
     // trajetória por integração simples (dt = 1/48 s). Devolve posição relativa (x lateral, y altura, z profundidade), direção (±1) e arfagem (rad).
@@ -119,7 +119,7 @@
         const z = ang === 'frente' ? -26 + 22 * e : -4 - 22 * e;
         return { x: (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 1.1 + Math.sin(s * 1.3 + i) * .08, y: (heli ? 2.5 : 3.1) + i * .4 + Math.sin(2 * PI * s / 3.4 + i) * .05, z, dir: 1, pitch: 0, voo: true, esc: heli ? .55 : .5, vista: ang };
     }
-    const pousado = fl => PARADO.test(fl) && !DECOLA.test(fl);
+    const pousado = (fl) => PARADO.test(fl) && !DECOLA.test(fl);
     window.FIS = { G, FPS, gDe, angulo, queda, tempoDeQueda, giro, giraZ, tombo, salto, chega, arranca, voo, pousado, PARADO, DECOLA, POUSA, suave, lim,
         FALL: /\b(caiu|cairam|cai|caindo|despencou|derrubou|derrubaram|soltou|largou|escapou|escorregou|jogou|atirou|lancou|tropecou em)\b/,
         PESADO: /\b(casa|predio|arvore|poste|muro|ponte|montanha|torre|castelo|mesa|cama|sofa|piano|geladeira|fogao|porta|banco|onibus|carro|aviao|navio|barco|helicoptero|caminhao|trem)\b/,

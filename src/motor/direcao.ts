@@ -3,29 +3,29 @@
 // Um item vem, nesta ordem: das peças 3D prontas, das receitas que o Claude já criou (guardadas no aparelho),
 // do dicionário de objetos desenhados, ou é criado agora pelo Claude (receita 3D de formas simples) e guardado.
 (() => {
-  const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  const norm = (s: any) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const Bx = (p: Vec3, s: Vec3, c: string, m?: object): Peca => ({ p, s, c, ...m }), Sp = (p: Vec3, s: Vec3, c: string, m?: object): Peca => ({ m: 'sph', p, s, c, ...m }), Cy = (p: Vec3, s: Vec3, c: string, m?: object): Peca => ({ m: 'cyl', p, s, c, ...m }), Co = (p: Vec3, s: Vec3, c: string, m?: object): Peca => ({ m: 'cone', p, s, c, ...m });
   // medida de uma lista de peças: largura, altura, profundidade e chão
-  const caixa = L => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (const o of L) { const [x, y, z] = o.p, [a, b, c] = o.s; x0 = Math.min(x0, x - a / 2); x1 = Math.max(x1, x + a / 2); y0 = Math.min(y0, y - b / 2); y1 = Math.max(y1, y + b / 2); z0 = Math.min(z0, z - c / 2); z1 = Math.max(z1, z + c / 2); } return { w: x1 - x0, h: y1 - y0, d: z1 - z0, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, y0 }; };
+  const caixa = (L: Peca[]) => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9; for (const o of L) { const [x, y, z] = o.p, [a, b, c] = o.s; x0 = Math.min(x0, x - a / 2); x1 = Math.max(x1, x + a / 2); y0 = Math.min(y0, y - b / 2); y1 = Math.max(y1, y + b / 2); z0 = Math.min(z0, z - c / 2); z1 = Math.max(z1, z + c / 2); } return { w: x1 - x0, h: y1 - y0, d: z1 - z0, cx: (x0 + x1) / 2, cz: (z0 + z1) / 2, y0 }; };
   // reescala uma lista para ter altura (ou largura, se for chata) = tam metros, centrada em x/z, base no chão
   const ajusta = (L: Peca[], tam: number, porLargura?: boolean | number) => { const b = caixa(L), ref = porLargura ? Math.max(b.w, b.d) : b.h, k = tam / Math.max(1e-4, ref);
     const ik = Math.min(.07, Math.max(.0008, tam * .035));
     return L.map((o): Peca => ({ ...o, p: [(o.p[0] - b.cx) * k, (o.p[1] - b.y0) * k, (o.p[2] - b.cz) * k] as Vec3, s: o.s.map(v => v * k) as Vec3, ink: o.ink != null ? Math.min(o.ink * k, ik) : ik })); };
   // ---------- peças prontas: [regex, criar(f), tamanho natural em metros, chata (medir pela largura)] ----------
-  const grama = f => [...Array(9)].map((_, i) => Co([(i % 3 - 1) * .09 + Math.sin(i * 3.1) * .03, .5, ((i / 3 | 0) - 1) * .07], [.05, 1, .03], i % 2 ? '#4f9a42' : '#6fb84a', { rz: Math.sin(f / 14 + i) * .08 + (i % 3 - 1) * .12, ink: .006 }));
-  const formiga = f => { const p = Math.sin(f * .9) * .25; return [Sp([-.34, .32, 0], [.42, .34, .3], '#2a1810'), Sp([0, .3, 0], [.26, .22, .2], '#3a2214'), Sp([.3, .36, 0], [.3, .28, .26], '#2a1810'),
+  const grama = (f: number) => [...Array(9)].map((_, i) => Co([(i % 3 - 1) * .09 + Math.sin(i * 3.1) * .03, .5, ((i / 3 | 0) - 1) * .07], [.05, 1, .03], i % 2 ? '#4f9a42' : '#6fb84a', { rz: Math.sin(f / 14 + i) * .08 + (i % 3 - 1) * .12, ink: .006 }));
+  const formiga = (f: number) => { const p = Math.sin(f * .9) * .25; return [Sp([-.34, .32, 0], [.42, .34, .3], '#2a1810'), Sp([0, .3, 0], [.26, .22, .2], '#3a2214'), Sp([.3, .36, 0], [.3, .28, .26], '#2a1810'),
     ...[-.12, 0, .12].flatMap((x, i) => [-1, 1].map(s => Cy([x + (s > 0 ? p : -p) * .1, .15, s * .2], [.03, .34, .03], '#1a0e08', { rz: s * .3 + (i - 1) * .3, ry: s * .6 }))),
     Cy([.42, .58, .08], [.02, .3, .02], '#1a0e08', { rz: -.6 }), Cy([.42, .58, -.08], [.02, .3, .02], '#1a0e08', { rz: -.6 }), Sp([.38, .4, .1], [.07, .07, .04], '#ffffff', { ink: 0 })]; };
-  const folha = f => [Sp([0, .55, 0], [.7, 1, .08], '#4f9a42', { rz: .2 + Math.sin(f / 20) * .05 }), Cy([.02, .55, .04], [.03, .95, .02], '#3a7a30', { rz: .2, ink: 0 }), Cy([0, .05, 0], [.05, .12, .05], '#3a7a30')];
-  const agua = (f, cor = '#4aa8e0') => [Cy([0, .01, 0], [1, .02, .7], cor, { tex: 'water', rep: 3, ink: .01 }), Cy([.1, .022, .05], [.5, .005, .3], '#bfe8ff', { ink: 0, glow: true })];
-  const gota = f => [Sp([0, .4, 0], [.7, .8, .7], '#7fc8ff', { brilho: .4 }), Co([0, .9, 0], [.36, .4, .36], '#7fc8ff', { brilho: .4 }), Sp([-.12, .52, .3], [.14, .2, .06], '#ffffff', { ink: 0, glow: true })];
-  const porta = f => [Bx([0, .5, 0], [.56, 1, .06], '#7a4a2e', { tex: 'planks' }), Bx([0, .5, -.01], [.68, 1.06, .04], '#f4f0e0'), Sp([.18, .48, .05], [.06, .06, .04], '#e0b23c', { ink: 0 })];
-  const cogumelo = f => [Cy([0, .3, 0], [.25, .6, .25], '#f4eedd'), Sp([0, .62, 0], [1, .55, 1], '#d6403a'), ...([[-.2, .78, .3], [.22, .74, .28], [0, .86, -.1]] as Vec3[]).map(p => Sp(p, [.14, .1, .14], '#ffffff', { ink: 0 }))];
-  const pedra = f => [Sp([0, .3, 0], [1, .62, .8], '#9a948a', { tex: 'stone' }), Sp([.4, .2, .2], [.5, .4, .45], '#8a847a', { tex: 'stone' })];
-  const cadeira = f => [Bx([0, .46, 0], [.46, .06, .46], '#a5703f', { tex: 'planks' }), ...[-.19, .19].flatMap(x => [-.19, .19].map(z => Bx([x, .22, z], [.05, .44, .05], '#7a4a2e'))),
+  const folha = (f: number) => [Sp([0, .55, 0], [.7, 1, .08], '#4f9a42', { rz: .2 + Math.sin(f / 20) * .05 }), Cy([.02, .55, .04], [.03, .95, .02], '#3a7a30', { rz: .2, ink: 0 }), Cy([0, .05, 0], [.05, .12, .05], '#3a7a30')];
+  const agua = (f: number, cor = '#4aa8e0') => [Cy([0, .01, 0], [1, .02, .7], cor, { tex: 'water', rep: 3, ink: .01 }), Cy([.1, .022, .05], [.5, .005, .3], '#bfe8ff', { ink: 0, glow: true })];
+  const gota = (f: number) => [Sp([0, .4, 0], [.7, .8, .7], '#7fc8ff', { brilho: .4 }), Co([0, .9, 0], [.36, .4, .36], '#7fc8ff', { brilho: .4 }), Sp([-.12, .52, .3], [.14, .2, .06], '#ffffff', { ink: 0, glow: true })];
+  const porta = (f: number) => [Bx([0, .5, 0], [.56, 1, .06], '#7a4a2e', { tex: 'planks' }), Bx([0, .5, -.01], [.68, 1.06, .04], '#f4f0e0'), Sp([.18, .48, .05], [.06, .06, .04], '#e0b23c', { ink: 0 })];
+  const cogumelo = (f: number) => [Cy([0, .3, 0], [.25, .6, .25], '#f4eedd'), Sp([0, .62, 0], [1, .55, 1], '#d6403a'), ...([[-.2, .78, .3], [.22, .74, .28], [0, .86, -.1]] as Vec3[]).map(p => Sp(p, [.14, .1, .14], '#ffffff', { ink: 0 }))];
+  const pedra = (f: number) => [Sp([0, .3, 0], [1, .62, .8], '#9a948a', { tex: 'stone' }), Sp([.4, .2, .2], [.5, .4, .45], '#8a847a', { tex: 'stone' })];
+  const cadeira = (f: number) => [Bx([0, .46, 0], [.46, .06, .46], '#a5703f', { tex: 'planks' }), ...[-.19, .19].flatMap(x => [-.19, .19].map(z => Bx([x, .22, z], [.05, .44, .05], '#7a4a2e'))),
     Bx([0, .78, -.21], [.46, .6, .05], '#a5703f', { tex: 'planks' })];
-  const caderno = f => [Bx([0, .025, 0], [1, .05, .72], '#2f6fd6'), Bx([.03, .055, 0], [.9, .02, .66], '#fffaf0', { ink: 0 }), Bx([-.47, .03, 0], [.07, .06, .74], '#d6403a'), Cy([.25, .08, .1], [.03, .5, .03], '#e0b23c', { rz: 1.4 })];
-  const escrivaninha = f => [Bx([0, .72, 0], [1.1, .06, .6], '#a5703f', { tex: 'planks' }), ...[-.5, .5].flatMap(x => [-.25, .25].map(z => Bx([x, .35, z], [.06, .7, .06], '#7a4a2e'))),
+  const caderno = (f: number) => [Bx([0, .025, 0], [1, .05, .72], '#2f6fd6'), Bx([.03, .055, 0], [.9, .02, .66], '#fffaf0', { ink: 0 }), Bx([-.47, .03, 0], [.07, .06, .74], '#d6403a'), Cy([.25, .08, .1], [.03, .5, .03], '#e0b23c', { rz: 1.4 })];
+  const escrivaninha = (f: number) => [Bx([0, .72, 0], [1.1, .06, .6], '#a5703f', { tex: 'planks' }), ...[-.5, .5].flatMap(x => [-.25, .25].map(z => Bx([x, .35, z], [.06, .7, .06], '#7a4a2e'))),
     Bx([.33, .5, 0], [.4, .38, .56], '#8a5a3a', { tex: 'planks' }), Bx([.33, .5, .29], [.3, .06, .02], '#e0b23c', { ink: 0 })];
   type Pronto = [RegExp, (f: number) => Peca[], number, (0 | 1 | boolean)?, (0 | 1 | boolean)?, (0 | 1 | boolean)?];
   const PRONTOS: Pronto[] = [
@@ -41,46 +41,46 @@
   ];
   if (window.PRONTOS_EXTRA) PRONTOS.push(...window.PRONTOS_EXTRA);   // objetos a mais (pecas-extra.js)
   // acoes.js já tem móveis e aparelhos: piano, computador, fogão, cama, mesa, TV...
-  const DE_ACOES = { piano: 1.3, computador: 1.4, fogao: 1.1, cama: .9, mesa: .9, tv: 1.2, plantas: .9, caixas: 1.1, microfone: 1.7, musculacao: 1.5, pintar: 1.6 };
+  const DE_ACOES: Record<string, number> = { piano: 1.3, computador: 1.4, fogao: 1.1, cama: .9, mesa: .9, tv: 1.2, plantas: .9, caixas: 1.1, microfone: 1.7, musculacao: 1.5, pintar: 1.6 };
   // ---------- receitas criadas pelo Claude (guardadas no aparelho) ----------
   const RECEITAS: Record<string, Receita2D> = {}; // chave normalizada -> {nome, altura, chata, pecas}
   const DB = 'ssc_receitas', ST = 'r';
   const abre = () => new Promise<IDBDatabase>((ok, no) => { try { const r = indexedDB.open(DB, 1); r.onupgradeneeded = () => r.result.createObjectStore(ST, { keyPath: 'chave' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } });
   async function carrega() { try { const d = await abre(); const L = await new Promise<Receita2D[]>(ok => { const q = d.transaction(ST).objectStore(ST).getAll(); q.onsuccess = () => ok(q.result || []); q.onerror = () => ok([]); }); for (const r of L) RECEITAS[r.chave] = r; } catch (e) { } return RECEITAS; }
-  async function guarda(r) { RECEITAS[r.chave] = r; try { const d = await abre(); await new Promise(ok => { const t = d.transaction(ST, 'readwrite'); t.objectStore(ST).put(r); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { } }
-  async function apaga(chave) { delete RECEITAS[chave]; try { const d = await abre(); await new Promise(ok => { const t = d.transaction(ST, 'readwrite'); t.objectStore(ST).delete(chave); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { } }
+  async function guarda(r: any) { RECEITAS[r.chave] = r; try { const d = await abre(); await new Promise(ok => { const t = d.transaction(ST, 'readwrite'); t.objectStore(ST).put(r); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { } }
+  async function apaga(chave: any) { delete RECEITAS[chave]; try { const d = await abre(); await new Promise(ok => { const t = d.transaction(ST, 'readwrite'); t.objectStore(ST).delete(chave); t.oncomplete = ok; t.onerror = ok; }); } catch (e) { } }
   const carregou = carrega();
-  const chaveDe = nome => norm(nome).replace(/\b(gigantes?|enormes?|grandes?|pequen[oa]s?|altas?|altos?|minuscul[oa]s?)\b/g, '').replace(/\s+/g, ' ').trim();
+  const chaveDe = (nome: string) => norm(nome).replace(/\b(gigantes?|enormes?|grandes?|pequen[oa]s?|altas?|altos?|minuscul[oa]s?)\b/g, '').replace(/\s+/g, ' ').trim();
   // valida o que o Claude mandou: só formas conhecidas, números finitos e no máximo 60 peças
   const COR = /^#[0-9a-f]{6}$/i, FORMAS = new Set(['box', 'sph', 'cyl', 'cone', 'roof']);
-  function validaReceita(nome, j) {
+  function validaReceita(nome: string, j: any) {
     if (j && Array.isArray(j.formas)) return valida2D(nome, j);
     if (ehVivo(nome)) return null;   // ser vivo em 3D é recusado
-    if (!j || !Array.isArray(j.pecas) || !j.pecas.length) return null; const num = v => typeof v === 'number' && isFinite(v) && Math.abs(v) < 100;
-    const pecas = j.pecas.slice(0, 60).filter(o => o && FORMAS.has(o.m || 'box') && Array.isArray(o.p) && Array.isArray(o.s) && o.p.length === 3 && o.s.length === 3 && o.p.every(num) && o.s.every(v => num(v) && v > 0) && COR.test(o.c || ''))
-      .map(o => ({ m: o.m || 'box', p: o.p, s: o.s, c: o.c, ...(num(o.ry) ? { ry: o.ry } : {}), ...(num(o.rz) ? { rz: o.rz } : {}), ...(o.glow ? { glow: true } : {}) }));
+    if (!j || !Array.isArray(j.pecas) || !j.pecas.length) return null; const num = (v: any) => typeof v === 'number' && isFinite(v) && Math.abs(v) < 100;
+    const pecas = j.pecas.slice(0, 60).filter((o: OpcoesDesenho) => o && FORMAS.has(o.m || 'box') && Array.isArray(o.p) && Array.isArray(o.s) && o.p.length === 3 && o.s.length === 3 && o.p.every(num) && o.s.every((v: any) => num(v) && v > 0) && COR.test(o.c || ''))
+      .map((o: OpcoesDesenho) => ({ m: o.m || 'box', p: o.p, s: o.s, c: o.c, ...(num(o.ry) ? { ry: o.ry } : {}), ...(num(o.rz) ? { rz: o.rz } : {}), ...(o.glow ? { glow: true } : {}) }));
     if (pecas.length < 2) return null; const alt = num(j.altura) && j.altura > 0 ? j.altura : 1;
     return { chave: chaveDe(nome), nome: String(j.nome || nome).slice(0, 40), altura: alt, chata: !!j.chata, pecas, quando: Date.now() };
   }
   // REGRA DO ESTÚDIO: cenário e objetos são 3D; tudo o que é vivo é desenho 2D no traço dos personagens.
   // Receita 2D criada pela IA: formas no espaço 600x1000 (chão em y=975, de lado, virado para a direita).
   const T2 = new Set(['elipse', 'circulo', 'poli', 'linha']);
-  function valida2D(nome, j) {
-    if (!j || !Array.isArray(j.formas) || !j.formas.length) return null; const n = v => typeof v === 'number' && isFinite(v) && v > -200 && v < 1200, pt = q => Array.isArray(q) && q.length === 2 && q.every(n);
-    const formas = j.formas.slice(0, 70).filter(f => f && T2.has(f.t) && (f.t === 'linha' || COR.test(f.cor || '')) && (
+  function valida2D(nome: string, j: any) {
+    if (!j || !Array.isArray(j.formas) || !j.formas.length) return null; const n = (v: any) => typeof v === 'number' && isFinite(v) && v > -200 && v < 1200, pt = (q: any) => Array.isArray(q) && q.length === 2 && q.every(n);
+    const formas = j.formas.slice(0, 70).filter((f: any) => f && T2.has(f.t) && (f.t === 'linha' || COR.test(f.cor || '')) && (
       f.t === 'elipse' ? [f.x, f.y, f.rx, f.ry].every(n) && f.rx > 0 && f.ry > 0 : f.t === 'circulo' ? [f.x, f.y, f.r].every(n) && f.r > 0 : Array.isArray(f.p) && f.p.length >= 2 && f.p.length <= 40 && f.p.every(pt)))
-      .map(f => ({ t: f.t, cor: COR.test(f.cor || '') ? f.cor : INK, ...(f.t === 'elipse' ? { x: f.x, y: f.y, rx: f.rx, ry: f.ry, rot: n(f.rot) ? f.rot : 0 } : f.t === 'circulo' ? { x: f.x, y: f.y, r: f.r } : { p: f.p, w: n(f.w) ? Math.max(3, Math.min(40, f.w)) : 10 }), ...(f.sem_contorno ? { sc: 1 } : {}) }));
+      .map((f: any) => ({ t: f.t, cor: COR.test(f.cor || '') ? f.cor : INK, ...(f.t === 'elipse' ? { x: f.x, y: f.y, rx: f.rx, ry: f.ry, rot: n(f.rot) ? f.rot : 0 } : f.t === 'circulo' ? { x: f.x, y: f.y, r: f.r } : { p: f.p, w: n(f.w) ? Math.max(3, Math.min(40, f.w)) : 10 }), ...(f.sem_contorno ? { sc: 1 } : {}) }));
     if (formas.length < 3) return null;
-    const olhos = (Array.isArray(j.olhos) ? j.olhos : []).filter(o => Array.isArray(o) && o.length >= 2 && o.slice(0, 3).every(n)).slice(0, 4).map(o => [o[0], o[1], o[2] > 0 ? Math.min(40, o[2]) : 20]);
-    let topo = 975; for (const f of formas) topo = Math.min(topo, f.t === 'elipse' ? f.y - f.ry : f.t === 'circulo' ? f.y - f.r : Math.min(...f.p.map(q => q[1])));
+    const olhos = (Array.isArray(j.olhos) ? j.olhos : []).filter((o: OpcoesDesenho) => Array.isArray(o) && o.length >= 2 && o.slice(0, 3).every(n)).slice(0, 4).map((o: OpcoesDesenho) => [o[0], o[1], o[2] > 0 ? Math.min(40, o[2]) : 20]);
+    let topo = 975; for (const f of formas) topo = Math.min(topo, f.t === 'elipse' ? f.y - f.ry : f.t === 'circulo' ? f.y - f.r : Math.min(...f.p.map((q: any) => q[1])));
     const alt = n(j.altura) && j.altura > 0 ? j.altura : .5;
     return { chave: chaveDe(nome), nome: String(j.nome || nome).slice(0, 40), doisD: true, altura: alt, topo: Math.max(0, Math.min(940, topo)), formas, olhos, voa: !!j.voa, quando: Date.now() };
   }
-  function desenha2D(c, r, o) {
+  function desenha2D(c: Ctx, r: any, o: OpcoesDesenho) {
     const t = (o && o.t) || 0, b = Math.sin(t * .3) * 6 + (r.voa ? Math.sin(t * .2) * 14 : 0); c.save(); c.translate(0, b);
     for (const f of r.formas) {
       if (f.t === 'linha') { line(c, f.p, f.w + 8, INK); if (f.cor !== INK) line(c, f.p, f.w, f.cor); continue; }
-      blob(c, f.cor, () => { if (f.t === 'elipse') c.ellipse(f.x, f.y, f.rx, f.ry, f.rot || 0, 0, 7); else if (f.t === 'circulo') c.arc(f.x, f.y, f.r, 0, 7); else { c.moveTo(...f.p[0]); f.p.slice(1).forEach(q => c.lineTo(...q)); c.closePath(); } }, f.sc ? 0 : 14);
+      blob(c, f.cor, () => { if (f.t === 'elipse') c.ellipse(f.x, f.y, f.rx, f.ry, f.rot || 0, 0, 7); else if (f.t === 'circulo') c.arc(f.x, f.y, f.r, 0, 7); else { c.moveTo(f.p[0][0], f.p[0][1]); f.p.slice(1).forEach((q: number[]) => c.lineTo(q[0], q[1])); c.closePath(); } }, f.sc ? 0 : 14);
     }
     for (const [x, y, rr] of r.olhos || []) olhoBicho(c, x, y, (o && o.face) || 'neutro', (o && o.lid) ?? 1, rr);
     c.restore();
@@ -92,9 +92,9 @@
     [/\b(caracol|caramujo|lesma)\b/, 'caracol'], [/\b(porco|porquinho)\b/, 'porco'], [/\b(boi|touro)\b/, 'boi'],
     [/\b(bebe|nenem)\b/, 'bebe'], [/\b(menina|garota)\b/, 'menina'], [/\b(crianca|criancas|menino|garoto)\b/, 'crianca'], [/\b(idosa|vovozinha)\b/, 'idosa'], [/\b(idoso|vovo|avo)\b/, 'idoso'], [/\b(mulher|moca|senhora)\b/, 'mulher'], [/\b(homem|rapaz|senhor|pessoa|pessoas|gente)\b/, 'cidadao']];
   const VIVO_RE = /\b(bicho|animal|inseto|mosca|mosquito|grilo|gafanhoto|barata|lagarta|vagalume|libelula|cigarra|besouro|cupim|escorpiao|caranguejo|siri|polvo|lula|agua-?viva|estrela-do-mar|tubarao|baleia|golfinho|foca|pinguim|urso|leao|tigre|onca|lobo|raposa|macaco|gorila|elefante|girafa|zebra|hipopotamo|rinoceronte|camelo|canguru|coala|panda|esquilo|hamster|ovelha|cabra|bode|lhama|veado|cervo|jacare|crocodilo|lagarto|camaleao|dinossauro|dragao|coruja|aguia|gaviao|papagaio|arara|tucano|beija-?flor|gaivota|morcego|unicornio|alien|extraterrestre|fantasma|monstro|zumbi)\b/;
-  const ehVivo = nome => VIVO_RE.test(norm(nome)) || VIVOS.some(([re]) => re.test(norm(nome)));
+  const ehVivo = (nome: string) => VIVO_RE.test(norm(nome)) || VIVOS.some(([re]) => re.test(norm(nome)));
   const GENTE_IDS = new Set(['bebe', 'menina', 'crianca', 'idosa', 'idoso', 'mulher', 'cidadao']);
-  const ehBicho = txt => VIVO_RE.test(norm(txt)) || VIVOS.some(([re, id]) => !GENTE_IDS.has(id) && re.test(norm(txt)));
+  const ehBicho = (txt: string) => VIVO_RE.test(norm(txt)) || VIVOS.some(([re, id]) => !GENTE_IDS.has(id) && re.test(norm(txt)));
   // veículos e bichos grandes do estúdio (desenho 2D, em tamanho real ao lado do personagem)
   const VEICULOS: [RegExp, string][] = [[/\b(onibus|micro-?onibus|busao)\b/, 'onibus'], [/\b(taxi)\b/, 'taxi'], [/\b(ambulancia)\b/, 'ambulancia'], [/\b(viatura|carro de policia)\b/, 'viatura'], [/\b(carro|automovel)\b/, 'carro_sedan'],
     [/\b(moto|motocicleta)\b/, 'moto_esportiva'], [/\b(bicicleta|bike)\b/, 'bicicleta'], [/\b(aviao)\b/, 'aviao_comercial'], [/\b(helicoptero)\b/, 'helicoptero_resgate'],
@@ -120,14 +120,14 @@
     if (window.OBJETOS) { const o = OBJETOS.resolve(nome, false); if (o && o.emoji) return { tipo: 'emoji', emoji: o.emoji, tam: .4 * (o.sz || 1) }; }
     return null;
   }
-  const existe = nome => !!resolve(nome);
+  const existe = (nome: string) => !!resolve(nome);
   // ---------- sombra viva e reflexo: copiam o desenho do personagem principal ----------
   const OFF = typeof document !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: 600, height: 1000 }) : null;
-  const desenhoDe = (ch: Personagem): ((c: Ctx, o: any) => void) => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo);
-  const desenhaHeroi = (c, a0, f) => { if (!a0) return; if (a0.draw) a0.draw(c); else drawChar(c, { ...a0.o, t: f }); };
+  const desenhoDe = (ch: Personagem): ((c: Ctx, o: OpcoesDesenho) => void) => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo);
+  const desenhaHeroi = (c: Ctx, a0: any, f: number) => { if (!a0) return; if (a0.draw) a0.draw(c); else drawChar(c, { ...a0.o, t: f }); };
   // "versões derivadas": a sombra, o clone, a estátua e o fantasma de alguém são o PRÓPRIO desenho dele, transformado. Vale para qualquer sujeito.
-  const MODO = { sombra: 'sombra', silhueta: 'sombra', clone: 'clone', gemeo: 'clone', gemea: 'clone', duplo: 'clone', sosia: 'clone', copia: 'clone', estatua: 'estatua', fantasma: 'fantasma', espirito: 'fantasma' };
-  function desenhaDerivado(c, sub, modo, e, f) {
+  const MODO: Record<string, string> = { sombra: 'sombra', silhueta: 'sombra', clone: 'clone', gemeo: 'clone', gemea: 'clone', duplo: 'clone', sosia: 'clone', copia: 'clone', estatua: 'estatua', fantasma: 'fantasma', espirito: 'fantasma' };
+  function desenhaDerivado(c: Ctx, sub: any, modo: string, e: any, f: number) {
     if (!OFF || !sub) return; const x = OFF.getContext('2d')!; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 600, 1000); x.save(); sub.draw(x, f); x.restore();
     if (modo === 'sombra') { x.globalCompositeOperation = 'source-in'; x.fillStyle = '#1a1228'; x.fillRect(0, 0, 600, 1000); }                       // tudo vira silhueta escura
     else if (modo === 'estatua') { x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(150,157,168,.8)'; x.fillRect(0, 0, 600, 1000); }   // cinza de pedra, mantém os traços
@@ -139,15 +139,15 @@
     c.drawImage(OFF, 0, 0); c.restore();
   }
   // quem é o sujeito: um bicho citado ("sombra do gato"), o segundo personagem, ou o personagem principal
-  function sujeitoDe(rest, fl, r, a0, s) {
+  function sujeitoDe(rest: string, fl: string, r: any, a0: any, s: any) {
     const alvo = norm(rest || '');
-    if (alvo) for (const [re, id] of [...VIVOS, ...VEICULOS.filter(([, i]) => ['gato', 'cachorro', 'cavalo', 'vaca'].includes(i))]) if (re.test(alvo) && CHARS[id] && CHARS[id].draw) { const ch = CHARS[id]; return { draw: (c, f) => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...(ch.o || {}), t: f }), h: 1.65 * (ch.escala || 1) }; }
+    if (alvo) for (const [re, id] of [...VIVOS, ...VEICULOS.filter(([, i]) => ['gato', 'cachorro', 'cavalo', 'vaca'].includes(i))]) if (re.test(alvo) && CHARS[id] && CHARS[id].draw) { const ch = CHARS[id]; return { draw: (c: Ctx, f: number) => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...(ch.o || {}), t: f }), h: 1.65 * (ch.escala || 1) }; }
     const a1 = r.actors[1], n2 = s.p2 && CHARS[s.p2] ? norm(CHARS[s.p2].nome || '') : '', n1 = s.p1 && CHARS[s.p1] ? norm(CHARS[s.p1].nome || '') : '';
-    if (a1 && n2 && (alvo.includes(n2) || (fl.includes(n2) && !(n1 && fl.includes(n1))))) return { draw: (c, f) => desenhaHeroi(c, a1, f), h: a1.h };
-    return { draw: (c, f) => desenhaHeroi(c, a0, f), h: a0.h };
+    if (a1 && n2 && (alvo.includes(n2) || (fl.includes(n2) && !(n1 && fl.includes(n1))))) return { draw: (c: Ctx, f: number) => desenhaHeroi(c, a1, f), h: a1.h };
+    return { draw: (c: Ctx, f: number) => desenhaHeroi(c, a0, f), h: a0.h };
   }
   // o próprio personagem vira estátua / fantasma ("virou estátua", "virou fantasma"): troca o desenho dele
-  function tingirAtor(a, modo, f) { if (!a || a._tingido) return; a._tingido = 1; const d0 = a.draw; a.draw = c => desenhaDerivado(c, { draw: (x, ff) => d0 ? d0(x) : drawChar(x, { ...a.o, t: ff }) }, modo, 1, f || 0); }
+  function tingirAtor(a: any, modo: string, f: number) { if (!a || a._tingido) return; a._tingido = 1; const d0 = a.draw; a.draw = (c: Ctx) => desenhaDerivado(c, { draw: (x: Ctx, ff: number) => d0 ? d0(x) : drawChar(x, { ...a.o, t: ff }) }, modo, 1, f || 0); }
   // gatilhos: o que a fala cita e o motor sabe mostrar entra na cena mesmo que a direção de arte tenha esquecido
   const SOMBRA_VIVA = /\b(sombra (dele|dela|de si|do (homem|menino|rapaz|cara|garoto|personagem|protagonista)|igual|identica|tomou|ganhou|levantou|se levantou|ergueu|virou|ficou|comecou|estava|seguiu|copiou|criou vida|ganha vida)|(sua|minha|a propria|uma|essa|aquela) sombra\b(?! d[aeo]s? (arvore|predio|casa|nuvem|poste|muro|ponte|montanha)))/;
   const GATILHOS: [RegExp, string][] = [[/\bespelho/, 'espelho'], [SOMBRA_VIVA, 'sombra do personagem'],
@@ -157,10 +157,10 @@
   const INANIMADO = /^(arvore|arvores|predio|casa|nuvem|nuvens|poste|muro|ponte|montanha|chao|calcada|medo|passado|futuro|duvida|tempo|mal|destino|noite|dia|silencio|sol|lua|ceu|mundo|vida|morte|rua|guarda|chapeu|janela|porta|parede|mesa|cadeira|bosque|floresta|mar|rio)$/;
   const VIROU_ESTATUA = /\b(virou|ficou|se transformou em|transformou-se em) (uma |de )?(estatua|pedra)\b/, VIROU_FANTASMA = /\b(virou|ficou|se transformou em|transformou-se em) (um )?fantasma\b/;
   // ---------- montar os itens na cena ----------
-  function emojiAtor(emoji, p, h) { return ator({}, p, h, { draw: c => { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
+  function emojiAtor(emoji: any, p: any, h: number) { return ator({}, p, h, { draw: (c: Ctx) => { c.save(); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '600px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif';
     c.shadowColor = INK; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; c.shadowOffsetX = Math.cos(a) * 10; c.shadowOffsetY = Math.sin(a) * 10; c.fillText(emoji, 300, 700); } c.shadowColor = 'transparent'; c.fillText(emoji, 300, 700); c.restore(); } }); }
   function posicoes(it: ItemCena, n: number, base: Vec3, hc: number, larg: number, sd: number): Vec3[] {
-    const [x, , z] = base, onde = norm(it.onde || 'perto'), R = (i, k) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233 + sd) * 43758.5453; return v - Math.floor(v); };
+    const [x, , z] = base, onde = norm(it.onde || 'perto'), R = (i: number, k: number) => { const v = Math.sin((i + 1) * 12.9898 + k * 78.233 + sd) * 43758.5453; return v - Math.floor(v); };
     const lado = /esquerd/.test(onde) ? -1 : /direit/.test(onde) ? 1 : (sd % 2 ? 1 : -1), gap = .3 * hc + .55 * larg;
     const dentro = (p: Vec3): Vec3 => { const c = CAM_MEIO; if (!c || !c.pos || /ceu|alto|cima|fundo|atras|longe/.test(onde)) return p; const dz = Math.max(1.2, c.pos[2] - p[2]), hw = Math.tan((c.fov || 40) * Math.PI / 360) * dz * .5625 * .84, mx = Math.max(.05, hw - larg * .65), cx = c.at[0];
       return [cx + Math.max(-mx, Math.min(mx, p[0] - cx)), p[1], p[2]]; };
@@ -208,7 +208,7 @@
     if (/sentad/.test(norm(s.vis.postura || '')) && itens.some(x => DE_MESA.test(norm(x.nome || ''))) && !itens.some(x => /\bmesa|escrivaninha/.test(norm(x.nome || ''))))
       itens = [{ nome: 'escrivaninha', tamanho: 0, onde: 'lado', qtd: 1, _mesa: 1 }, ...itens];
     {
-      const fl2 = norm(s.fala || ''), tem = re => itens.some(x => re.test(norm(x.nome || '')));
+      const fl2 = norm(s.fala || ''), tem = (re: RegExp) => itens.some(x => re.test(norm(x.nome || '')));
       // "sombra / clone / estátua / fantasma de <alguém>": vale para qualquer ser (o gato, ela, o cachorro...), menos coisas sem forma própria
       for (const m of fl2.matchAll(DERIV_DE)) { const k = m[1], y = m[2]; if (INANIMADO.test(y) || tem(new RegExp(k))) continue; itens = [...itens, { nome: `${k} do ${y}`, tamanho: 0, onde: 'lado', qtd: 1 }]; }
       for (const [re, nome] of GATILHOS) if (re.test(fl2) && !tem(new RegExp(nome.split(' ')[0].replace(/ã/g, 'a')))) itens = [...itens, { nome, tamanho: 0, onde: 'lado', qtd: 1 }];
@@ -229,7 +229,7 @@
         (r.near || (r.near = [])).push(...at(moldura, px, pz));
         // o reflexo é o próprio personagem (2D), espelhado, desenhado por cima do vidro e cortado pela moldura
         const suj = sujeitoDe(it.nome.replace(/^espelho/i, ''), norm(s.fala || ''), r, a0, s), hA = Hf * 1.1, k = 1000 / hA, gx0 = 300 - (Wf / 2 - b) * k, gx1 = 300 + (Wf / 2 - b) * k, gy0 = 975 - (Hf - b) * k, gy1 = 975 - b * k, gw = gx1 - gx0, gh = gy1 - gy0;
-        r.actors.push(Object.assign(ator({ t: f }, [px, 0, pz + d / 2 + .03], hA, { draw: c => {
+        r.actors.push(Object.assign(ator({ t: f }, [px, 0, pz + d / 2 + .03], hA, { draw: (c: Ctx) => {
           c.save(); c.beginPath(); c.rect(gx0, gy0, gw, gh); c.clip();
           const g = c.createLinearGradient(gx0, gy0, gx1, gy1); g.addColorStop(0, 'rgba(205,232,248,.92)'); g.addColorStop(1, 'rgba(160,200,225,.92)'); c.fillStyle = g; c.fillRect(gx0, gy0, gw, gh);
           const sc = Math.min(gh * .8 / 800, gw * .9 / 340); c.save(); c.translate(gx0 + gw / 2, gy1 - gh * .03); c.scale(-sc, sc); c.translate(-300, -975); c.globalAlpha = .93; suj.draw(c, f); c.restore();
@@ -239,7 +239,7 @@
         const sub = sujeitoDe(res.rest, norm(s.fala || ''), r, a0, s), dir = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : (sd % 2 ? 1 : -1), p = [base[0] + dir * .62, 0, base[2] + (res.modo === 'clone' ? 0 : 0)];
         const e = CURVA.suave(lim(f / Math.max(1, (n || 60) * .55)));   // a sombra levanta do chão na primeira metade da cena
         if (r.cam && !r._camEsp) { r._camEsp = 1; const dx = (p[0] - base[0]) * .5; r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2] + .9], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] }; }
-        r.actors.push(Object.assign(ator({ t: f }, [p[0], 0, p[2] - (res.modo === 'sombra' ? .15 : 0)], sub.h, { draw: c => desenhaDerivado(c, sub, res.modo, e, f) }), { gray: r.gray || 0, shadow: res.modo === 'sombra' || res.modo === 'fantasma' ? false : undefined }));
+        r.actors.push(Object.assign(ator({ t: f }, [p[0], 0, p[2] - (res.modo === 'sombra' ? .15 : 0)], sub.h, { draw: (c: Ctx) => desenhaDerivado(c, sub, res.modo, e, f) }), { gray: r.gray || 0, shadow: res.modo === 'sombra' || res.modo === 'fantasma' ? false : undefined }));
         continue; }
       if (res.tipo === 'vivo2d' || (res.tipo === 'char' && !(CHARS[res.id].move && !CHARS[res.id].voa && !CHARS[res.id].navega))) {
         const rid = res.tipo === 'char' ? res.id : '', rrec = (res.tipo === 'vivo2d' ? res.rec : undefined) as Receita2D;
@@ -250,7 +250,7 @@
           const aero = !!(ch && ch.move && ch.voa);
           if (emVoo) { v = FIS.voo({ id: ch ? rid : null, inseto: /^(abelha|borboleta)$/.test(rid) }, flv, f, n, p, hc, i, 0, it.vista); o.voo = !aero && v.voo; o.fly = v.voo; o.t = f; pp = [base[0] + v.x, v.y, base[2] + v.z]; if (v.vista) { o.vista = v.vista; o.dirz = v.vista === 'frente' ? 1 : -1; } }
           if (!emVoo && ch && ch.navega && window.FIS) { const ag = FIS.angulo(flv, it.vista); if (ag === 'frente' || ag === 'tras') { o.vista = ag; o.dirz = ag === 'frente' ? 1 : -1; } }
-          let dr = !ch ? { draw: c => desenha2D(c, rrec, o) } : ch.draw ? { draw: c => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...o }) } : undefined;   // gente usa o desenho padrão dos personagens
+          let dr = !ch ? { draw: (c: Ctx) => desenha2D(c, rrec, o) } : ch.draw ? { draw: (c: Ctx) => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...o }) } : undefined;   // gente usa o desenho padrão dos personagens
           if (v && dr) { const d0 = dr.draw, v2: ResultadoVoo = v; dr = { draw: c => { c.save(); if (v2.dir < 0 && !v2.vista) { c.translate(600, 0); c.scale(-1, 1); } if (v2.pitch) { c.translate(300, 800); c.rotate(-v2.pitch); c.translate(-300, -800); }
             window.__VOO = aero && !v2.gear; try { d0(c); } finally { window.__VOO = false; } c.restore(); } }; }
           r.actors.push(Object.assign(ator(o, pp, v && v.esc ? h * v.esc : h, dr), { gray: r.gray || 0 })); });
@@ -262,10 +262,10 @@
           const vai = /\b(passou|passa|passando|foi embora|partiu|partindo|se afast\w*|sumiu|arrancou|saiu)\b/.test(norm(s.fala || '') + ' ' + norm(it.onde || '')), dz = vai ? -1 : 1;
           const k = lim(f / Math.max(1, (n || 60) * .8 - 1)), arr = /\b(arrancou|partiu|saiu|largou)\b/.test(norm(s.fala || '')), e = window.FIS ? (vai ? (arr ? FIS.arranca(k) : k) : FIS.chega(k)) : 1 - Math.pow(1 - k, 2.4), ld = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : lado;
           for (let i = 0; i < Math.min(qtd, 3); i++) { const z = (dz > 0 ? base[2] - 22 + (22 - Math.max(2.8, h * .42)) * e : base[2] - 2.8 - 17 * e) - i * 7, oo = { ...o, dirz: dz, t: dz > 0 ? e * 70 : f };
-            r.actors.push(Object.assign(ator(oo, [Math.min(qtd, 3) > 1 ? (i % 2 ? .45 : -.45) * ld : 0, 0, z], h, ch.draw ? { draw: c => desenhoDe(ch)(c, { ...oo }) } : undefined), { gray: r.gray || 0 })); }
+            r.actors.push(Object.assign(ator(oo, [Math.min(qtd, 3) > 1 ? (i % 2 ? .45 : -.45) * ld : 0, 0, z], h, ch.draw ? { draw: (c: Ctx) => desenhoDe(ch)(c, { ...oo }) } : undefined), { gray: r.gray || 0 })); }
           continue;
         }
-        for (const [i, p] of posicoes({ ...it, onde: /fundo|atras|longe|direit|esquerd/.test(norm(it.onde || '')) ? it.onde : 'atrás' }, Math.min(qtd, 3), base, hc, comp, sd).entries()) { const pp: Vec3 = [base[0] + lado * (.15 * comp + i * comp * .9) * (/esquerd/.test(norm(it.onde || '')) ? -1 : 1), 0, base[2] - Math.max(1.4, comp * .95) - i * .5]; r.actors.push(Object.assign(ator(o, pp, h, ch.draw ? { draw: c => desenhoDe(ch)(c, { ...o }) } : undefined), { gray: r.gray || 0 })); } continue; }
+        for (const [i, p] of posicoes({ ...it, onde: /fundo|atras|longe|direit|esquerd/.test(norm(it.onde || '')) ? it.onde : 'atrás' }, Math.min(qtd, 3), base, hc, comp, sd).entries()) { const pp: Vec3 = [base[0] + lado * (.15 * comp + i * comp * .9) * (/esquerd/.test(norm(it.onde || '')) ? -1 : 1), 0, base[2] - Math.max(1.4, comp * .95) - i * .5]; r.actors.push(Object.assign(ator(o, pp, h, ch.draw ? { draw: (c: Ctx) => desenhoDe(ch)(c, { ...o }) } : undefined), { gray: r.gray || 0 })); } continue; }
       if (res.tipo === 'emoji') { for (const p of posicoes(it, qtd, base, hc, tam, sd)) r.actors.push(Object.assign(emojiAtor(res.emoji, p, tam), { gray: r.gray || 0 })); continue; }
       if (res.tipo !== '3d') continue;   // (espelho ou sombra sem personagem na cena: nada a mostrar)
       if (/elevador/.test(norm(it.nome || '')) && window.CENAS_EXTRA && window.CENAS_EXTRA.elevador(norm(s.fala || ''))) continue;   // o elevador animado (cenas-extra) já está na cena
@@ -324,7 +324,7 @@
   // gotas gigantes: gotas grandes e contornadas caindo e estourando no chão
   { const _p = particles; particles = function (kind, f, n = 20, cor) {
       if (kind !== 'gotas') return _p(kind, f, n, cor);
-      for (let i = 0; i < n; i++) { const R = k => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, s = 26 + R(3) * 34, x = R(1) * W, ciclo = 50 + R(4) * 30, k = ((f + R(2) * ciclo) % ciclo) / ciclo, y = -100 + k * (H * .95);
+      for (let i = 0; i < n; i++) { const R = (k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, s = 26 + R(3) * 34, x = R(1) * W, ciclo = 50 + R(4) * 30, k = ((f + R(2) * ciclo) % ciclo) / ciclo, y = -100 + k * (H * .95);
         x2.save(); x2.translate(x, y); x2.lineWidth = 7; x2.strokeStyle = INK; x2.fillStyle = 'rgba(150,210,255,.85)'; x2.beginPath(); x2.moveTo(0, -s * 1.6); x2.quadraticCurveTo(s, 0, 0, s); x2.quadraticCurveTo(-s, 0, 0, -s * 1.6); x2.fill(); x2.stroke();
         x2.fillStyle = 'rgba(255,255,255,.8)'; x2.beginPath(); x2.ellipse(-s * .3, -s * .1, s * .15, s * .3, -.3, 0, 7); x2.fill(); x2.restore(); }
     }; }

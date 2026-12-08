@@ -2,15 +2,15 @@
 // olhos pretos ovais com brilho, boca de risquinho e perninhas pretas grossas com sapatinho oval. Sem quinas: tudo de ponta redonda.
 // Espaço 600x1000, chão em y=975, de lado e virado para a direita. O tamanho real de cada um (alvo) define a escala automaticamente.
 (() => {
-  const U = window.ANIMAIS_UTIL, OL = (c: Ctx, x: number, y: number, R: number, o: any) => U.olhoBoneco(c, x, y, R, (o && o.face) || 'neutro', (o && o.lid) ?? 1);
+  const U = window.ANIMAIS_UTIL, OL = (c: Ctx, x: number, y: number, R: number, o: OpcoesDesenho) => U.olhoBoneco(c, x, y, R, (o && o.face) || 'neutro', (o && o.lid) ?? 1);
   type Pt = [number, number];
   const E = (c: Ctx, x: number, y: number, rx: number, ry: number, cor: string, rot = 0, lw = 13) => blob(c, cor, () => c.ellipse(x, y, rx, ry, rot, 0, 7), lw);
   const Cc = (c: Ctx, x: number, y: number, r: number, cor: string, lw = 13) => blob(c, cor, () => c.arc(x, y, r, 0, 7), lw);
   const T = (c: Ctx, a: Pt, q: Pt, b: Pt, w: number, cor: string) => { curva(c, a, q, b, w + 12, INK); curva(c, a, q, b, w, cor); };      // traço grosso de ponta redonda com contorno
-  const boca = (c: Ctx, x: number, y: number, w: number, o: any) => { const f = (o && o.face) || 'neutro'; if (['contente', 'sorriso', 'riso'].includes(f)) curva(c, [x - w, y], [x, y + w * .7], [x + w, y], 8, INK); else line(c, [[x - w, y], [x + w, y]], 9, INK); };
+  const boca = (c: Ctx, x: number, y: number, w: number, o: OpcoesDesenho) => { const f = (o && o.face) || 'neutro'; if (['contente', 'sorriso', 'riso'].includes(f)) curva(c, [x - w, y], [x, y + w * .7], [x + w, y], 8, INK); else line(c, [[x - w, y], [x + w, y]], 9, INK); };
   const pe = (c: Ctx, x: number, yTop: number, w = 26, cor = INK, longe = false) => { const k = longe ? '#2a2a32' : cor; curva(c, [x, yTop], [x + 3, (yTop + 970) / 2], [x + 2, 962], w, k); c.fillStyle = k; c.beginPath(); c.ellipse(x + 8, 968, w * 1.2, w * .5, 0, 0, 7); c.fill(); };
   const R2 = (c: Ctx, x: number, y: number, w: number, h: number, cor: string, r = 30) => blob(c, cor, () => c.roundRect(x, y, w, h, r), 13);
-  const D: Record<string, { nome: string; alvo: [string, number]; draw: (c: Ctx, o: any) => void; extra?: object }> = {
+  const D: Record<string, { nome: string; alvo: [string, number]; draw: (c: Ctx, o: OpcoesDesenho) => void; extra?: object }> = {
     polvo: { nome: 'Polvo', alvo: ['h', .8], draw: (c, o) => { const t = o.t || 0; for (const [x, ex, ey, k] of [[205, 105, 940, 0], [240, 180, 960, 1], [275, 255, 965, 2], [325, 345, 965, 3], [360, 425, 960, 4], [395, 500, 935, 5]] as number[][]) T(c, [x, 640], [x + (ex - x) * .3 + Math.sin(t * .1 + k) * 14, 800], [ex, ey], 42, '#b05ad6');
       Cc(c, 300, 540, 160, '#b05ad6'); for (const [x, y, r] of [[230, 470, 14], [330, 450, 18], [375, 520, 11]]) Cc(c, x, y, r, '#d99bf0', 0); OL(c, 252, 560, 160, o); OL(c, 348, 560, 160, o); boca(c, 300, 628, 24, o); } },
     baleia: { nome: 'Baleia', alvo: ['w', 7], draw: (c, o) => { E(c, 70, 700, 56, 30, '#34578a', -.7); E(c, 70, 850, 56, 30, '#34578a', .7); E(c, 120, 775, 90, 48, '#34578a'); E(c, 290, 780, 250, 140, '#4a73ad');
