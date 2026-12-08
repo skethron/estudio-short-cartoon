@@ -283,7 +283,7 @@
             const pal = [lado < 0 ? 226 : 374, 532], alvo = h || [lado < 0 ? 172 : 428, 722], v = [alvo[0] - pal[0], alvo[1] - pal[1]], L = Math.hypot(v[0], v[1]) || 1, k = Math.min(1.38, 300 / L);
             return [clamp(ox + v[0] * k, 34, 566), clamp(412 + v[1] * k, 120, 940)];
         }; // a mão fica dentro do desenho
-        const mL = mao(212, o.armL, -1), mR = mao(388, o.armR, 1);
+        const shL = fem ? 226 : 212, shR = fem ? 374 : 388, mL = mao(shL, o.armL, -1), mR = mao(shR, o.armR, 1);
         const braco = (ox, m, lado) => {
             const cot = [(ox + m[0]) / 2 + lado * 22, (412 + m[1]) / 2 + 16];
             const tubo = (lw, cor) => { c.beginPath(); c.moveTo(ox, 418); c.quadraticCurveTo(cot[0], cot[1], m[0], m[1] - 6); c.lineWidth = lw; c.strokeStyle = cor; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
@@ -301,16 +301,21 @@
             c.restore();
             parte(c, () => c.ellipse(m[0], m[1] + 6, 22, 25, 0, 0, 7), pele, m[0] - 22, m[0] + 22);
         };
-        braco(212, mL, -1);
+        // cabelo comprido cai ATRÁS do pescoço e dos ombros (o pescoço fica à mostra, desenhado por cima)
+        if (/longo/.test(o.style || '') && !o.back)
+            parte(c, () => { c.moveTo(184, 210); c.quadraticCurveTo(180, 78, 300, 74); c.quadraticCurveTo(420, 78, 416, 210); c.lineTo(424, 470); c.quadraticCurveTo(300, 500, 176, 470); c.closePath(); }, cab, 176, 424);
+        braco(shL, mL, -1);
         // tronco: ombros largos, cintura um pouco mais estreita; vestido abre em saia
         const tronco = () => {
             if (o.dress) {
-                c.moveTo(218, 392);
-                c.quadraticCurveTo(300, 370, 382, 392);
+                c.moveTo(226, 392);
+                c.quadraticCurveTo(300, 374, 374, 392);
+                c.quadraticCurveTo(388, 470, 372, 540);
                 c.lineTo(392, 560);
                 c.lineTo(420, 800);
                 c.quadraticCurveTo(300, 822, 180, 800);
                 c.lineTo(208, 560);
+                c.quadraticCurveTo(212, 470, 226, 392);
                 c.closePath();
             }
             else {
@@ -344,19 +349,17 @@
             c.fillStyle = 'rgba(255,255,255,.75)';
             c.fill();
         } // pontinhos brancos soltos na roupa
-        braco(388, mR, 1);
+        braco(shR, mR, 1);
         if (o.hold)
             o.hold(c, mR[0], mR[1]);
         // pescoço e cabeça (mandíbula mais larga que o crânio)
         c.translate(300, 230);
         c.rotate(o.tilt || 0);
         c.translate(-300, -230);
-        const t = (o.turn || 0) * 30, mand = kid ? .92 : 1 + rs(1) * .12 - (fem ? .1 : 0);
-        parte(c, () => c.roundRect(272, 330, 56, 70, 14), mistura(pele, '#8a4a3a', .15), 272, 328);
-        if (/longo/.test(o.style || '') && !o.back)
-            parte(c, () => c.roundRect(170, 150, 260, 300, [110, 110, 40, 40]), cab, 170, 430);
+        const t = (o.turn || 0) * 30, mand = kid ? .9 : fem ? .82 : 1 + rs(1) * .12;
+        parte(c, () => fem ? c.roundRect(280, 330, 40, 72, 12) : c.roundRect(272, 330, 56, 70, 14), mistura(pele, '#8a4a3a', .15), fem ? 280 : 272, fem ? 320 : 328);
         const cabeca = () => { c.moveTo(196, 186); c.quadraticCurveTo(198, 96, 300, 92); c.quadraticCurveTo(402, 96, 404, 186); c.quadraticCurveTo(300 + 128 * mand, 250, 300 + 118 * mand, 318); c.quadraticCurveTo(300 + 96 * mand, 372, 300, 374); c.quadraticCurveTo(300 - 96 * mand, 372, 300 - 118 * mand, 318); c.quadraticCurveTo(300 - 128 * mand, 250, 196, 186); c.closePath(); };
-        if (!o.back)
+        if (!o.back && !/longo/.test(o.style || ''))
             for (const d of [-1, 1])
                 parte(c, () => c.ellipse(300 + d * 124 * mand - t * .3, 236, 20, 32, d * .2, 0, 7), pele, 300 + d * 124 * mand - 22, 300 + d * 124 * mand + 22);
         parte(c, cabeca, o.back ? cab : pele, 300 - 130 * mand, 300 + 130 * mand, .16);
@@ -374,6 +377,9 @@
             tra(c, [[200, 200], [196, 236]], 9, cab);
             tra(c, [[400, 200], [404, 236]], 9, cab);
         }
+        if (sty === 'longo')
+            for (const d of [-1, 1])
+                parte(c, () => { const x0 = 300 + d * 112; c.moveTo(x0 - d * 4, 150); c.quadraticCurveTo(x0 + d * 22, 260, x0 + d * 10, 372); c.quadraticCurveTo(x0 - d * 14, 360, x0 - d * 22, 300); c.quadraticCurveTo(x0 - d * 20, 220, x0 - d * 4, 150); c.closePath(); }, cab, 300 + d * 112 - 24, 300 + d * 112 + 24);
         if (sty === 'coque')
             parte(c, () => c.arc(300, 72, 40, 0, 7), cab, 260, 340);
         if (sty === 'topete')
@@ -384,7 +390,7 @@
         // rosto: rugas, olhos, sobrancelhas, nariz, bochecha, boca e barba
         const fc = o.face || 'neutro', has = (re) => re.test(fc);
         const sup = has(/surpres|susto|chocad|maravilh/), bravo = has(/brav|furios|determin|maligno/), triste = has(/trist|chor|preocup|desapont|cansad/), um = has(/pensat|curios|desconf|confus|sarcas|malic/);
-        if (!kid) {
+        if (!kid && !fem) {
             tra(c, [[252 + t, 160], [300 + t, 154], [348 + t, 160]], 2.5, 'rgba(28,20,22,.45)');
             tra(c, [[264 + t, 176], [300 + t, 171], [336 + t, 176]], 2.5, 'rgba(28,20,22,.35)');
         } // rugas da testa
@@ -405,16 +411,24 @@
             c.fillStyle = TR;
             c.fill();
             c.restore();
-            tra(c, [[x - 22, ey - 9 * aberto], [x + 22, ey - 9 * aberto]], LWC + 1); // pálpebra de cima reta e pesada
-            if (!kid) {
+            tra(c, [[x - 22, ey - 9 * aberto], [x + 22, ey - 9 * aberto]], fem ? LWC : LWC + 1); // pálpebra de cima reta e pesada
+            if (fem) {
+                const dx = i ? 1 : -1;
+                tra(c, [[x + dx * 20, ey - 9 * aberto], [x + dx * 30, ey - 9 * aberto - 9]], 3.2);
+                tra(c, [[x + dx * 12, ey - 9 * aberto - 1], [x + dx * 19, ey - 9 * aberto - 10]], 3);
+            } // cílios
+            if (!kid && !fem) {
                 tra(c, [[x + (i ? 22 : -22), ey + 4], [x + (i ? 32 : -32), ey + 10]], 2, 'rgba(28,20,22,.5)');
                 tra(c, [[x + (i ? 22 : -22), ey + 10], [x + (i ? 31 : -31), ey + 18]], 2, 'rgba(28,20,22,.45)');
             } // pés de galinha
             const d = i ? 1 : -1, by = ey - 30 - (sup ? 12 : 0) - (um && i ? 10 : 0), inc = bravo ? 10 : triste ? -10 : 0;
             c.beginPath();
             c.moveTo(x - 24, by + (d < 0 ? 0 : inc));
-            c.lineTo(x + 24, by + (d < 0 ? inc : 0));
-            c.lineWidth = 9;
+            if (fem)
+                c.quadraticCurveTo(x, by - 10 + inc / 2, x + 24, by + (d < 0 ? inc : 0));
+            else
+                c.lineTo(x + 24, by + (d < 0 ? inc : 0));
+            c.lineWidth = fem ? 4.5 : 9;
             c.strokeStyle = mistura(cab, '#000000', .25);
             c.lineCap = 'round';
             c.stroke();
@@ -439,7 +453,7 @@
             }
         }
         // nariz grande, mais alaranjado, com narinas (formato muda de pessoa para pessoa)
-        const tn = sd % 3, nz = 1 + rs(3) * .3, nx = 300 + t * 1.2, nc = mistura(pele, '#d0623a', .28);
+        const tn = fem ? 0 : sd % 3, nz = fem ? .68 + rs(3) * .1 : 1 + rs(3) * .3, nx = 300 + t * 1.2, nc = mistura(pele, '#d0623a', .28);
         parte(c, () => { if (tn === 0)
             c.ellipse(nx, 262, 26 * nz, 30 * nz, 0, 0, 7);
         else if (tn === 1) {
@@ -483,6 +497,21 @@
             c.lineWidth = LWC;
             c.strokeStyle = TR;
             c.stroke();
+        }
+        else if (fem && !triste && !bravo) {
+            const sorri = has(/sorri|content|alivi|apaix|empolg|sonhad|convenc/), cur = sorri ? 12 : 3;
+            c.beginPath();
+            c.moveTo(mx - 22, my - 2);
+            c.quadraticCurveTo(mx - 8, my - 9, mx, my - 5);
+            c.quadraticCurveTo(mx + 8, my - 9, mx + 22, my - 2 - (sorri ? 2 : 0));
+            c.quadraticCurveTo(mx, my + cur + 8, mx - 22, my - 2);
+            c.closePath();
+            c.fillStyle = '#c4545a';
+            c.fill();
+            c.lineWidth = 3;
+            c.strokeStyle = TR;
+            c.stroke();
+            tra(c, [[mx - 20, my - 1], [mx, my + cur * .6], [mx + 20, my - 2]], 2.6);
         }
         else if (has(/sorri|content|alivi|apaix|empolg|sonhad|convenc/))
             tra(c, [[mx - 26, my - 4], [mx, my + 14], [mx + 26, my - 6]], LWC + 1);
