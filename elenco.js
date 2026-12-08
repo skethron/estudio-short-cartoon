@@ -2,7 +2,7 @@
 function olhoBicho(c,ex,ey,fa,lid,r=24){
  if(['sono','dormindo','cansado','aliviado'].includes(fa)||lid<.3){line(c,[[ex-r,ey],[ex+r,ey+4]],9,INK);}
  else if(['contente','riso','sorriso','convencido','gargalhada','empolgado','apaixonado','sonhador'].includes(fa)){c.strokeStyle=INK;c.lineWidth=9;c.lineCap='round';c.beginPath();c.arc(ex,ey+6,r*.9,3.5,6);c.stroke();}
- else{const R=['susto','surpresa','euforia','grito','chocado','nervoso','maravilhado'].includes(fa)?r*1.3:r;blob(c,'#fff',()=>c.ellipse(ex,ey,R,R*lid,0,0,7),10);dot(c,ex+4,ey+2,R<r*1.1?10:7);dot(c,ex+8,ey-3,3,'#fff');}
+ else{const R=['susto','surpresa','euforia','grito','chocado','nervoso','maravilhado'].includes(fa)?r*1.25:r;c.fillStyle=INK;c.beginPath();c.ellipse(ex,ey,R*.62,R*.86*lid,0,0,7);c.fill();dot(c,ex-R*.2,ey-R*.3*lid,Math.max(3,R*.2),'#fff');}   // olho do jovem: oval preto com brilho
  if(['bravo','desconfiado','furioso','maligno','determinado','sarcastico'].includes(fa))line(c,[[ex-r-6,ey-r-8],[ex+r+6,ey-r+10]],10,INK);
  if(['triste','chorando','desapontado','preocupado'].includes(fa))line(c,[[ex-r-4,ey-r+6],[ex+r+4,ey-r-14]],9,INK);
  if(fa==='pensativo')line(c,[[ex-r-4,ey-r-8],[ex+r+4,ey-r-10]],8,INK);}
