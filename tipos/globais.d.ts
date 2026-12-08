@@ -77,3 +77,8 @@ declare const FIS: FisicaAPI;
 declare const ENVS: Record<string, (f: number) => any>;
 declare const ball: any, box: any, cyl: any, cone: any, ground: any, hills: any, textCard: any;
 interface Window { VALIDA: { item(v: unknown): ItemCena | null; itens(v: unknown, max?: number): ItemCena[]; direcao(j: unknown, n: number, mundos: Record<string, string>): { dados: any[]; problemas: string[] }; coordenador(j: unknown, n: number, mundos: Record<string, string>): { dados: any; problemas: string[] }; num(v: unknown): number; txt(v: unknown, max: number, vazio?: string): string }; ANIMAIS_OUTROS: string[]; ANIMAIS_UTIL: { olhoBoneco: (c: Ctx, x: number, y: number, R: number, fa: string, lid: number) => void; shade: (hex: string, k: number) => string; mede: (draw: (c: Ctx, o: any) => void, tipo: string, metros: number) => number }; ANIMAIS_QUAD: string[]; CHAMAS: Record<string, (k: number, fl: number, f: number) => Peca[]>; PLANETAS_NOMES: string[]; CENAS_EXTRA: { elevador(fl: string): boolean; escada(fl: string): boolean } }
+
+// (temporário: definidos em mundo3d.js, ainda não convertido)
+declare const nuvemGorda: any, nuvemLonga: any, nuvemChuva: any, rocks: any, R_: any;
+declare const VISTAS: string[];
+interface Window { VISTAS_BASE: any; VISTAS_ESPEC: any }
