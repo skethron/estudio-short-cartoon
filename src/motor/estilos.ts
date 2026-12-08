@@ -5,7 +5,7 @@
 (() => {
   type Ctx2 = CanvasRenderingContext2D;
   interface Estilo {
-    id: string; nome: string; desc: string; roteiro: string; palavras: number; semVoz?: boolean; musica?: string; corpo?: 'palito' | 'bloco' | 'manequim' | 'caricatura';
+    id: string; nome: string; desc: string; roteiro: string; palavras: number; semVoz?: boolean; musica?: string; corpo?: 'palito' | 'bloco' | 'manequim' | 'caricatura' | 'cinema';
     transicao(i: number, s: any): string; cena?(r: any, s: any, f: number, n: number): void; pos1?(f: number, i: number, k: number): void; pos2?(f: number): void;
     legenda?(t: string, idade: number, prog: number | null, f: number): void; pbr?: boolean;
   }
@@ -93,12 +93,118 @@
     c.lineWidth = 5; c.strokeStyle = 'rgba(60,30,30,.35)'; for (const y of [176, 196]) { c.beginPath(); c.moveTo(250 + t, y); c.quadraticCurveTo(300 + t, y - 8, 350 + t, y); c.stroke(); }
     c.restore();
   }
+  // ================= PERSONAGEM DO CINEMA 2D (guia 07): ilustração com traço fino e cor chapada, gente caricata =================
+  // Traço preto de espessura igual e fino; cabeça grande (1/3,5 do corpo); mandíbula mais larga que o crânio; olhos pequenos amendoados com
+  // pálpebra de cima reta e pesada; nariz grande mais alaranjado com narinas; bochecha quente com pontinhos; barba em tiques, pés de galinha e
+  // rugas; sombra chapada de UM lado (sem degradê) e faixa de luz fina por dentro do contorno do outro. Continua 2D (regra do estúdio).
+  const TR = '#1c1416', LWC = 5;
+  const hexRgb = (h: string) => { const v = parseInt(h.replace('#', '').padEnd(6, '0').slice(0, 6), 16); return [v >> 16 & 255, v >> 8 & 255, v & 255]; };
+  const mistura = (a: string, b: string, k: number) => { if (!/^#/.test(a)) return a; const x = hexRgb(a), y = hexRgb(b); return '#' + x.map((v, i) => Math.round(v + (y[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
+  // uma peça do desenho: cor chapada, sombra chapada fria do lado esquerdo, luz de recorte fina do lado direito e contorno fino
+  function parte(c: Ctx2, path: () => void, cor: string, x0: number, x1: number, sombraK = .2) {
+    c.beginPath(); path(); c.fillStyle = cor; c.fill();
+    c.save(); c.beginPath(); path(); c.clip();
+    c.fillStyle = mistura(cor, '#2c2f6e', .34); const xs = x0 + (x1 - x0) * sombraK; c.beginPath(); c.moveTo(x0 - 60, -200); c.lineTo(xs - 10, -200); c.bezierCurveTo(xs + (x1 - x0) * .08, 300, xs + (x1 - x0) * .08, 700, xs - 10, 1400); c.lineTo(x0 - 60, 1400); c.closePath(); c.fill();
+    c.beginPath(); c.rect(x1 - (x1 - x0) * .2, -200, 500, 1400); c.clip(); c.beginPath(); path(); c.lineWidth = 10; c.strokeStyle = 'rgba(255,228,186,.7)'; c.stroke();
+    c.restore(); c.beginPath(); path(); c.lineWidth = LWC; c.strokeStyle = TR; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke();
+  }
+  const tra = (c: Ctx2, pts: number[][], lw = LWC * .8, cor = TR) => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); if (pts.length === 3) c.quadraticCurveTo(pts[1][0], pts[1][1], pts[2][0], pts[2][1]); else pts.slice(1).forEach(p => c.lineTo(p[0], p[1])); c.lineWidth = lw; c.strokeStyle = cor; c.lineCap = 'round'; c.stroke(); };
+  const semente = (o: any) => { const s = String(o.color || '') + (o.hair || '') + (o.style || '') + (o.skin || '') + (o.detail || ''); let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+  function desenhaCinema(c: Ctx2, o: any) {
+    c.save(); const w = o.walk, K = o.sitK != null ? clamp(o.sitK) : o.sit ? 1 : 0, A = o.walkAmp ?? 1, sd = semente(o), rs = (k: number) => R(sd % 997, k);
+    const kid = !!o._crianca, fem = !!(o.dress || /longo|coque/.test(o.style || '')), pele = o.skin || '#f1c9a5', roupa = o.color || '#3d6fb6', calca = o.calca || mistura(roupa, '#1c1830', .55), cab = o.hair || '#4a2c1c', D: string[] = o.back ? [] : o.detail || [];
+    const desce = K * 150, bob = w == null ? 0 : (4 - 4 * Math.cos(2 * w)) * A, br = o.t == null ? 0 : Math.sin(o.t * Math.PI * 2 / 73) * 2;
+    // pernas: em pé, andando ou sentado (coxa encurtada para a frente)
+    const quad = 650 + desce;
+    for (const [i, x] of [[0, 268], [1, 332]] as [number, number][]) {
+      const fase = w == null ? 0 : Math.sin(w + (i ? Math.PI : 0)), pe = [x + (i ? 6 : -6) + fase * 46 * A, 968 - Math.max(0, -fase) * 26 * A * (w == null ? 0 : 1)], joelho = K > .05 ? [x + (i ? 14 : -14) * K, quad + 48 * (1 - K) + 26] : [(x + pe[0]) / 2 + (w == null ? 0 : 8), 812];
+      if (!o.dress || K > .3) parte(c, () => { c.moveTo(x - 34, quad - 10); c.lineTo(x + 30, quad - 10); c.lineTo(joelho[0] + 26, joelho[1]); c.lineTo(pe[0] + 22, pe[1] - 30); c.lineTo(pe[0] - 22, pe[1] - 30); c.lineTo(joelho[0] - 28, joelho[1]); c.closePath(); }, calca, x - 40, x + 40);
+      else parte(c, () => { c.roundRect(pe[0] - 16, 760, 32, pe[1] - 790, 10); }, pele, pe[0] - 16, pe[0] + 16);
+      parte(c, () => c.ellipse(pe[0] + 6, pe[1] - 16, 38, 20, 0, 0, 7), '#3a2a22', pe[0] - 32, pe[0] + 44);
+    }
+    c.translate(0, desce * .92 - bob - br * .4);
+    // braços (a mão vem da pose do motor, recalculada para o ombro deste corpo)
+    const mao = (ox: number, h: number[] | undefined, lado: number) => { const pal = [lado < 0 ? 226 : 374, 532], alvo = h || [lado < 0 ? 172 : 428, 722], v = [alvo[0] - pal[0], alvo[1] - pal[1]], L = Math.hypot(v[0], v[1]) || 1, k = Math.min(1.38, 300 / L);
+      return [clamp(ox + v[0] * k, 34, 566), clamp(412 + v[1] * k, 120, 940)]; };   // a mão fica dentro do desenho
+    const mL = mao(212, o.armL, -1), mR = mao(388, o.armR, 1);
+    const braco = (ox: number, m: number[], lado: number) => { const cot = [(ox + m[0]) / 2 + lado * 22, (412 + m[1]) / 2 + 16];
+      const tubo = (lw: number, cor: string) => { c.beginPath(); c.moveTo(ox, 418); c.quadraticCurveTo(cot[0], cot[1], m[0], m[1] - 6); c.lineWidth = lw; c.strokeStyle = cor; c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(); };
+      tubo(46 + 2 * LWC, TR); tubo(46, roupa); c.save(); c.translate(-9, 0); c.globalAlpha = .9; c.beginPath(); c.moveTo(ox, 424); c.quadraticCurveTo(cot[0], cot[1], m[0], m[1] - 6); c.lineWidth = 14; c.strokeStyle = mistura(roupa, '#2c2f6e', .34); c.stroke(); c.restore();
+      parte(c, () => c.ellipse(m[0], m[1] + 6, 22, 25, 0, 0, 7), pele, m[0] - 22, m[0] + 22); };
+    braco(212, mL, -1);
+    // tronco: ombros largos, cintura um pouco mais estreita; vestido abre em saia
+    const tronco = () => { if (o.dress) { c.moveTo(218, 392); c.quadraticCurveTo(300, 370, 382, 392); c.lineTo(392, 560); c.lineTo(420, 800); c.quadraticCurveTo(300, 822, 180, 800); c.lineTo(208, 560); c.closePath(); }
+      else { c.moveTo(212, 400); c.quadraticCurveTo(300, 376, 388, 400); c.lineTo(380, 668); c.quadraticCurveTo(300, 680, 220, 668); c.closePath(); } };
+    parte(c, tronco, roupa, 206, 394);
+    tra(c, [[300, 430], [300, 660]], 3, 'rgba(28,20,22,.55)'); tra(c, [[236, 520], [262, 560], [250, 620]], 3, 'rgba(28,20,22,.45)');   // costura e dobra
+    if (D.includes('botoes')) for (const y of [462, 512, 562, 612]) { c.beginPath(); c.arc(312, y, 7, 0, 7); c.fillStyle = '#efe6cf'; c.fill(); c.lineWidth = 3; c.strokeStyle = TR; c.stroke(); }
+    if (D.includes('gravata')) parte(c, () => { c.moveTo(290, 398); c.lineTo(310, 398); c.lineTo(320, 520); c.lineTo(300, 548); c.lineTo(280, 520); c.closePath(); }, '#b8343a', 280, 320);
+    if (D.includes('avental')) parte(c, () => c.roundRect(240, 470, 120, 300, 12), '#f2ead8', 240, 360);
+    for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(220 + rs(i) * 160, 430 + rs(i + 9) * 230, 2.2, 0, 7); c.fillStyle = 'rgba(255,255,255,.75)'; c.fill(); }   // pontinhos brancos soltos na roupa
+    braco(388, mR, 1); if (o.hold) o.hold(c, mR[0], mR[1]);
+    // pescoço e cabeça (mandíbula mais larga que o crânio)
+    c.translate(300, 230); c.rotate(o.tilt || 0); c.translate(-300, -230);
+    const t = (o.turn || 0) * 30, mand = kid ? .92 : 1 + rs(1) * .12 - (fem ? .1 : 0);
+    parte(c, () => c.roundRect(272, 330, 56, 70, 14), mistura(pele, '#8a4a3a', .15), 272, 328);
+    if (/longo/.test(o.style || '') && !o.back) parte(c, () => c.roundRect(170, 150, 260, 300, [110, 110, 40, 40]), cab, 170, 430);
+    const cabeca = () => { c.moveTo(196, 186); c.quadraticCurveTo(198, 96, 300, 92); c.quadraticCurveTo(402, 96, 404, 186); c.quadraticCurveTo(300 + 128 * mand, 250, 300 + 118 * mand, 318); c.quadraticCurveTo(300 + 96 * mand, 372, 300, 374); c.quadraticCurveTo(300 - 96 * mand, 372, 300 - 118 * mand, 318); c.quadraticCurveTo(300 - 128 * mand, 250, 196, 186); c.closePath(); };
+    if (!o.back) for (const d of [-1, 1]) parte(c, () => c.ellipse(300 + d * 124 * mand - t * .3, 236, 20, 32, d * .2, 0, 7), pele, 300 + d * 124 * mand - 22, 300 + d * 124 * mand + 22);
+    parte(c, cabeca, o.back ? cab : pele, 300 - 130 * mand, 300 + 130 * mand, .16);
+    if (o.back) { tra(c, [[240, 150], [230, 260], [246, 340]], 3, 'rgba(28,20,22,.4)'); tra(c, [[330, 140], [340, 250], [326, 340]], 3, 'rgba(28,20,22,.4)'); c.restore(); return; }
+    // cabelo por cima do crânio
+    const sty = o.style || 'curto';
+    if (sty !== 'careca') parte(c, () => { c.moveTo(192, 214); c.quadraticCurveTo(186, 84, 300, 80); c.quadraticCurveTo(414, 84, 408, 214); c.quadraticCurveTo(398, 150, 360 + t, 140); c.quadraticCurveTo(300 + t, 160, 236 + t, 138); c.quadraticCurveTo(204, 150, 192, 214); c.closePath(); }, cab, 186, 414);
+    else { tra(c, [[200, 200], [196, 236]], 9, cab); tra(c, [[400, 200], [404, 236]], 9, cab); }
+    if (sty === 'coque') parte(c, () => c.arc(300, 72, 40, 0, 7), cab, 260, 340);
+    if (sty === 'topete') parte(c, () => { c.moveTo(230, 130); c.quadraticCurveTo(270, 40, 380, 70); c.quadraticCurveTo(360, 120, 300, 128); c.closePath(); }, cab, 230, 380);
+    if (sty === 'cacheado') for (let a = 0; a < 7; a++) parte(c, () => c.arc(210 + a * 30, 100 + Math.abs(a - 3) * 14, 26, 0, 7), cab, 184 + a * 30, 236 + a * 30);
+    // rosto: rugas, olhos, sobrancelhas, nariz, bochecha, boca e barba
+    const fc = o.face || 'neutro', has = (re: RegExp) => re.test(fc);
+    const sup = has(/surpres|susto|chocad|maravilh/), bravo = has(/brav|furios|determin|maligno/), triste = has(/trist|chor|preocup|desapont|cansad/), um = has(/pensat|curios|desconf|confus|sarcas|malic/);
+    if (!kid) { tra(c, [[252 + t, 160], [300 + t, 154], [348 + t, 160]], 2.5, 'rgba(28,20,22,.45)'); tra(c, [[264 + t, 176], [300 + t, 171], [336 + t, 176]], 2.5, 'rgba(28,20,22,.35)'); }   // rugas da testa
+    const ex = [258 + t, 342 + t], ey = 222, lid = o.lid ?? 1, aberto = Math.max(.15, lid) * (sup ? 1.6 : has(/sono|dorm|cansad|entedi/) ? .55 : 1.25) * (kid ? 1.2 : 1);
+    ex.forEach((x, i) => {
+      c.save(); c.beginPath(); c.moveTo(x - 20, ey); c.quadraticCurveTo(x, ey - 13 * aberto, x + 20, ey); c.quadraticCurveTo(x, ey + 10 * aberto, x - 20, ey); c.closePath(); c.fillStyle = '#fbf6ee'; c.fill(); c.clip();
+      const [lx, ly] = o.look || (um ? [5, -3] : [0, 0]); c.beginPath(); c.arc(x + lx * .5 + (i ? -2 : 2), ey + 2 + ly * .3, 9, 0, 7); c.fillStyle = TR; c.fill(); c.restore();
+      tra(c, [[x - 22, ey - 9 * aberto], [x + 22, ey - 9 * aberto]], LWC + 1);   // pálpebra de cima reta e pesada
+      if (!kid) { tra(c, [[x + (i ? 22 : -22), ey + 4], [x + (i ? 32 : -32), ey + 10]], 2, 'rgba(28,20,22,.5)'); tra(c, [[x + (i ? 22 : -22), ey + 10], [x + (i ? 31 : -31), ey + 18]], 2, 'rgba(28,20,22,.45)'); }   // pés de galinha
+      const d = i ? 1 : -1, by = ey - 30 - (sup ? 12 : 0) - (um && i ? 10 : 0), inc = bravo ? 10 : triste ? -10 : 0;
+      c.beginPath(); c.moveTo(x - 24, by + (d < 0 ? 0 : inc)); c.lineTo(x + 24, by + (d < 0 ? inc : 0)); c.lineWidth = 9; c.strokeStyle = mistura(cab, '#000000', .25); c.lineCap = 'round'; c.stroke(); });
+    // bochecha quente de borda irregular, com pontinhos claros
+    for (const x of [236 + t, 364 + t]) { c.save(); c.globalAlpha = .55; c.fillStyle = '#e8705e'; c.beginPath(); for (let k = 0; k <= 12; k++) { const a = k / 12 * Math.PI * 2, rr = 26 + R(sd + k, x) * 6; c[k ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rr, 272 + Math.sin(a) * rr * .8); } c.fill(); c.restore();
+      for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(x - 8 + k * 9, 266 + (k % 2) * 8, 2, 0, 7); c.fillStyle = 'rgba(255,250,240,.8)'; c.fill(); } }
+    // nariz grande, mais alaranjado, com narinas (formato muda de pessoa para pessoa)
+    const tn = sd % 3, nz = 1 + rs(3) * .3, nx = 300 + t * 1.2, nc = mistura(pele, '#d0623a', .28);
+    parte(c, () => { if (tn === 0) c.ellipse(nx, 262, 26 * nz, 30 * nz, 0, 0, 7); else if (tn === 1) { c.moveTo(nx - 8, 214); c.quadraticCurveTo(nx + 34 * nz, 250, nx + 22 * nz, 284); c.quadraticCurveTo(nx, 296, nx - 24 * nz, 284); c.quadraticCurveTo(nx - 28, 250, nx - 8, 214); c.closePath(); } else { c.moveTo(nx - 6, 216); c.lineTo(nx + 30 * nz, 276); c.quadraticCurveTo(nx + 8, 296, nx - 26 * nz, 282); c.closePath(); } }, nc, nx - 30, nx + 32);
+    for (const d of [-1, 1]) { c.beginPath(); c.ellipse(nx + d * 10, 284, 5, 3.5, 0, 0, 7); c.fillStyle = TR; c.fill(); }
+    // boca (contida: o humor vem do desenho, não da careta)
+    const my = 322, mx = 300 + t, fala = o.talk != null ? Math.abs(Math.sin(o.talk * .9)) : 0;
+    if (fala > .15 || has(/riso|gargalh|euforia/)) { const a = has(/riso|gargalh|euforia/) ? 1 : fala; c.beginPath(); c.moveTo(mx - 26, my - 2); c.quadraticCurveTo(mx, my + 34 * a + 6, mx + 26, my - 2); c.closePath(); c.fillStyle = '#5a1e22'; c.fill(); c.lineWidth = LWC; c.strokeStyle = TR; c.stroke(); }
+    else if (sup) { c.beginPath(); c.ellipse(mx, my + 4, 10, 13, 0, 0, 7); c.fillStyle = '#5a1e22'; c.fill(); c.lineWidth = LWC; c.strokeStyle = TR; c.stroke(); }
+    else if (has(/sorri|content|alivi|apaix|empolg|sonhad|convenc/)) tra(c, [[mx - 26, my - 4], [mx, my + 14], [mx + 26, my - 6]], LWC + 1);
+    else if (triste) tra(c, [[mx - 24, my + 8], [mx, my - 4], [mx + 24, my + 8]], LWC + 1);
+    else if (bravo) tra(c, [[mx - 24, my + 4], [mx, my - 2], [mx + 24, my + 4]], LWC + 2);
+    else tra(c, [[mx - 22, my + 2], [mx + 4, my], [mx + 22, my - 3]], LWC + 1);
+    if (!fem && !kid && !o.beard) for (let k = 0; k < 26; k++) { const a = Math.PI * (.12 + .76 * R(sd + k, 41)), rr = 70 + R(sd + k, 43) * 40, x = 300 + Math.cos(a) * rr * mand * 1.25, y = 266 + Math.sin(a) * rr; if (Math.abs(x - mx) < 30 && Math.abs(y - my) < 14) continue; tra(c, [[x, y], [x + 2, y + 6]], 2.4, 'rgba(40,30,34,.5)'); }   // barba em tiques
+    if (D.includes('oculos') || o.glasses) for (const x of ex) { c.beginPath(); c.arc(x, ey, 27, 0, 7); c.lineWidth = 4; c.strokeStyle = TR; c.stroke(); }
+    if (o.beard) parte(c, () => { c.moveTo(300 - 118 * mand, 280); c.quadraticCurveTo(300 - 120 * mand, 400, 300, 412); c.quadraticCurveTo(300 + 120 * mand, 400, 300 + 118 * mand, 280); c.quadraticCurveTo(300 + 60, 300, mx + 30, my + 14); c.quadraticCurveTo(mx, my + 26, mx - 30, my + 14); c.quadraticCurveTo(300 - 60, 300, 300 - 118 * mand, 280); c.closePath(); }, o.beard, 300 - 120 * mand, 300 + 120 * mand);
+    if (o.mustache || o.beard) parte(c, () => { c.moveTo(mx - 36, my - 2); c.quadraticCurveTo(mx - 10, my - 26, mx, my - 14); c.quadraticCurveTo(mx + 10, my - 26, mx + 36, my - 2); c.quadraticCurveTo(mx, my - 8, mx - 36, my - 2); c.closePath(); }, o.mustache || o.beard, mx - 36, mx + 36);
+    const hc = o.hatColor || '#2a3350';
+    if (o.hat === 'bone') { parte(c, () => { c.moveTo(194, 178); c.quadraticCurveTo(196, 70, 300, 68); c.quadraticCurveTo(404, 70, 406, 178); c.closePath(); }, hc, 194, 406); parte(c, () => { c.moveTo(200, 172); c.quadraticCurveTo(300, 150, 412, 172); c.quadraticCurveTo(430, 196, 402, 196); c.quadraticCurveTo(300, 180, 196, 194); c.closePath(); }, mistura(hc, '#000000', .2), 196, 430); }
+    if (o.hat === 'chef') { parte(c, () => c.roundRect(212, 104, 176, 74, 10), '#f6f4ef', 212, 388); parte(c, () => { c.moveTo(208, 112); c.bezierCurveTo(150, 20, 250, -10, 300, 30); c.bezierCurveTo(350, -10, 450, 20, 392, 112); c.closePath(); }, '#ffffff', 170, 430); }
+    if (o.hat === 'touca') parte(c, () => { c.moveTo(196, 186); c.quadraticCurveTo(196, 66, 300, 64); c.quadraticCurveTo(404, 66, 404, 186); c.closePath(); }, hc, 196, 404);
+    if (o.hat === 'elmo') { parte(c, () => { c.moveTo(186, 230); c.quadraticCurveTo(184, 60, 300, 56); c.quadraticCurveTo(416, 60, 414, 230); c.lineTo(380, 230); c.lineTo(380, 180); c.lineTo(220, 180); c.lineTo(220, 230); c.closePath(); }, '#b9bec6', 184, 416); parte(c, () => c.roundRect(284, 20, 32, 70, 10), '#b8343a', 284, 316); }
+    if (D.includes('bigode')) parte(c, () => { c.moveTo(mx - 34, my - 6); c.quadraticCurveTo(mx, my - 26, mx + 34, my - 6); c.quadraticCurveTo(mx, my - 12, mx - 34, my - 6); c.closePath(); }, mistura(cab, '#000000', .1), mx - 34, mx + 34);
+    c.restore();
+  }
+  try { Object.values(CHARS as Record<string, any>).forEach((ch: any) => { if (ch && ch.o && ch.escala && ch.escala < .8) ch.o._crianca = true; }); } catch (e) { /* elenco ainda não carregou */ }
   // troca o desenho do personagem conforme o estilo (todos os caminhos — animações, motos, deitar — passam por drawChar)
   const _dc = drawChar;
   drawChar = function (c: any, o: any) {
     const E = atual(); if (!E || !E.corpo || E.corpo === 'palito' || o.astronautaFixo) return _dc(c, o);
     if (E.corpo === 'bloco') return desenhaBloco(c, o);
     if (E.corpo === 'manequim') return desenhaManequim(c, o);
+    if (E.corpo === 'cinema' && !o.traje && !o.capacete && !o.capMoto) return desenhaCinema(c, o);   // astronauta e piloto de capacete ficam no desenho de sempre
     _dc(c, o); if (E.corpo === 'caricatura') caricatura(c, o);
   };
 
@@ -283,7 +389,7 @@
     palito: { id: 'palito', nome: 'Palito 2D em cenário 3D', corpo: 'palito', palavras: 3, desc: 'O estilo de sempre: boneco de cabeça branca grande no cenário 3D, câmera de cinema que troca de plano a cada 0,7 a 1,7 s (corte, chicote, zoom seco, fusão curta), legenda branca de 1 a 3 palavras.',
       roteiro: 'ESTILO "palito 2D em cenário 3D": narração rápida em terceira pessoa. Gancho (0 a 2 s): "Ele" faz uma coisa estranha, mostrada em ação, sem nome nem data. Reação (2 a 5 s): alguém duvida, ri ou se assusta. Virada curta ("Sabe por quê?") e então lugar, época e o problema; depois a explicação, com o objeto principal na tela. Frases curtas, uma ideia por frase. Cenas do gancho curtas (0,7 a 1,7 s); a explicação pode ter cenas de até 5 s.',
       transicao: i => i === 0 ? 'corte' : (['corte', 'chicote', 'zoomseco', 'fusao'] as string[])[i % 4], legenda: t => legPalito(t) },
-    cinema: { id: 'cinema', nome: 'História 2D de cinema', corpo: 'caricatura', palavras: 4, desc: 'Ilustração 2D com traço fino e cor chapada, personagens caricatos (nariz grande, bochecha quente), câmera de cinema com viagens rápidas, luz quente contra sombra fria, grão de papel, sem vinheta, legenda amarela.',
+    cinema: { id: 'cinema', nome: 'História 2D de cinema', corpo: 'cinema', palavras: 4, desc: 'Ilustração 2D com traço fino e cor chapada, gente caricata desenhada à parte (cabeça grande, mandíbula pesada, olhos pequenos, nariz grande, barba em tiques, sombra chapada de um lado), câmera de cinema com viagens rápidas, luz quente contra sombra fria, grão de papel, sem vinheta, legenda amarela.',
       roteiro: 'ESTILO "história 2D de cinema": história REAL, contada no presente, em terceira pessoa, voz calma. A primeira frase é o paradoxo da história ("Ele passou dois anos plantando flores para uma esposa que não enxerga nenhuma"). O ano e o lugar entram numa frase só deles ("É 1803."). Depois, em ordem: quem são, o que queriam, o que deu errado, o que ele fez. Frases curtas (média de 8 palavras), sem piada e sem adjetivo de opinião. Um enquadramento novo a cada 1,5 a 2,5 s. Fatos conferidos.',
       transicao: i => i === 0 ? 'corte' : i % 3 === 1 ? 'chicote' : 'corte', legenda: (t, idade) => legCinema(t, idade),
       cena: (r, s, f, n) => { r.tinta = (r.tinta ?? EFEITOS.tinta) * .7; r.vinheta = 'rgba(0,0,0,0)'; r.borda3d = .4; r.hand = .01; empurra(r, .05 * clamp(f / Math.max(1, n))); },
@@ -329,6 +435,15 @@
       cena: (r) => { r.actors = []; r.glows = []; r.particles = null; },
       pos1: (f, i) => desenhaMapa(f, i) },
   };
+  // o que é NORMAL em cada estilo, para o coordenador não marcar o visual do estilo como erro nem pedir o que o estilo não tem
+  const COORD: Record<string, string> = {
+    cinema: 'Os personagens são ilustração 2D de traço fino, com cabeça grande, mandíbula larga, nariz grande, bochecha vermelha, barba em tiques e sombra chapada de um lado: esse é o visual certo, não é deformação. Legenda amarela.',
+    blocos: 'Os personagens são bonecos de BLOCO (caixas com rosto simples), desenhados em 2D: esse é o visual certo, não é deformação nem objeto 3D. Legenda em pílula preta.',
+    doc3d: 'Imagem escura de propósito, com faixas pretas em cima e embaixo, poucos pontos de luz colorida e etiqueta de lugar e data. Os personagens são MANEQUINS cinza sem rosto, desenhados em 2D: esse é o visual certo, não é deformação. Não há legenda.',
+    realista: 'Materiais com brilho, sem contorno, fundo bem desfocado e grão: esse é o visual certo. Os personagens continuam 2D.',
+    pixel: 'NÃO há personagem nem narração: o OBJETO da explicação é o protagonista. Imagem pixelada com poucas cores, painel fixo no topo e faixas de texto em maiúsculas: esse é o visual certo. Não peça para adicionar personagem; julgue se o objeto certo aparece.',
+    mapa: 'NÃO há personagem nem cenário 3D: cada cena é um MAPA de papel antigo visto de cima, com país destacado, linha vermelha, data no canto e tarja amarela com número. Não peça personagem nem objeto; julgue só se o mapa mostra os países e o número que a fala cita (isso vem do campo placa: "País > País · ANO").',
+  };
   function atual(): Estilo { return ESTILOS[(window as any).ESTILO_ID] || ESTILOS.palito; }
   // material do 3D realista (sem desenho de contorno, com brilho) e volta ao padrão nos outros
   (window as any).__PBR = false;
@@ -341,8 +456,8 @@
     lista: ESTILOS, atual, pos1(f: number) { const E = atual(); if (E.pos1) { const i = cenaIdx(f); E.pos1(f, i, clamp((f - N[i]) / Math.max(1, N[i + 1] - N[i]))); } }, pos2(f: number) { const E = atual(); if (E.pos2) E.pos2(f); },
     legenda(t: string, idade: number, prog: number | null, f: number) { const E = atual(); if (E.legenda) { E.legenda(t, idade, prog, f); return true; } return false; },
     transicao(i: number, s: any) { return atual().transicao(i, s); }, palavras: () => atual().palavras, semVoz: () => !!atual().semVoz, musica: () => atual().musica || null,
-    roteiroCtx: () => `\n\n${atual().roteiro}`, escolhe(id: string) { if (ESTILOS[id]) { (window as any).ESTILO_ID = id; try { localStorage.setItem('ssc_estilo', id); } catch (e) { /* nada */ } } },
-    desenhaBloco, desenhaManequim, caricatura
+    roteiroCtx: () => `\n\n${atual().roteiro}`, coordCtx: () => { const t = COORD[atual().id]; return t ? `\n- ESTILO DESTE VÍDEO: "${atual().nome}". ${t}` : ''; }, escolhe(id: string) { if (ESTILOS[id]) { (window as any).ESTILO_ID = id; try { localStorage.setItem('ssc_estilo', id); } catch (e) { /* nada */ } } },
+    desenhaBloco, desenhaManequim, caricatura, desenhaCinema
   };
   try { const g = localStorage.getItem('ssc_estilo'); (window as any).ESTILO_ID = g && ESTILOS[g] ? g : 'palito'; } catch (e) { (window as any).ESTILO_ID = 'palito'; }
 })();

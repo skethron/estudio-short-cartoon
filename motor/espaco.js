@@ -62,6 +62,15 @@
                 pos.push({ ...g, w: 0, d: 0 });
             }
         }
+        // o que está EM CIMA de um objeto acompanha esse objeto: mesa empurrada leva a placa junto; mesa retirada leva junto o que estava nela (nada fica flutuando)
+        for (let i = 0; i < G.length; i++) {
+            if (acao[i] || G[i].ceu)
+                continue;
+            const g = G[i];
+            const base = G.findIndex((k, j) => j !== i && acao[j] && !ignora(k) && g.y0 >= k.y0 + k.h * .6 && g.y0 <= k.y0 + k.h * 1.15 && inter(k, { ...g, w: Math.max(g.w, .02), d: Math.max(g.d, .02) }) > 0);
+            if (base >= 0)
+                acao[i] = acao[base];
+        }
         return acao;
     }
     const _c = cenaDe;

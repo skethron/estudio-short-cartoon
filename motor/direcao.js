@@ -198,6 +198,10 @@
                     return { tipo: '3d', fn, tam, chata: !!chata, ceu: !!ceu, voa3d: !!voa3d }; // brinquedo é objeto (3D), não bicho
         if (ehVivo(nome))
             return null; // ser vivo sem desenho ainda: a IA desenha em 2D (nunca vira peça 3D nem emoji)
+        if (RECEITAS[k] && !RECEITAS[k].doisD) {
+            const r = RECEITAS[k];
+            return { tipo: '3d', fn: () => r.pecas, tam: r.altura, chata: r.chata };
+        } // receita com o nome exato vence a peça pronta parecida ("placa de petri" não é placa de rua)
         for (const [re, fn, tam, chata, ceu, voa3d] of PRONTOS)
             if (re.test(t))
                 return { tipo: '3d', fn, tam, chata: !!chata, ceu: !!ceu, voa3d: !!voa3d };
@@ -408,8 +412,12 @@
         }
         const a0 = r.actors && r.actors[0], base = a0 ? a0.p : [0, 0, 0], hc = a0 ? a0.h : 1.65, sd = (s.fala || '').length;
         let itens = (s.vis.itens || []).slice(0, 8);
+        {
+            const eMesa = (x) => /^(mesa|escrivaninha|bancada)\b/.test(norm(x.nome || '')) ? 0 : 1;
+            itens = itens.map((x, i) => [x, i]).sort((a, b) => eMesa(a[0]) - eMesa(b[0]) || a[1] - b[1]).map((x) => x[0]);
+        } // a mesa vem antes do que vai em cima dela
         // material de estudo/trabalho com o personagem sentado vai em cima de uma mesa ao lado dele
-        const DE_MESA = /\b(caderno|livro|apostila|lapis|caneta|notebook|laptop|prova|dever|copo|xicara|prato)\b/;
+        const DE_MESA = /\b(caderno|livro|apostila|lapis|caneta|notebook|laptop|prova|dever|copo|xicara|prato|placa de petri|microscopio|tubo de ensaio|frasco|lupa|vela|lampiao|abajur|garrafa)\b/, SOBRE = /\b(mesa|bancada|balcao|sobre|em cima)\b/;
         if (/sentad/.test(norm(s.vis.postura || '')) && itens.some((x) => DE_MESA.test(norm(x.nome || ''))) && !itens.some((x) => /\bmesa|escrivaninha/.test(norm(x.nome || ''))))
             itens = [{ nome: 'escrivaninha', tamanho: 0, onde: 'lado', qtd: 1, _mesa: 1 }, ...itens];
         {
@@ -590,8 +598,8 @@
             const e = Math.min(1, mola(f / 30, 2.2, .45)), sc = Math.max(.001, e);
             (res.ceu ? [...Array(Math.min(qtd, 6))].map((_, i) => [base[0] + (i % 2 ? -1 : 1) * (1.2 + Math.ceil(i / 2) * 3.2), 4.6 + (i % 3) * 1.2, base[2] - 26 - i]) : posicoes(it, qtd, base, hc, larg, sd)).forEach((p, i) => {
                 let L = L0.map(o => ({ ...o, p: [o.p[0] * sc, o.p[1] * sc, o.p[2] * sc], s: o.s.map(v => v * sc) }));
-                if (r._mesaP && DE_MESA.test(norm(it.nome || '')) && tam < .6)
-                    p = [r._mesaP[0] + (i - .5) * larg * 1.2, r._mesaP[1], r._mesaP[2]];
+                if (r._mesaP && (DE_MESA.test(norm(it.nome || '')) || SOBRE.test(norm(it.onde || ''))) && tam < .6)
+                    p = [r._mesaP[0] + (i - (Math.min(qtd, 6) - 1) / 2) * larg * 1.2, r._mesaP[1], r._mesaP[2]]; // centralizado na mesa (um objeto só fica no meio, não na beirada)
                 if (window.FIS && FIS.FALL.test(norm(s.fala || '')) && !FIS.PESADO.test(norm(it.nome || '')) && bx.h < 1.6 && !(it._mesa)) { // cai de verdade: y = y0 − g·t²/2, quica com e = 0,38 e assenta deitado
                     p = [base[0] + Math.sign(p[0] - base[0] || 1) * Math.min(Math.abs(p[0] - base[0]), .6), p[1], p[2]];
                     const t = (f - Math.round((n || 60) * .12) - i * 3) / FIS.FPS, y0 = 2.2 + i * .35, gm = FIS.gDe(s.mundo), q = FIS.queda(y0, t, { g: gm }), a = FIS.giro(y0, t, 2.6, .38, gm);
@@ -637,7 +645,7 @@
                     gs.push({ nm: norm(it.nome || ''), cx: p[0], cz: p[2], w: larg, d: Math.max(.05, bx.d), y0: p[1], h: bx.h, ceu: !!res.ceu });
                     L = L.map(o => ({ ...o, _g: gid }));
                 }
-                if (it._mesa || /^(mesa|escrivaninha)$/.test(norm(it.nome || '')))
+                if (it._mesa || /^(mesa|escrivaninha|bancada)\b/.test(norm(it.nome || '')))
                     r._mesaP = [p[0] - Math.sign(p[0] - base[0] || 1) * bx.w * .3, bx.h * .99, p[2] + .05];
                 (r.near || (r.near = [])).push(...L);
             });

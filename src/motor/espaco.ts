@@ -30,6 +30,10 @@
       for (let s = 1; s <= 6 && !achou; s++) for (const sinal of [-1, 1]) { const dz = sinal * s * Math.max(.2, g.d * .6); if (!conflita(0, dz)) { achou = { dx: 0, dz }; break; } }
       if (achou && Math.abs(achou.dx) <= 3.2) { acao[i] = achou; pos.push({ ...g, cx: g.cx + achou.dx, cz: g.cz + achou.dz }); } else { acao[i] = 'some'; pos.push({ ...g, w: 0, d: 0 }); }
     }
+    // o que está EM CIMA de um objeto acompanha esse objeto: mesa empurrada leva a placa junto; mesa retirada leva junto o que estava nela (nada fica flutuando)
+    for (let i = 0; i < G.length; i++) { if (acao[i] || G[i].ceu) continue; const g = G[i];
+      const base = G.findIndex((k, j) => j !== i && acao[j] && !ignora(k) && g.y0 >= k.y0 + k.h * .6 && g.y0 <= k.y0 + k.h * 1.15 && inter(k, { ...g, w: Math.max(g.w, .02), d: Math.max(g.d, .02) }) > 0);
+      if (base >= 0) acao[i] = acao[base]; }
     return acao;
   }
 

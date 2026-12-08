@@ -72,7 +72,8 @@
     [/\b(violao|guitarra|viola)\b/, () => [S([0, .22, 0], [.38, .3, .09], '#c9772f'), S([0, .45, 0], [.28, .24, .09], '#c9772f'), S([0, .33, .05], [.12, .12, .02], '#1f1008', { ink: 0 }), B([0, .85, 0], [.07, .55, .04], DWOOD), B([0, 1.15, 0], [.1, .16, .04], DARK)], 1.25],
     [/\b(nota musical|notas musicais)\b/, () => [S([0, .08, 0], [.2, .14, .06], DARK), B([.09, .3, 0], [.035, .5, .04], DARK), B([.2, .5, 0], [.2, .1, .04], DARK, { rz: -.5 })], .6],
     [/\b(ovo|ovos)\b/, () => [S([0, .13, 0], [.17, .24, .17], '#f6ecd2'), S([-.04, .17, .07], [.04, .06, .03], '#ffffff', { ink: 0 })], .26],
-    [/\bplacas?\b/, () => [Y([0, .8, 0], [.07, 1.6, .07], GRAY), B([0, 1.5, 0], [.9, .6, .05], '#f4f0e0'), B([0, 1.5, .03], [.8, .5, .02], YEL, { ink: 0 })], 1.8],
+    [/\bplacas?\b(?!\s+(?:de|da|do)\s+(?:petri|vidro|metal|circuito|video|mae|ceramica|gesso|madeira|aco|ferro|cultura|carro|moto|automovel))(?!\s+(?:solar|mae|eletronica|de video))/, () =>   // placa de rua; não placa de Petri, de vidro, solar, de carro...
+     [Y([0, .8, 0], [.07, 1.6, .07], GRAY), B([0, 1.5, 0], [.9, .6, .05], '#f4f0e0'), B([0, 1.5, .03], [.8, .5, .02], YEL, { ink: 0 })], 1.8],
     [/\b(barreira|barreiras|cancela)\b/, () => [...[-.5, .5].map(x => B([x, .3, 0], [.06, .6, .3], GRAY)), B([0, .72, 0], [1.3, .18, .05], '#ffffff'), ...[-.5, -.2, .1, .4].map(x => B([x, .72, .03], [.14, .18, .02], RED, { ink: 0, rz: .5 }))], .85],
     [/\b(barraca|tenda)\b/, () => [{ m: 'roof', p: [0, .7, 0], s: [1.8, 1.4, 1.6], c: '#f08a2a', ry: PI / 2 }, B([0, .45, .78], [.5, .9, .02], '#2a1a12', { ink: 0 })], 1.4],
     [/\b(caixa de papelao|caixa de brinquedo|caixa de brinquedos|bau de brinquedo|caixa|caixas de papelao)\b/, () => [B([0, .22, 0], [.55, .44, .45], '#c9955a', { tex: 'planks' }), B([-.15, .46, 0], [.28, .02, .46], '#b8844a', { rz: -.5, ink: 0 }), B([.15, .46, 0], [.28, .02, .46], '#b8844a', { rz: .5, ink: 0 }), B([0, .3, .23], [.3, .06, .01], '#e8dcc0', { ink: 0 })], .5],

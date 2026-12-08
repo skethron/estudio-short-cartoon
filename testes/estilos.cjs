@@ -47,6 +47,10 @@ const IDS = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa']
   if (res.mapa) { t('mapa: fundo de papel creme no canto de baixo', () => res.mapa.med.forEach(x => { const [r, g, bb] = x.canto; assert.ok(r > 170 && g > 155 && bb > 110 && r > bb + 20, x.canto.map(Math.round).join(',')); }));
     t('mapa: sem corte (troca de cena sem chicote/zoom)', () => assert.ok(res.mapa.trans.every(x => x === 'corte'))); }
   if (res.realista) t('realista: troca de assunto no chicote', () => assert.ok(res.realista.trans.slice(1).every(x => x === 'chicote')));
+  const cc = await pg.evaluate(() => { const o = {}; for (const id of Object.keys(ESTILOS.lista)) { ESTILOS.escolhe(id); o[id] = ESTILOS.coordCtx(); } ESTILOS.escolhe('palito'); return o; });
+  t('coordenador sabe o que é normal em cada estilo (e o palito fica como antes)', () => { assert.equal(cc.palito, ''); for (const id of ['cinema', 'blocos', 'doc3d', 'realista', 'pixel', 'mapa']) assert.ok(cc[id].length > 60, id); assert.ok(/NÃO há personagem/.test(cc.mapa) && /NÃO há personagem/.test(cc.pixel)); });
+  const cine = await pg.evaluate(() => { ESTILOS.escolhe('cinema'); const k = document.createElement('canvas'); k.width = 600; k.height = 1000; const c = k.getContext('2d'); drawChar(c, { ...CHARS.cidadao.o, face: 'neutro', t: 1 }); const d = c.getImageData(0, 0, 600, 1000).data; let topo = 1000; for (let y = 0; y < 1000 && topo === 1000; y++) for (let x = 0; x < 600; x += 2) if (d[(y * 600 + x) * 4 + 3] > 0) { topo = y; break; } ESTILOS.escolhe('palito'); return topo; });
+  t('cinema tem desenho próprio (corpo alto, cabeça menor que a do palito)', () => assert.ok(cine > 40 && cine < 140, String(cine)));
   t('nenhum erro de script', () => assert.equal(erros.length, 0, erros.slice(0, 2).join(' | ')));
   await b.close(); srv.close(); console.log(falhas ? `\n${falhas} falha(s)` : `\ntudo certo. Folhas em testes/estilos-saida/`); process.exit(falhas ? 1 : 0);
 })();
