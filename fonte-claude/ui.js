@@ -406,14 +406,15 @@ async function exportar(auto=false){
  exportando=true;autoExp=auto;cancela=false;$('#exp').hidden=true;$('#canc').hidden=false;$('#prog').hidden=false;
  const mux=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:1080,height:1920},...(temAud?{audio:{codec:'aac',numberOfChannels:2,sampleRate:48000}}:{}),fastStart:'in-memory'});
  let falhou=null;const enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>{falhou=e;}});enc.configure(cfg);
- const t1=performance.now(),cv=out;
+ const t1=performance.now(),cv=out;let wl=null;try{wl=navigator.wakeLock?await navigator.wakeLock.request('screen'):null;}catch(e){}   // tela acesa: o celular não suspende a gravação
  try{
   for(let f=0;f<QUADROS;f++){
    if(cancela||falhou)break;
+   if(document.hidden||window.__glPerdido){const ate=performance.now()+30000;msg(window.__glPerdido?'O aparelho tirou a GPU do app; esperando ela voltar...':'Gravação em pausa: volte para esta tela para continuar.');while((document.hidden||window.__glPerdido)&&!cancela&&performance.now()<ate)await new Promise(r=>setTimeout(r,400));if(window.__glPerdido)throw new Error('A GPU do aparelho não voltou. Feche outros apps e tente de novo.');}
    desenha(f);const vf=new VideoFrame(cv,{timestamp:Math.round(f*1e6/30),duration:33333});enc.encode(vf,{keyFrame:f%60===0});vf.close();
    while(enc.encodeQueueSize>6)await new Promise(r=>setTimeout(r,8));
-   if(f%4===0){const p=(f+1)/QUADROS,gasto=(performance.now()-t1)/1000,resta=gasto/p-gasto;$('#prog').value=p;
-    msg(`Gravando ${Math.round(p*100)}%. Faltam cerca de ${resta>90?Math.ceil(resta/60)+' min':Math.ceil(resta)+' s'}. Mantenha esta tela aberta.`);await new Promise(r=>setTimeout(r));}
+   if(f%2===0){const p=(f+1)/QUADROS,gasto=(performance.now()-t1)/1000,resta=gasto/p-gasto;$('#prog').value=p;
+    if(f%8===0)msg(`Gravando ${Math.round(p*100)}%. Faltam cerca de ${resta>90?Math.ceil(resta/60)+' min':Math.ceil(resta)+' s'}. Mantenha esta tela aberta.`);await new Promise(r=>setTimeout(r));}   // cede o processador a cada 2 quadros: a página responde (e não parece travada)
   }
   if(cancela){msg('Exportação cancelada.');}
   else if(falhou){msg('O aparelho recusou a gravação: '+(falhou.message||falhou),'erro');}
@@ -428,11 +429,15 @@ async function exportar(auto=false){
     msg(auto?'Vídeo atualizado com as últimas mudanças'+(temAud?' e com o áudio':' (sem áudio)')+'. Para salvar o arquivo, toque em Baixar MP4.':'Vídeo pronto, mas esta janela não permite salvar. Segure o vídeo abaixo para baixar, ou abra a página no navegador.','ok');}}
  }catch(e){msg('Erro ao gravar: '+(e.message||e),'erro');}
  try{enc.close();}catch(e){}
+ try{if(wl)wl.release();}catch(e){}
  exportando=false;autoExp=false;$('#exp').hidden=false;$('#canc').hidden=true;$('#prog').hidden=true;mostra(Math.min(atualQ,QUADROS-1));
  if(sujo)agendaTrilha();
- if(previaPend){previaPend=false;agendaPrevia();}}
+ if(previaPend){previaPend=false;agendaPrevia();}
+ if(salvarAoFim){salvarAoFim=false;setTimeout(baixarMP4,60);}}
 // um botão só: se o vídeo gravado está em dia com as cenas, baixa na hora; senão grava de novo e baixa
+let salvarAoFim=false;
 async function baixarMP4(){if(exportando&&!autoExp)return;
+ if(exportando&&autoExp){salvarAoFim=true;msg('Já estou gravando o vídeo. Assim que terminar, eu salvo o arquivo (não precisa tocar de novo).');return;}
  if(window.__ultimoMP4&&window.__mp4Ok&&!exportando){let dl=null;try{dl=window.claude?.use?await claude.use('downloads'):null;}catch(e){}
   if(dl){try{await dl.save({filename:'short-cartoon.mp4',data:window.__ultimoMP4});msg('Vídeo pronto: '+(window.__ultimoMP4.size/1048576).toFixed(1).replace('.',',')+' MB. Confirme o salvamento.','ok');return;}
    catch(e){if(e&&e.code==='declined'){msg('Você não confirmou o salvamento. Toque em Baixar MP4 de novo.','erro');return;}}}}

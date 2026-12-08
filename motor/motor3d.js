@@ -7,6 +7,8 @@ const glc=mkc(W,H),tmp=mkc(W,H),AL=mkc(W,H),ax=AL.getContext('2d'),SL=mkc(W,H),s
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
 const T3=THREE;
 const R3=new T3.WebGLRenderer({canvas:glc,antialias:true,alpha:true,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:'high-performance'});
+// celular: o sistema pode tirar a GPU do app (tela apagada, pouca memória). O three.js recompõe sozinho quando ela volta; o gravador espera por esta marca em vez de gravar quadros pretos.
+glc.addEventListener('webglcontextlost',e=>{e.preventDefault();window.__glPerdido=true;},false);glc.addEventListener('webglcontextrestored',()=>{window.__glPerdido=false;},false);
 R3.setPixelRatio(1);R3.setSize(W,H,false);R3.setClearColor(0x000000,0);
 R3.outputColorSpace=T3.SRGBColorSpace;R3.toneMapping=T3.NoToneMapping;
 R3.shadowMap.enabled=true;R3.shadowMap.type=T3.PCFShadowMap;
