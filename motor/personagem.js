@@ -507,6 +507,51 @@ let drawChar = function (c, o) {
         }
         c.restore();
     }
+    if (o.capMoto) {
+        const cl = typeof o.capMoto === 'string' ? o.capMoto : '#d6402e', mol = () => c.ellipse(300, 288, 236, 232, 0, 0, 7);
+        c.save();
+        if (o.back) {
+            blob(c, cl, () => c.ellipse(300, 286, 214, 208, 0, 0, 7), 16);
+            c.beginPath();
+            c.ellipse(300, 286, 214, 208, 0, Math.PI * 1.1, Math.PI * 1.45);
+            c.lineWidth = 14;
+            c.lineCap = 'round';
+            c.strokeStyle = 'rgba(255,255,255,.65)';
+            c.stroke();
+            line(c, [[300, 60], [300, 330]], 26, 'rgba(255,255,255,.9)');
+            line(c, [[300, 60], [300, 330]], 8, INK);
+        }
+        else {
+            c.beginPath();
+            mol();
+            c.moveTo(465, 312);
+            c.ellipse(300, 312, 165, 162, 0, 0, Math.PI * 2, true);
+            c.fillStyle = cl;
+            c.fill('evenodd');
+            c.lineJoin = 'round';
+            c.lineWidth = 16;
+            c.strokeStyle = INK;
+            c.beginPath();
+            mol();
+            c.stroke();
+            c.beginPath();
+            c.ellipse(300, 312, 165, 162, 0, 0, 7);
+            c.stroke();
+            poly(c, 'rgba(255,255,255,.92)', [[250, 52], [350, 52], [366, 176], [234, 176]], 0);
+            line(c, [[300, 52], [300, 176]], 10, INK);
+            poly(c, '#2a2a30', [[120, 196], [480, 196], [516, 226], [84, 226]], 11);
+            line(c, [[160, 206], [300, 203]], 6, 'rgba(255,255,255,.4)');
+            c.beginPath();
+            c.ellipse(300, 288, 236, 232, 0, Math.PI * 1.07, Math.PI * 1.3);
+            c.lineWidth = 14;
+            c.lineCap = 'round';
+            c.strokeStyle = 'rgba(255,255,255,.6)';
+            c.stroke();
+            curva(c, [96, 420], [300, 560], [504, 420], 10, '#2a2a30');
+            blob(c, '#cfd3da', () => c.roundRect(278, 520, 44, 34, 8), 8);
+        }
+        c.restore();
+    }
     if (o.capacete && !o.back) {
         c.save();
         const hc = () => c.ellipse(300, 288, 238, 228, 0, 0, 7);

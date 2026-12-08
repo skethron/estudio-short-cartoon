@@ -14,6 +14,7 @@ let falhas = 0; const t = (n, fn) => { try { fn(); console.log('✓ ' + n); } ca
   t('deitar na cama (e dormir)', () => { assert.equal(M('Ele deitou na cama e dormiu.'), 'deita_cama'); });
   t('levantar da cama', () => assert.equal(M('Ele levantou da cama.'), 'levanta_cama'));
   t('voar', () => assert.equal(M('Ele voou sobre a cidade.'), 'voar'));
+  t('voar não é flutuar: levitar e flutuar são outra animação', () => { assert.equal(M('Ele flutuou no ar.'), 'flutua'); assert.equal(M('Ele levitou sem controle.'), 'flutua'); assert.equal(M('Ele voou como o Superman.'), 'voar'); });
   t('nadar', () => assert.equal(M('Ele nadou até a praia.'), 'nadar'));
   t('avião e pássaro voando não são o personagem', () => { assert.equal(M('O avião voou alto.'), null); assert.equal(M('O pássaro voou para longe.'), null); });
   t('peixe nadando não é o personagem', () => assert.equal(M('O peixe nadou rápido.'), null));
@@ -34,6 +35,8 @@ const CASOS = [
   { id: 'deita-cama', cena: C('Ele deitou na cama e dormiu.', 'casa'), ok: r => assert.ok(r[r.length - 1].y > .4, 'termina em cima da cama') },
   { id: 'levanta-cama', cena: C('Ele levantou da cama.', 'casa'), ok: r => assert.ok(r[0].y > .4 && r[r.length - 1].y < .1, 'sai da cama') },
   { id: 'voa', cena: C('Ele voou sobre a cidade.', 'cidade'), ok: r => { assert.ok(r[r.length - 1].y > .7, 'no alto'); assert.ok(Math.abs(r[r.length - 1].x - r[0].x) > .5, 'viaja'); } },
+  { id: 'voa-reto', cena: C('Ele voou como o Superman.', 'cidade'), ok: r => { const k = r.length, fim = r.slice(Math.floor(k * .55)); assert.ok(fim.every((x, i) => i === 0 || fim[i].x >= fim[i - 1].x - 1e-6 || fim[i].x <= fim[i - 1].x + 1e-6), 'segue em um sentido só'); const dir = Math.sign(fim[fim.length - 1].x - fim[0].x) || 1; assert.ok(fim.every((x, i) => i === 0 || (x.x - fim[i - 1].x) * dir >= -1e-6), 'avança sempre no mesmo sentido (no controle)'); assert.ok(Math.max(...fim.map(x => x.y)) - Math.min(...fim.map(x => x.y)) < .12, 'altura estável (reto)'); } },
+  { id: 'flutua', cena: C('Ele flutuou no ar, sem controle.', 'parque'), ok: r => { assert.ok(r[r.length - 1].y > .5, 'sobe'); assert.ok(Math.abs(r[r.length - 1].x - r[0].x) < .5, 'quase no mesmo lugar'); } },
   { id: 'voa-heroi', cena: C('O super-herói voou de capa pelo céu.', 'cidade'), ok: r => assert.ok(r[r.length - 1].y > .7) },
   { id: 'nada', cena: C('Ele nadou no mar aberto.', 'mar'), ok: r => assert.ok(Math.abs(r[r.length - 1].x - r[0].x) > .4, 'avança nadando') },
   { id: 'astronauta-espaco', cena: C('O astronauta flutuou no espaço.', 'espaco', { p1: 'astronauta' }), ok: r => assert.ok(r.every(x => x.temDraw), 'gira devagar') },
@@ -51,6 +54,8 @@ const CASOS = [
   { id: 'carro-sai', cena: C('Ela saiu do carro.', 'rua'), ok: () => {} },
   { id: 'frente-casa-fecha', cena: C('Ele fechou a porta de casa.', 'frente_casa'), ok: () => {} },
   { id: 'frente-casa-sai', cena: C('Ele saiu pela porta de casa.', 'frente_casa'), ok: () => {} },
+  { id: 'moto-vem', cena: C('A moto veio em direção à câmera.', 'rua', { vis: { postura: 'em_pe', itens: [{ nome: 'moto', tamanho: 0, onde: 'fundo' }] } }), ok: () => {} },
+  { id: 'moto-vai', cena: C('A moto foi embora pela rua.', 'rua', { vis: { postura: 'em_pe', itens: [{ nome: 'moto', tamanho: 0, onde: 'fundo' }] } }), ok: () => {} },
   { id: 'astronauta-parado', cena: C('O astronauta olhou para a câmera.', 'lua', { p1: 'astronauta' }), ok: () => {} },
 ];
 (async () => {

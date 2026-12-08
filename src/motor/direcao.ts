@@ -262,8 +262,10 @@
         if (ch.move && !ch.voa && !ch.navega) {
           const vai = /\b(passou|passa|passando|foi embora|partiu|partindo|se afast\w*|sumiu|arrancou|saiu)\b/.test(norm(s.fala || '') + ' ' + norm(it.onde || '')), dz = vai ? -1 : 1;
           const k = lim(f / Math.max(1, (n || 60) * .8 - 1)), arr = /\b(arrancou|partiu|saiu|largou)\b/.test(norm(s.fala || '')), e = window.FIS ? (vai ? (arr ? FIS.arranca(k) : k) : FIS.chega(k)) : 1 - Math.pow(1 - k, 2.4), ld = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : lado;
+          // um veículo sozinho vem pela faixa AO LADO do personagem (nunca atrás dele, onde o corpo do personagem esconderia a moto/carro)
+          const cxP = r.actors[0] && r.actors[0].p ? r.actors[0].p[0] : 0, explicito = /esquerd|direit/.test(norm(it.onde || '')), lateral = (explicito ? ld : (cxP >= .2 ? -1 : 1)) * 1.15;
           for (let i = 0; i < Math.min(qtd, 3); i++) { const z = (dz > 0 ? base[2] - 22 + (22 - Math.max(2.8, h * .42)) * e : base[2] - 2.8 - 17 * e) - i * 7, oo = { ...o, dirz: dz, t: dz > 0 ? e * 70 : f };
-            r.actors.push(Object.assign(ator(oo, [Math.min(qtd, 3) > 1 ? (i % 2 ? .45 : -.45) * ld : 0, 0, z], h, ch.draw ? { draw: (c: Ctx) => desenhoDe(ch)(c, { ...oo }) } : undefined), { gray: r.gray || 0, _veic: true })); }
+            r.actors.push(Object.assign(ator(oo, [Math.min(qtd, 3) > 1 ? (i % 2 ? .45 : -.45) * ld : lateral, 0, z], h, ch.draw ? { draw: (c: Ctx) => desenhoDe(ch)(c, { ...oo }) } : undefined), { gray: r.gray || 0, _veic: true })); }
           continue;
         }
         for (const [i, p] of posicoes({ ...it, onde: /fundo|atras|longe|direit|esquerd/.test(norm(it.onde || '')) ? it.onde : 'atrás' }, Math.min(qtd, 3), base, hc, comp, sd).entries()) { const pp: Vec3 = [base[0] + lado * (.15 * comp + i * comp * .9) * (/esquerd/.test(norm(it.onde || '')) ? -1 : 1), 0, base[2] - Math.max(1.4, comp * .95) - i * .5]; r.actors.push(Object.assign(ator(o, pp, h, ch.draw ? { draw: (c: Ctx) => desenhoDe(ch)(c, { ...o }) } : undefined), { gray: r.gray || 0 })); } continue; }

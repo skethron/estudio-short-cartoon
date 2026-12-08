@@ -15,4 +15,5 @@ NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fisica.cjs" || { echo "[t
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/corpo.cjs" || { echo "[testes] FALHOU (movimentos do corpo): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/espaco.cjs" || { echo "[testes] FALHOU (regra do espaço ocupado): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/cenografo.cjs" || { echo "[testes] FALHOU (cenógrafo): envio cancelado."; exit 1; }
+NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/motos.cjs" || { echo "[testes] FALHOU (motos): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fumaca-ui.cjs" || { echo "[testes] FALHOU (fumaça da interface): envio cancelado."; exit 1; }

@@ -7,7 +7,7 @@
   const V: Record<string, any> = {
     carro_hatch: { k: 'carro', cor: '#3a7bd5' }, carro_sedan: { k: 'carro', cor: '#4aa86a' }, carro_esportivo: { k: 'carro', cor: '#d6402e', baixo: 1 },
     ambulancia: { k: 'carro', cor: '#f8f8fa', sirene: 1, cruz: 1, larg: 190 }, viatura: { k: 'carro', cor: '#1f3f7a', sirene: 1 }, taxi: { k: 'carro', cor: '#f2c14e', placa: 1 },
-    moto_esportiva: { k: 'moto', cor: '#d6402e' }, moto_scooter: { k: 'moto', cor: '#f2c14e' }, moto_custom: { k: 'moto', cor: '#2a2d35' }, bicicleta: { k: 'moto', cor: '#2f6fd6', bici: 1 },
+    moto_esportiva: { k: 'moto', cor: '#d6402e' }, moto_scooter: { k: 'moto', cor: '#3fa7c9' }, moto_custom: { k: 'moto', cor: '#2f6fb0' }, bicicleta: { k: 'moto', cor: '#2f6fd6', bici: 1 },
     helicoptero_resgate: { k: 'heli', cor: '#e8483a' }, helicoptero_policia: { k: 'heli', cor: '#25407a' }, helicoptero_pequeno: { k: 'heli', cor: '#f2c14e', peq: 1 },
     aviao_comercial: { k: 'aviao', cor: '#e8ecf4', acc: '#2f6fb0', mot: 2, env: 1 }, aviao_helice: { k: 'aviao', cor: '#f2c14e', acc: '#d6403a', helice: 1, env: .7 }, aviao_jatinho: { k: 'aviao', cor: '#f4f6fa', acc: '#1f3f7a', tras: 1, env: .8 },
     barco_pesca: { k: 'barco', L: 470, W: 130, cas: '#2f6fb0', dec: '#c9a56a', t: 'pesca' }, veleiro: { k: 'barco', L: 500, W: 100, cas: '#f4f6fa', dec: '#c9a56a', t: 'vela', vela: '#d6403a' },

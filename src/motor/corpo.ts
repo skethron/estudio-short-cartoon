@@ -15,7 +15,8 @@
   // ---------- o que a fala pede ----------
   const VERBOS: [string, RegExp][] = [
     ['nadar', /\b(nad(a|ou|ando|ar|aram|ava)|mergulh(a|ou|ando|ar))\b/],
-    ['voar', /\b(voa|voou|voando|voar|voavam|levitou|levitando)\b/],
+    ['voar', /\b(voa|voou|voando|voar|voavam)\b/],
+    ['flutuar', /\b(flutu(a|ou|ando|ar|aram)|levit(a|ou|ando|ar)|pairou|pairando)\b/],
     ['levantar', /\b(levant(a|ou|ando|ar|aram)|ficou de pe|ergueu-se|saiu da cama)\b/],
     ['deitar', /\b(deit(a|ou|ando|ar|aram)|se deitou|estatelou)\b/],
     ['sentar', /\b(sent(a|ou|ando|ar|aram)|se sentou)\b/],
@@ -33,7 +34,7 @@
   const NAO_NADA = /\b(peixe|peixes|baleia|golfinho|tubarao|pato|patos|cisne|tartaruga|polvo|foca|sapo|jacare|lula|orca|raia|sereia|pinguim|marlim|enguia)\b/;
   const CADEIRA = /\b(cadeira|poltrona|banquinho|carteira|sofa|escrivaninha|mesa)\b/, CAMA = /\b(cama|sofa|rede|colchao|beliche)\b/, CHAO = /\b(chao|grama|areia|piso|tapete|calcada|asfalto|terra)\b/;
 
-  interface Mov { tipo: 'senta_cadeira' | 'levanta_cadeira' | 'deita_cama' | 'deita_chao' | 'levanta_cama' | 'levanta_chao' | 'voar' | 'nadar' | 'agacha' | 'moto_sobe' | 'moto_desce' | 'carro_entra' | 'carro_sai' | 'porta_abre' | 'porta_fecha' | 'porta_entra' | 'porta_sai'; dorme?: boolean }
+  interface Mov { tipo: 'senta_cadeira' | 'levanta_cadeira' | 'deita_cama' | 'deita_chao' | 'levanta_cama' | 'levanta_chao' | 'voar' | 'nadar' | 'flutua' | 'agacha' | 'moto_sobe' | 'moto_desce' | 'carro_entra' | 'carro_sai' | 'porta_abre' | 'porta_fecha' | 'porta_entra' | 'porta_sai'; dorme?: boolean }
   // o verbo que aparece primeiro na fala decide; quem faz a ação tem de ser o personagem (não um bicho nem um veículo)
   function movimentoDe(fala: any): Mov | null {
     const t = norm(fala); let melhor: { k: string; i: number } | null = null;
@@ -49,6 +50,7 @@
       case 'agachar': return { tipo: 'agacha' };
       case 'moto_sobe': case 'moto_desce': case 'carro_entra': case 'carro_sai': case 'porta_abre': case 'porta_fecha': case 'porta_entra': case 'porta_sai': return { tipo: melhor.k as Mov['tipo'] };
       case 'voar': return { tipo: 'voar' };
+      case 'flutuar': return { tipo: 'flutua' };
       case 'sentar': return CADEIRA.test(t) ? { tipo: 'senta_cadeira' } : null;     // banco/chão: já é a postura "sentado" da direção de arte
       case 'levantar': { const dep = t.slice(melhor.i).split(/[.!?;]/)[0].split(/\be\b/)[0];   // só o que vem depois do verbo, até o próximo "e"
         return CAMA.test(dep) ? { tipo: 'levanta_cama' } : /\b(cadeira|poltrona|sofa|mesa|escrivaninha|carteira)\b/.test(dep) ? { tipo: 'levanta_cadeira' } : CHAO.test(dep) ? { tipo: 'levanta_chao' } : null; }
@@ -99,14 +101,23 @@
       if (cama && r._cama) { a0.p = [x0 + (r._cama[0] - x0) * b, .5 * b, z0 + (r._cama[1] - z0) * b]; }
       a0.o = o; a0.draw = (c: Ctx) => { c.save(); girar(c, -Math.PI / 2 * b, 540, 235 * b); drawChar(c, o); c.restore(); };
     } else if (mov.tipo === 'voar') {
-      const u = prevVoando ? 1 : E(clamp(f / Math.max(1, n * .3))), viaja = clamp(f / Math.max(1, n - 1));
-      const alt = u * (.9 + .12 * Math.sin(f / 9)), ang = dir * Math.PI / 2 * u, super_ = /super|capa|heroi/.test(norm(s.fala));
-      const o = { ...o0, sitK: undefined, walk: undefined, armL: mist(ps.repouso[0], ps.maos_alto[0], u), armR: mist(ps.repouso[1], ps.maos_alto[1], u), face: u > .5 ? 'euforia' : o0.face };
-      a0.p = [x0 + dir * (viaja * 1.2 - .6) * u, alt, z0]; a0.o = o;
+      // VOAR (estilo Superman): agacha, dá o impulso, deita no ar com um braço esticado à frente e segue RETO, em linha, no controle
+      const ja = prevVoando, imp = ja ? 1 : E(clamp((f - n * .2) / (n * .2))), agacha = ja ? 0 : E(clamp(f / (n * .16))) * (1 - E(clamp((f - n * .18) / (n * .06)))), cruza = clamp((f - n * (ja ? 0 : .38)) / Math.max(1, n * (ja ? 1 : .62)));
+      const super_ = /super|capa|heroi/.test(norm(s.fala)), alt = imp * 1.0 + Math.sin(f / 16) * .02 * imp, ang = dir * Math.PI / 2 * (.97 * imp) - dir * .1 * imp;   // inclina um pouco para cima, como quem sobe
+      const flut = Math.sin(f * .7) * 7;
+      const o = { ...o0, sitK: agacha > .01 ? agacha * .75 : undefined, sitFundo: 110, semPernas: imp > .05, walk: undefined, face: imp > .5 ? 'determinado' : o0.face, look: [dir * 12 * imp, -6 * imp], turn: dir * .5 * imp, tilt: -dir * (Math.PI / 2) * .8 * imp,
+        armL: mist(ps.repouso[0], [255, 760], imp), armR: mist(ps.repouso[1], [300, -30], imp) };   // um punho à frente (para cima no corpo deitado), o outro colado ao lado
+      a0.p = [x0 + dir * (-.7 + 1.4 * cruza), alt, z0]; a0.o = o;
       a0.draw = (c: Ctx) => { c.save(); girar(c, ang, 540);
-        if (super_ && u > .2) { const w = Math.sin(f / 2.6) * 26; c.beginPath(); c.moveTo(232, 478); c.lineTo(368, 478); c.quadraticCurveTo(420 + w, 700, 392 + w * 1.6, 880); c.lineTo(214 + w * 1.6, 900); c.quadraticCurveTo(196 + w, 700, 232, 478); c.closePath(); c.fillStyle = '#d6403a'; c.fill(); c.lineWidth = 15; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); }
+        if (super_ && imp > .2) { const w = Math.sin(f / 2.2) * 30; c.beginPath(); c.moveTo(236, 478); c.lineTo(364, 478); c.bezierCurveTo(430 + w, 640, 380 + w * 1.5, 820, 360 + w * 2, 960); c.lineTo(250 + w * 2, 980); c.bezierCurveTo(220 + w * 1.2, 820, 170 + w, 640, 236, 478); c.closePath(); c.fillStyle = '#d6403a'; c.fill(); c.lineWidth = 15; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); line(c, [[300, 520], [296 + w, 900]], 6, 'rgba(255,255,255,.3)'); }
+        if (imp > .05) for (const s2 of [-1, 1]) { const P = [[300 + s2 * 14, 760], [300 + s2 * 12 + flut * s2 * .3, 860], [300 + s2 * 10 + flut * s2 * .6, 950]]; line(c, P, 34, 'rgba(255,255,255,.4)'); line(c, P, 27, INK); c.fillStyle = INK; c.beginPath(); c.ellipse(300 + s2 * 10 + flut * s2 * .6 - 6, 962, 38, 16, 0, 0, 7); c.fill(); }   // pernas retas e juntas, pés para trás
         drawChar(c, o); c.restore();
-        if (u > .5) for (let i = 0; i < 5; i++) { const y = 300 + i * 90 + ((f * 7 + i * 53) % 40), x1 = 300 - dir * (130 + ((f * 23 + i * 61) % 120)); line(c, [[x1, y], [x1 - dir * 120, y]], 9, 'rgba(255,255,255,.75)'); } };
+        if (imp > .5) for (let i = 0; i < 6; i++) { const y = 260 + i * 80 + ((f * 9 + i * 53) % 36), x1 = 300 - dir * (170 + ((f * 27 + i * 61) % 140)); line(c, [[x1, y], [x1 - dir * 150, y]], 9, 'rgba(255,255,255,.8)'); } };
+    } else if (mov.tipo === 'flutua') {
+      // FLUTUAR (como no espaço): sobe devagar, sem rumo, de pé, balançando de leve, braços soltos e pernas relaxadas — sem controle
+      const u = E(clamp(f / Math.max(1, n * .4))), bal = Math.sin(f / 21);
+      const o = { ...o0, sitK: .22 * u, sitFundo: 0, walk: undefined, tilt: (o0.tilt || 0) + bal * .07 * u, face: u > .5 ? 'surpresa' : o0.face, armL: mist(ps.repouso[0], [110, 600 + Math.sin(f / 17) * 26], u), armR: mist(ps.repouso[1], [490, 610 + Math.sin(f / 13) * 26], u) };
+      a0.p = [x0 + Math.sin(f / 37) * .12 * u, u * (.55 + Math.sin(f / 19) * .1 + f / n * .45), z0]; a0.o = o; a0.draw = (c: Ctx) => { c.save(); girar(c, bal * .1 * u, 540); drawChar(c, o); c.restore(); };
     } else if (mov.tipo === 'agacha') {
       const K = E(clamp(p / .5));
       a0.o = { ...o0, sitK: K, sitFundo: 150, walk: undefined, armL: mist(ps.repouso[0], ps.frente[0], K), armR: mist(ps.repouso[1], ps.frente[1], K) }; a0.draw = undefined;
@@ -121,11 +132,11 @@
         a0.p = [x0 + (px - x0) * k, a0.p[1], z0 + (pz + .12 - z0) * k]; a0.o = o; a0.draw = undefined; comAlfa(a0, o, 1 - Math.max(0, (k - .7) / .3)); }
     } else if (mov.tipo === 'moto_sobe' || mov.tipo === 'moto_desce' || mov.tipo === 'carro_entra' || mov.tipo === 'carro_sai') {
       const moto = mov.tipo.startsWith('moto'), sobe = mov.tipo === 'moto_sobe' || mov.tipo === 'carro_entra', L = sobe ? p : 1 - p, lado = x0 > .3 ? -1 : 1, T = norm(s.fala);
-      const id = moto ? ID_MOTO(T) : ID_CARRO(T), ch = CHARS[id], hv = moto ? 3.1 : 3.8, vx = x0 + lado * .45, vz = z0 - .15, xi = x0 - lado * 1.0;
+      const id = moto ? ID_MOTO(T) : ID_CARRO(T), ch = CHARS[id], hv = moto ? 3.5 : 3.8, vx = x0 + lado * .45, vz = z0 - .15, xi = x0 - lado * 1.0;
       SEM_VEIC(r); tiraAdesivo(r, /moto|carro|bicicleta|taxi|onibus|automovel|viatura|ambulancia/);
       let piloto = 0, portaK = 0, motoA = 0, cx = xi, cy = 0, al = 1, K = 0;
       if (moto) {
-        const seatX = vx - lado * .03 * hv / 3.1, seatY = (975 - 724) / 1000 * hv;
+        const seatX = vx + lado * (226 - 300) / 1000 * hv, seatY = (975 - 728) / 1000 * hv;
         const ap = E(clamp(L / .35)), sobeK = E(clamp((L - .35) / .3)), hand = E(clamp((L - .6) / .2));
         cx = xi + (vx - lado * .5 - xi) * ap + (seatX - (vx - lado * .5)) * sobeK; cy = (seatY * sobeK) + Math.sin(sobeK * Math.PI) * .25; K = .55 * sobeK; al = 1 - hand; piloto = hand;
       } else {
@@ -134,7 +145,7 @@
       }
       const oC = { ...o0, walk: L > 0 && L < .35 ? L * 18 : undefined, walkAmp: .9, sitK: K || undefined, sitFundo: 40 };
       a0.p = [cx, cy, z0 + (moto ? 0 : .35)]; a0.o = oC; a0.draw = undefined; if (al < 1) comAlfa(a0, oC, al);
-      const o = { t: 0, portaK, motoA, semMotorista: false, ...(ch && ch.o) };
+      const o = { t: 0, portaK, motoA, semMotorista: false, ...(ch && ch.o), piloto: { ...o0, sitK: undefined, sit: undefined, walk: undefined, armL: undefined, armR: undefined, t: undefined, tilt: undefined } };
       r.actors.push(Object.assign(ator(o, [vx, 0, vz], hv, { draw: (c: Ctx) => { window.__PILOTO_A = moto ? piloto : null; try { (ch.draw as any)(c, { ...o }); } finally { window.__PILOTO_A = null; } }, flip: lado < 0 }), { gray: r.gray || 0 }));
       if (r.actors.length > 2) { const v = r.actors.pop(); r.actors.splice(1, 0, v); }
     } else if (mov.tipo === 'nadar') {
