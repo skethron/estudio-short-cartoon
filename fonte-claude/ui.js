@@ -149,6 +149,8 @@ const CAPACIDADES=()=>`O QUE O ESTÚDIO SABE MOSTRAR (a história só pode depen
 - Ações com objeto: tocar piano, usar computador, cozinhar, dormir, regar plantas, pintar, malhar, falar ao microfone.
 - Tamanho: encolher até o tamanho de uma formiga, crescer até ficar gigante, voltar ao normal.
 - VERSÕES DERIVADAS de qualquer personagem ou bicho, sempre como o PRÓPRIO desenho dele transformado: reflexo no ESPELHO (ele espelhado), SOMBRA (ele em silhueta escura, que se levanta do chão), CLONE ou gêmeo (cópia igual), ESTÁTUA (ele em cinza de pedra) e FANTASMA (ele esbranquiçado e flutuando).
+- ÂNGULOS DOS VEÍCULOS: todo veículo (carro, ônibus, moto, bicicleta, avião, helicóptero, barco) aparece de lado, de frente ou de costas (vindo na direção da câmera ou indo embora); aviões e helicópteros podem cruzar o céu de lado ou vir/ir em direção à câmera.
+- ANIMAÇÕES COM CENÁRIO: subir e descer ESCADA (degrau por degrau), ENTRAR e SAIR DO ELEVADOR (a porta abre e fecha), FOGUETE decolando, NAVE ESPACIAL e DISCO VOADOR; cenários no espaço: lua (gravidade baixa: o pulo vai muito alto), marte, espaco (sem gravidade: o personagem flutua) e sistema_solar (Sol e os oito planetas na ordem certa).
 - FÍSICA REAL (gravidade, inércia, voo): objetos pequenos que "caem", "são derrubados" ou "despencam" caem com a gravidade e quicam; objetos grandes "desabam" tombando de verdade; o personagem pode "pular" (salto com gravidade); veículos de rua chegam frenando e arrancam acelerando; AVIÃO cruza o céu, decola e pousa; HELICÓPTERO paira e voa; AVES (pássaro, pombo) voam batendo as asas e planando, ou ficam paradas se a fala disser que "pousou", "cantou no galho", "dormia".
 - Clima e efeitos: chuva, neve, vento, folhas, brasas, estrelas, vagalumes, poeira. Postura: em pé, sentado, deitado, dormindo.
 EVITE o que o estúdio não sabe mostrar: reflexo na água, mudança de roupa, fogo ou explosão realista, multidões grandes, texto escrito dentro da cena, transformações complicadas.`;
@@ -577,6 +579,7 @@ Regras:
 - VERSÃO DERIVADA de alguém (reflexo no espelho, sombra, clone/gêmeo, estátua, fantasma) é o PRÓPRIO desenho dele transformado: peça os itens "espelho", "sombra do personagem", "clone do personagem", "estátua do personagem" ou "fantasma do personagem" (para um bicho ou o segundo personagem, diga o nome: "sombra do gato"). Nunca invente esses itens como objeto 3D, poça ou mancha.
 - REGRA DO ESTÚDIO: o cenário e os objetos são 3D; todo SER VIVO (gente, bicho, inseto, peixe, ave) é desenho 2D no traço dos personagens. Pode pedir bichos como itens (formiga, joaninha, peixe, passarinho, abelha...): eles aparecem em 2D.
 - "onde" também aceita "embaixo" (debaixo do personagem: onde ele está sentado ou deitado).
+- VEÍCULOS (avião, helicóptero, barco, carro, moto...) existem em 4 ângulos: de lado (direita e esquerda), de frente e de costas. Opcional no item: "vista":"frente" (vindo na direção da câmera), "tras" (indo embora, de costas) ou "lado". Sem "vista", o estúdio escolhe pela fala ("se aproximando", "foi embora", "cruzou o céu"). Carros e motos de rua sempre sobem ou descem a rua (frente ou costas).
 - "efeito" (opcional): chuva, gotas_gigantes, neve, vento, folhas, brasas, estrelas, vagalumes ou poeira.
 - Cenas sem nada novo para mostrar podem repetir os itens da cena anterior, para manter a continuidade.
 Itens que o estúdio já tem prontos (prefira estes nomes): ${DIRECAO.catalogo().join(', ')}. Pode pedir qualquer outro objeto: ele será criado.
@@ -587,7 +590,7 @@ Responda SOMENTE com JSON, uma entrada por cena, todas as ${L.length} cenas: [{"
   const nomes=[];
   for(const d of j){const c=L[(+d.cena||0)-1];if(!c)continue;
    if(d.mundo&&MUNDOS[d.mundo])c.mundo=d.mundo;const e=+d.escala;if(e>0&&e<20)c.escala=Math.round(e*100)/100;
-   const itens=(Array.isArray(d.itens)?d.itens:[]).filter(x=>x&&x.nome).slice(0,3).map(x=>({nome:String(x.nome).slice(0,40),tamanho:+x.tamanho>0?+x.tamanho:0,onde:String(x.onde||'perto').slice(0,20),qtd:Math.max(1,Math.min(12,+x.qtd||1)),arranjo:String(x.arranjo||'').slice(0,20)}));
+   const itens=(Array.isArray(d.itens)?d.itens:[]).filter(x=>x&&x.nome).slice(0,3).map(x=>({nome:String(x.nome).slice(0,40),tamanho:+x.tamanho>0?+x.tamanho:0,onde:String(x.onde||'perto').slice(0,20),qtd:Math.max(1,Math.min(12,+x.qtd||1)),arranjo:String(x.arranjo||'').slice(0,20),...(/^(frente|tras|lado)$/.test(String(x.vista||''))?{vista:String(x.vista)}:{})}));
    c.vis={itens,efeito:String(d.efeito||'').slice(0,30),postura:String(d.postura||'').slice(0,20)};itens.forEach(x=>nomes.push(x.nome));}
   await criaReceitas(sample,nomes,aviso);
   lista_html();atualiza(false);}

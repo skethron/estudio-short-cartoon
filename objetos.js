@@ -93,6 +93,7 @@
   const lerp = (a, b, k) => a + (b - a) * k, clamp01 = x => Math.max(0, Math.min(1, x));
   cenaDe = function (s, f, n) {
     const r = _cena(s, f, n), ob = objetoDe(s); if (!ob || !r || !r.actors) return r;
+    if (window.CENAS_EXTRA && (window.CENAS_EXTRA.escada(norm(s.fala)) || window.CENAS_EXTRA.elevador(norm(s.fala)))) return r;   // escada e elevador animados em 3D (cenas-extra) substituem o adesivo
     if (s.vis && s.vis.itens && s.vis.itens.length && !FEITOS[ob.chave]) return r;   // a direção de arte já cuida dos objetos desta cena
     const feito = FEITOS[ob.chave], dois = !!s.p2, txt = norm(s.fala), k = clamp01(f / Math.max(1, n - 1));
     const chuta = ob.chave === 'bola' && /\b(chut|gol\b|golaco|lanc|arremess|joga|jogou|passou a bola|atir|cabecead)/.test(txt);

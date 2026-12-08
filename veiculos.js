@@ -279,19 +279,29 @@ function onibus(c, o) {
 }
 // ---------- AVIÕES ----------
 function trem(c, t, x, y, r = 34) { if (window.__VOO) return; line(c, [[x, y - 70], [x, y - r]], 12, INK); roda(c, x, y - r + 2, r, t, '#cfd3da'); }
-function aviaoComercial(c, o) {
-  const t = VT(o); c.save(); c.translate(0, Math.sin(t * .35) * 3);
-  trem(c, t, 150, 975); trem(c, t, 420, 975); trem(c, t, 470, 975);
-  poly(c, '#e8ecf4', [[90, 800], [60, 560], [150, 560], [236, 780]], 11);
-  poly(c, '#d6403a', [[84, 740], [66, 600], [124, 600], [170, 740]], 8);
-  blob(c, '#f4f6fa', () => { c.moveTo(30, 780); c.quadraticCurveTo(24, 704, 130, 700); c.lineTo(440, 692); c.quadraticCurveTo(584, 700, 590, 770); c.quadraticCurveTo(580, 840, 440, 846); c.lineTo(130, 846); c.quadraticCurveTo(30, 846, 30, 780); c.closePath(); }, 13);
-  poly(c, '#d6403a', [[60, 800], [560, 796], [566, 818], [60, 822]], 6);
-  for (let i = 0; i < 9; i++) blob(c, '#7ab8ff', () => c.arc(150 + i * 38, 760, 11, 0, 7), 6);
-  poly(c, '#7ab8ff', [[510, 728], [566, 736], [574, 770], [500, 764]], 8);
-  poly(c, '#cfd8ea', [[300, 800], [160, 900], [236, 912], [410, 820]], 11);
-  blob(c, '#8a93a6', () => c.ellipse(330, 884, 50, 26, 0, 0, 7), 10); dot(c, 372, 884, 10, '#2a2a30'); line(c, [[300, 884], [350, 884]], 4, 'rgba(255,255,255,.5)');
+// jato de linha / jatinho: proporção real (fuselagem ~7x mais longa que grossa), cone de cauda subindo, deriva alta, estabilizador, asa enflechada,
+// turbinas (sob a asa no avião de linha, na traseira no jatinho), janelinhas em fileira e trem de pouso (que some em voo)
+function aviaoJato(c, o, cfg) {
+  const t = VT(o), bot = 905; c.save(); c.translate(0, Math.sin(t * .35) * 3);
+  if (cfg.traseiro) { trem(c, t, 330, 975, 20); trem(c, t, 505, 975, 17); } else { trem(c, t, 285, 975, 19); trem(c, t, 322, 975, 19); trem(c, t, 505, 975, 17); }
+  // estabilizador horizontal (o de trás, mais escuro) e deriva
+  poly(c, '#b9c2d2', [[84, 846], [8, 818], [44, 852], [130, 866]], 9);
+  poly(c, cfg.acc, cfg.traseiro ? [[44, 842], [22, 690], [96, 690], [170, 824]] : [[44, 842], [22, 700], [94, 700], [190, 822]], 11);
+  if (cfg.traseiro) poly(c, cfg.cor, [[22, 690], [96, 690], [112, 700], [20, 700]], 8);   // estabilizador em T
+  // turbinas traseiras do jatinho
+  if (cfg.traseiro) { blob(c, '#8a93a6', () => c.ellipse(150, 842, 62, 22, -.06, 0, 7), 11); blob(c, '#3a3d46', () => c.ellipse(205, 842, 9, 17, 0, 0, 7), 6); line(c, [[150, 862], [150, 880]], 12, INK); }
+  // asa enflechada (vista de baixo-de-lado) e turbina sob a asa
+  poly(c, '#cfd8ea', [[392, 880], [232, 952], [286, 960], [440, 894]], 11);
+  if (!cfg.traseiro) { line(c, [[372, 905], [372, 922]], 10, INK); blob(c, '#8a93a6', () => c.ellipse(350, 940, 54, 24, 0, 0, 7), 11); blob(c, '#3a3d46', () => c.ellipse(399, 940, 9, 19, 0, 0, 7), 6); line(c, [[320, 940], [388, 940]], 4, 'rgba(255,255,255,.45)'); }
+  // fuselagem
+  blob(c, cfg.cor, () => { c.moveTo(22, 840); c.lineTo(170, 818); c.bezierCurveTo(260, 812, 420, 812, 478, 816); c.bezierCurveTo(548, 820, 588, 846, 588, 866); c.bezierCurveTo(588, 890, 556, bot, 480, bot); c.lineTo(250, bot); c.bezierCurveTo(150, 898, 70, 872, 22, 846); c.closePath(); }, 12);
+  poly(c, cfg.acc, [[70, 874], [560, 880], [556, 890], [74, 884]], 4);                                   // faixa da empresa
+  const nJ = cfg.traseiro ? 5 : 11; for (let i = 0; i < nJ; i++) blob(c, '#8fc8ff', () => c.arc((cfg.traseiro ? 250 : 168) + i * (cfg.traseiro ? 40 : 26), 846, cfg.traseiro ? 8 : 6.5, 0, 7), 4);
+  poly(c, '#28446e', [[502, 826], [558, 838], [566, 856], [500, 852]], 7);                               // vidro da cabine
+  line(c, [[444, 825], [444, 893]], 3, 'rgba(0,0,0,.35)');                                               // porta
   c.restore();
 }
+function aviaoComercial(c, o) { aviaoJato(c, o, { cor: '#f4f6fa', acc: '#2f6fb0' }); }
 function aviaoHelice(c, o) {
   const t = VT(o); c.save(); c.translate(0, Math.sin(t * .6) * 3);
   trem(c, t, 330, 975, 40); trem(c, t, 190, 975, 40);
@@ -306,19 +316,7 @@ function aviaoHelice(c, o) {
   const s = Math.sin(a) * 96; line(c, [[560, 790 - s], [560, 790 + s]], 14, INK); line(c, [[560, 790 - s], [560, 790 + s]], 7, '#2a2a30'); dot(c, 560, 790, 14, '#d6403a');
   c.restore();
 }
-function aviaoJatinho(c, o) {
-  const t = VT(o); c.save(); c.translate(0, Math.sin(t * .3) * 3);
-  trem(c, t, 180, 975, 34); trem(c, t, 430, 975, 34);
-  poly(c, '#ffffff', [[80, 760], [60, 520], [140, 520], [220, 740]], 11); poly(c, '#2f8a8a', [[78, 700], [66, 540], [124, 540], [160, 700]], 8);
-  poly(c, '#ffffff', [[54, 680], [180, 690], [180, 720], [60, 740]], 9);
-  blob(c, '#f4f6fa', () => { c.moveTo(60, 790); c.quadraticCurveTo(60, 730, 140, 726); c.lineTo(400, 716); c.quadraticCurveTo(560, 730, 592, 800); c.quadraticCurveTo(540, 850, 420, 850); c.lineTo(150, 846); c.quadraticCurveTo(60, 842, 60, 790); c.closePath(); }, 13);
-  poly(c, '#2f8a8a', [[90, 806], [560, 806], [580, 822], [90, 828]], 6);
-  for (let i = 0; i < 5; i++) blob(c, '#7ab8ff', () => c.arc(220 + i * 40, 772, 11, 0, 7), 6);
-  poly(c, '#2a3a5a', [[470, 740], [540, 750], [570, 790], [470, 780]], 8);
-  poly(c, '#cfd8ea', [[300, 810], [210, 890], [290, 896], [400, 826]], 11);
-  blob(c, '#8a93a6', () => c.ellipse(120, 760, 44, 22, 0, 0, 7), 10); dot(c, 80, 760, 10, '#2a2a30');
-  c.restore();
-}
+function aviaoJatinho(c, o) { aviaoJato(c, o, { cor: '#ffffff', acc: '#2f8a8a', traseiro: true }); }
 // ---------- HELICÓPTEROS ----------
 function heliBase(c, o, cfg) {
   const t = VT(o); c.save(); c.translate(0, Math.sin(t * .8) * 4);
@@ -410,13 +408,13 @@ Object.assign(CHARS, {
   ambulancia: { nome: 'Ambulância', escala: 1.1, move: true, draw: (c, o) => ambulancia(c, o), o: {} },
   viatura: { nome: 'Viatura da polícia', escala: 1.0, move: true, draw: (c, o) => viatura(c, o), o: {} },
   taxi: { nome: 'Táxi', escala: 1.0, move: true, draw: (c, o) => taxi(c, o), o: {} },
-  aviao_comercial: { nome: 'Avião comercial', escala: 1.25, move: true, voa: true, draw: (c, o) => aviaoComercial(c, o), o: {} },
-  aviao_helice: { nome: 'Avião de hélice', escala: 1.1, move: true, voa: true, draw: (c, o) => aviaoHelice(c, o), o: {} },
-  aviao_jatinho: { nome: 'Jatinho', escala: 1.15, move: true, voa: true, draw: (c, o) => aviaoJatinho(c, o), o: {} },
+  aviao_comercial: { nome: 'Avião comercial', escala: 4.1, move: true, voa: true, draw: (c, o) => aviaoComercial(c, o), o: {} },
+  aviao_helice: { nome: 'Avião de hélice', escala: 2.6, move: true, voa: true, draw: (c, o) => aviaoHelice(c, o), o: {} },
+  aviao_jatinho: { nome: 'Jatinho', escala: 3.4, move: true, voa: true, draw: (c, o) => aviaoJatinho(c, o), o: {} },
   onibus: { nome: 'Ônibus', escala: 9.4, move: true, draw: (c, o) => onibus(c, o), o: {} },
-  helicoptero_resgate: { nome: 'Helicóptero de resgate', escala: 1.15, voa: true, draw: (c, o) => heliResgate(c, o), o: {} },
-  helicoptero_policia: { nome: 'Helicóptero da polícia', escala: 1.15, voa: true, draw: (c, o) => heliPolicia(c, o), o: {} },
-  helicoptero_pequeno: { nome: 'Helicóptero pequeno', escala: 1.1, voa: true, draw: (c, o) => heliPequeno(c, o), o: {} },
+  helicoptero_resgate: { nome: 'Helicóptero de resgate', escala: 3.2, voa: true, draw: (c, o) => heliResgate(c, o), o: {} },
+  helicoptero_policia: { nome: 'Helicóptero da polícia', escala: 3.2, voa: true, draw: (c, o) => heliPolicia(c, o), o: {} },
+  helicoptero_pequeno: { nome: 'Helicóptero pequeno', escala: 2.6, voa: true, draw: (c, o) => heliPequeno(c, o), o: {} },
   motoqueiro: { nome: 'Motoqueiro (capacete)', o: { color: '#2a2f3a', pattern: 'linho', style: 'curto', hair: '#3a2a20', capX: 'capacete_moto', capCor: '#d6402e', detail: ['botoes'] } },
   ciclista: { nome: 'Ciclista (capacete)', o: { color: '#2f8a5a', pattern: 'listras', style: 'curto', hair: '#4a2c1c', capX: 'capacete_ciclista', capCor: '#2f6fd6' } },
   soldado: { nome: 'Soldado (capacete de guerra)', o: { color: '#5a6a3a', pattern: 'xadrez', style: 'curto', hair: '#3a2a20', capX: 'capacete_guerra', detail: ['botoes'] } },

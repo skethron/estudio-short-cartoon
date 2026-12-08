@@ -176,6 +176,6 @@
     galinha: [.45, 480, 'Galinha'], pato: [.5, 500, 'Pato'], sapo: [.12, 480, 'Sapo'], tartaruga: [.35, 520, 'Tartaruga'], caracol: [.04, 480, 'Caracol'] };
   for (const k in D) { if (!TAM[k]) continue; const [L, px, nome, voa, nada] = TAM[k];
     CHARS[k] = { nome, escala: L * 1000 / px / 1.65, vivo: true, bicho2d: true, ...(voa ? { voa: true } : {}), ...(nada ? { nada: true } : {}), draw: (c, o) => { c.save(); D[k](c, o || {}); c.restore(); }, o: {} }; }
-  for (const k of ['pombo', 'cachorro', 'gato', 'vaca', 'boi', 'cavalo', 'porco']) if (CHARS[k]) CHARS[k].vivo = true;
+  for (const k of ['pombo', 'cachorro', 'gato', 'vaca', 'boi', 'cavalo', 'porco', 'leao', 'urso', 'elefante', 'girafa', 'raposa', 'lobo', 'zebra']) if (CHARS[k]) CHARS[k].vivo = true;
   window.BICHOS2D = D;
 })();

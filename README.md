@@ -17,3 +17,7 @@ Depois de clonar: `git config core.hooksPath .githooks` liga a checagem automát
 
 `testes/fisica.cjs` confere a física (gravidade, quique, tombo, salto, inércia dos veículos) e o voo (avião cruza/decola/pousa, helicóptero, aves) e gera tiras de quadros em `testes/fisica-saida/`.
 `testes/varredura.cjs` imagina o que os 16 temas do banco pedem (itens, personagens, cenários, cenas por tema), monta tudo no motor e gera folhas de contato e `relatorio.md` com o que não existe, vira emoji ou aparece cortado.
+
+## TypeScript
+O motor novo está em TypeScript: as fontes ficam em `src/` (e os tipos compartilhados em `tipos/globais.d.ts`) e o `tsc -p tsconfig.json` gera os `.js` que o app carrega (`motor/direcao.js`, `motor/fisica.js`, `motor/cenas-extra.js`, `motor/pecas-extra.js`, `motor/criaturas.js`, `mundo-espaco.js`). **Edite o `.ts`, não o `.js` gerado.**
+`tsc -p tsconfig.json --noEmit` confere os tipos (o gancho de push faz isso). `testes/equivalencia.cjs` prova que uma conversão não mudou nenhum quadro.

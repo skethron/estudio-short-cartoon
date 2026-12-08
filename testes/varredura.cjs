@@ -77,7 +77,7 @@ const SUJEITO = nome => { const n = nome.toLowerCase(); return /^(a|e|i|o|u)/.te
   // ============ 1) ITENS: cada coisa que a IA pode pedir ============
   if (!SO || SO === 'itens') {
     const todos = []; for (const [tema, l] of Object.entries(ITENS)) for (const it of l) todos.push({ tema, it });
-    if (process.env.ITENS) { const so = process.env.ITENS.split(','); for (let k = todos.length - 1; k >= 0; k--) if (!so.includes(todos[k].it)) todos.splice(k, 1); }
+    if (process.env.ITENS) { const so = process.env.ITENS.split(','); for (const n of so) if (!todos.some(x => x.it === n)) todos.push({ tema: 'extra', it: n }); for (let k = todos.length - 1; k >= 0; k--) if (!so.includes(todos[k].it)) todos.splice(k, 1); }
     const mundoPor = it => /peixe|polvo|agua-viva|água-viva|tubar|baleia|caranguejo|estrela-do-mar|alga|coral|bolha|submarino|âncora|navio|barco/i.test(it) ? 'mar' : /elevador|cama|travesseiro|lousa|quadro|carteira|giz|projetor|computador|notebook|caderno|lápis|relógio|prateleira|geladeira|fogão|pia|sofá|mesa|televisão|telefone|espelho|corredor|escada|janela|maçaneta|chave/i.test(it) ? 'interior' : /lua|estrela|coruja|vaga-lume|vela|lanterna|vulto|fantasma|sombra/i.test(it) ? 'noite' : /horta|cenoura|tomate|regador|enxada|espantalho|cerca|trator|montanha|rio|fogueira|barraca|corda|penhasco/i.test(it) ? 'campo' : 'rua';
     for (let ini = 0; ini < todos.length; ini += 50) {
       const lote = todos.slice(ini, ini + 50), lista = []; for (const { it } of lote) { lista.push(C(`Ele viu ${SUJEITO(it)} ali.`, mundoPor(it), [{ nome: it, tamanho: 0, onde: 'perto' }])); lista.push(C('Ele ficou ali parado.', mundoPor(it), [])); }
