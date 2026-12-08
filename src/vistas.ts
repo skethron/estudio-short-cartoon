@@ -156,7 +156,7 @@
   }
   for (const k in V) {
     const ch = CHARS[k]; if (!ch || !ch.draw) continue; const orig = ch.draw, S = V[k]; base[k] = orig;
-    ch.draw = (c, o) => desenhaVista(k, S, orig, c, o, escolhe(k, o));
+    ch.draw = (c: any, o: any) => desenhaVista(k, S, orig, c, o, escolhe(k, o));
   }
   window.VISTAS_BASE = base; window.VISTAS_ESPEC = V;
   // vista automática pela câmera: "alta" olha de cima; "baixa" olha o voo por baixo
@@ -164,7 +164,7 @@
   cenaDe = function (s, f, n) {
     const r = _c(s, f, n); if (!r || !r.actors) return r;
     const ids = [s.p1, s.p2].filter(Boolean);
-    r.actors.forEach((a, i) => { const k = ids[i]; if (!V[k] || (a.o && a.o.vista && a.o.vista !== 'esq')) return; const cam = s.camera; let v = null; if (cam === 'alta') v = 'cima'; else if (cam === 'baixa' && CHARS[k].voa) v = 'baixo'; if (v) { a.o = { ...a.o, vista: v }; a.h = a.h * .55; } });
+    r.actors.forEach((a: any, i: any) => { const k = ids[i]; if (!V[k] || (a.o && a.o.vista && a.o.vista !== 'esq')) return; const cam = s.camera; let v = null; if (cam === 'alta') v = 'cima'; else if (cam === 'baixa' && CHARS[k].voa) v = 'baixo'; if (v) { a.o = { ...a.o, vista: v }; a.h = a.h * .55; } });
     return r;
   };
 })();

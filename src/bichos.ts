@@ -175,7 +175,7 @@
     peixe: [.25, 520, 'Peixe', 0, 1], minhoca: [.1, 480, 'Minhoca'], aranha: [.03, 500, 'Aranha'], cobra: [1.2, 560, 'Cobra'], rato: [.18, 560, 'Rato'], coelho: [.4, 500, 'Coelho'],
     galinha: [.45, 480, 'Galinha'], pato: [.5, 500, 'Pato'], sapo: [.12, 480, 'Sapo'], tartaruga: [.35, 520, 'Tartaruga'], caracol: [.04, 480, 'Caracol'] };
   for (const k in D) { if (!TAM[k]) continue; const [L, px, nome, voa, nada] = TAM[k];
-    CHARS[k] = { nome, escala: L * 1000 / px / 1.65, vivo: true, bicho2d: true, ...(voa ? { voa: true } : {}), ...(nada ? { nada: true } : {}), draw: (c, o) => { c.save(); D[k](c, o || {}); c.restore(); }, o: {} }; }
+    CHARS[k] = { nome, escala: L * 1000 / px / 1.65, vivo: true, bicho2d: true, ...(voa ? { voa: true } : {}), ...(nada ? { nada: true } : {}), draw: (c: any, o: any) => { c.save(); D[k](c, o || {}); c.restore(); }, o: {} }; }
   for (const k of ['pombo', 'cachorro', 'gato', 'vaca', 'boi', 'cavalo', 'porco', 'leao', 'urso', 'elefante', 'girafa', 'raposa', 'lobo', 'zebra']) if (CHARS[k]) CHARS[k].vivo = true;
   window.BICHOS2D = D;
 })();

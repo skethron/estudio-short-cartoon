@@ -15,41 +15,11 @@ interface Personagem { nome: string; escala?: number; draw?: boolean | ((c: Ctx,
 interface Receita2D { chave: string; nome: string; doisD?: boolean; altura: number; topo?: number; formas?: any[]; olhos?: number[][]; voa?: boolean; pecas?: Peca[]; chata?: boolean; base?: boolean; quando?: number }
 type Resolvido = { tipo: 'espelho'; tam: number } | { tipo: 'derivado'; modo: string; rest: string; tam: number } | { tipo: 'char'; id: string; tam: number; vivo?: boolean } | { tipo: 'vivo2d'; rec: Receita2D; tam: number } | { tipo: '3d'; fn: (f: number) => Peca[]; tam: number; chata?: boolean; ceu?: boolean; voa3d?: boolean } | { tipo: 'emoji'; emoji: string; tam: number };
 
-declare const CHARS: Record<string, Personagem>;
-declare const MUNDOS: Record<string, string>;
-declare let CENAS: Cena[];
-declare let N: number[];
-declare let QUADROS: number;
-declare let cenaDe: (s: Cena, f: number, n: number) => ResultadoCena;
-declare const ator: (o: any, p: Vec3, h: number, more?: object) => Ator;
-declare const at: (L: Peca[], x: number, z: number, ry?: number, y?: number) => Peca[];
-declare const lim: (t: number, a?: number, b?: number) => number;
-declare const mola: (s: number, freq?: number, amort?: number) => number;
-declare const CURVA: Record<string, (t: number) => number>;
-declare const POSE: Record<string, [number[], number[]]>;
-declare const INK: string;
-declare let drawChar: (c: Ctx, o: any) => void;
-declare const desenhaPombo: (c: Ctx, o: any) => void;
-declare const olhoBicho: (c: Ctx, x: number, y: number, face: string, lid: number, r: number) => void;
-declare const blob: (c: Ctx, cor: string, path: () => void, lw?: number) => void;
-declare const dot: (c: Ctx, x: number, y: number, r: number, cor?: string) => void;
-declare const poly: (c: Ctx, cor: string, pts: number[][], lw?: number) => void;
-declare const curva: (c: Ctx, a: number[], q: number[], b: number[], w: number, cor?: string) => void;
-declare const line: (c: Ctx, pts: number[][], w?: number, cor?: string) => void;
-declare let particles: (kind: string, f: number, n?: number, cor?: string) => void;
-declare const x2: Ctx;
-declare const W: number;
-declare const H: number;
-declare const out: HTMLCanvasElement;
 declare const renderFrame: (f: number) => void;
 declare const ACOES: any;
-declare const mist: <T>(a: T, b: T, k: number) => T;
-declare const abalo: (c: Camera, f: number, ini: number, forca: number) => Camera;
 declare const DIRECAO: any;
 declare const OBJETOS: any;
-declare const PLACAS: any;
 // construtores 3D do cenário e das peças (mundo3d.js, motor/pecas.js)
-declare const trator: any, casaTipo: any, celeiro: any, arvPinheiro: any, arvPalmeira: any, arvArbusto: any, arvCarvalho: any, flowers: any, cacto: any, predio: any, posteLuz: any, semaforo: any, cone3: any, bancoPraca: any, lixeira: any, hidrante: any, crate: any, bau: any, cofre: any, fence: any, cloud: any;
 
 interface FisicaAPI {
   G: number; FPS: number;
@@ -74,11 +44,11 @@ interface Window {
 }
 declare const FIS: FisicaAPI;
 
-declare const ENVS: Record<string, (f: number) => any>;
-declare const ball: any, box: any, cyl: any, cone: any, ground: any, hills: any, textCard: any;
 interface Window { VALIDA: { item(v: unknown): ItemCena | null; itens(v: unknown, max?: number): ItemCena[]; direcao(j: unknown, n: number, mundos: Record<string, string>): { dados: any[]; problemas: string[] }; coordenador(j: unknown, n: number, mundos: Record<string, string>): { dados: any; problemas: string[] }; num(v: unknown): number; txt(v: unknown, max: number, vazio?: string): string }; ANIMAIS_OUTROS: string[]; ANIMAIS_UTIL: { olhoBoneco: (c: Ctx, x: number, y: number, R: number, fa: string, lid: number) => void; shade: (hex: string, k: number) => string; mede: (draw: (c: Ctx, o: any) => void, tipo: string, metros: number) => number }; ANIMAIS_QUAD: string[]; CHAMAS: Record<string, (k: number, fl: number, f: number) => Peca[]>; PLANETAS_NOMES: string[]; CENAS_EXTRA: { elevador(fl: string): boolean; escada(fl: string): boolean } }
 
 // (temporário: definidos em mundo3d.js, ainda não convertido)
-declare const nuvemGorda: any, nuvemLonga: any, nuvemChuva: any, rocks: any, R_: any;
 declare const VISTAS: string[];
 interface Window { VISTAS_BASE: any; VISTAS_ESPEC: any }
+
+interface Window { renderFrame: (f: number) => void; SEM_LEGENDA?: boolean; CAMERA_CONTINUA?: boolean; __glPerdido?: boolean; [k: string]: any }
+declare const THREE: any;

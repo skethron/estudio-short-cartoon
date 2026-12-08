@@ -346,7 +346,7 @@
     cenaDe = function (s, f, n) {
         // porta de casa vista de fora = cenário "frente_casa" (fachada com a porta), nunca uma porta solta no meio da rua
         const INTER = /casa|quarto|sala|cozinha|banheiro|escola|escritorio|loja|interior/;
-        if (s.vis && s.mundo !== 'frente_casa' && !INTER.test(norm(s.mundo || '')) && (s.vis.itens || []).some(it => /^portas?( (de|da) (casa|entrada))?$/.test(norm(it.nome || ''))))
+        if (s.vis && s.mundo !== 'frente_casa' && !INTER.test(norm(s.mundo || '')) && (s.vis.itens || []).some((it) => /^portas?( (de|da) (casa|entrada))?$/.test(norm(it.nome || ''))))
             s = { ...s, mundo: 'frente_casa', vis: { ...s.vis, itens: s.vis.itens.filter(it => !/^portas?( (de|da) (casa|entrada))?$|^casa$/.test(norm(it.nome || ''))) } };
         const fc = s.mundo === 'frente_casa', fl = norm(s.fala || ''), kf = lim(f / Math.max(1, (n || 60) - 1));
         const entra = fc && /\b(entr\w*)\b/.test(fl), fecha = fc && /\b(fechad\w*|trancad\w*|bate\w*|bateu)\b/.test(fl) && !/\babr\w*/.test(fl);
@@ -389,7 +389,7 @@
         // sentado num parque: o banco fica na grama, ao lado do caminho de pedestres (nunca em cima do caminho)
         if (/sentad/.test(norm(s.vis.postura || '')) && /^(parque|praca|jardim)$/.test(norm(s.mundo || '')) && r.actors && r.actors.length) {
             const dx = 1.85;
-            r.actors.forEach(a => { a.p = [a.p[0] + dx, a.p[1], a.p[2]]; });
+            r.actors.forEach((a) => { a.p = [a.p[0] + dx, a.p[1], a.p[2]]; });
             if (r.cam)
                 r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2]], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] };
         }
@@ -397,10 +397,10 @@
         let itens = (s.vis.itens || []).slice(0, 8);
         // material de estudo/trabalho com o personagem sentado vai em cima de uma mesa ao lado dele
         const DE_MESA = /\b(caderno|livro|apostila|lapis|caneta|notebook|laptop|prova|dever|copo|xicara|prato)\b/;
-        if (/sentad/.test(norm(s.vis.postura || '')) && itens.some(x => DE_MESA.test(norm(x.nome || ''))) && !itens.some(x => /\bmesa|escrivaninha/.test(norm(x.nome || ''))))
+        if (/sentad/.test(norm(s.vis.postura || '')) && itens.some((x) => DE_MESA.test(norm(x.nome || ''))) && !itens.some((x) => /\bmesa|escrivaninha/.test(norm(x.nome || ''))))
             itens = [{ nome: 'escrivaninha', tamanho: 0, onde: 'lado', qtd: 1, _mesa: 1 }, ...itens];
         {
-            const fl2 = norm(s.fala || ''), tem = (re) => itens.some(x => re.test(norm(x.nome || '')));
+            const fl2 = norm(s.fala || ''), tem = (re) => itens.some((x) => re.test(norm(x.nome || '')));
             // "sombra / clone / estátua / fantasma de <alguém>": vale para qualquer ser (o gato, ela, o cachorro...), menos coisas sem forma própria
             for (const m of fl2.matchAll(DERIV_DE)) {
                 const k = m[1], y = m[2];
@@ -420,7 +420,7 @@
             // porta vista do lado de fora é a frente de uma casa, não uma porta solta no meio da rua
             const fora = /^portas?( (de|da) casa)?$/.test(norm(it.nome || '')) && !/casa|quarto|sala|cozinha|banheiro|escola|escritorio|loja/.test(norm(s.mundo || ''));
             if (fora || /^(onibus|taxi|ambulancia|viatura|carro_sedan|moto_esportiva|bicicleta)$/.test((resolve(it.nome) || {}).id || ''))
-                r.actors = r.actors.filter(a => !a._transito); // tira o trânsito de fundo para não atravessar o objeto
+                r.actors = r.actors.filter((a) => !a._transito); // tira o trânsito de fundo para não atravessar o objeto
             const res = resolve(it.nome);
             if (!res)
                 continue;
@@ -621,7 +621,7 @@
         if (a0 && a0.o && !(CHARS[s.p1] || {}).draw && post) {
             if (/sentad/.test(post)) {
                 a0.o = { ...a0.o, sit: 40 };
-                if (!(s.vis.itens || []).some(x => /embaixo|sob|debaixo/.test(norm(x.onde || ''))))
+                if (!(s.vis.itens || []).some((x) => /embaixo|sob|debaixo/.test(norm(x.onde || ''))))
                     (r.near || (r.near = [])).push(...at(ajusta(bancoPraca(), hc * .36), base[0], base[2] - .12));
             }
             else if (/deitad|dormi/.test(post)) {
@@ -629,7 +629,7 @@
                 if (r._cama)
                     a0.p = [r._cama[0], r._cama[2], r._cama[1]]; // em cima da cama
                 a0.o = o;
-                a0.draw = c => { c.save(); c.translate(300, 790); c.rotate(-Math.PI / 2); c.translate(-300, -540); if (desenho)
+                a0.draw = (c) => { c.save(); c.translate(300, 790); c.rotate(-Math.PI / 2); c.translate(-300, -540); if (desenho)
                     desenho(c);
                 else
                     drawChar(c, o); c.restore(); };

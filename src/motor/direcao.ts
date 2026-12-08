@@ -180,7 +180,7 @@
   cenaDe = function (s, f, n) {
     // porta de casa vista de fora = cenário "frente_casa" (fachada com a porta), nunca uma porta solta no meio da rua
     const INTER = /casa|quarto|sala|cozinha|banheiro|escola|escritorio|loja|interior/;
-    if (s.vis && s.mundo !== 'frente_casa' && !INTER.test(norm(s.mundo || '')) && (s.vis.itens || []).some(it => /^portas?( (de|da) (casa|entrada))?$/.test(norm(it.nome || ''))))
+    if (s.vis && s.mundo !== 'frente_casa' && !INTER.test(norm(s.mundo || '')) && (s.vis.itens || []).some((it: any) => /^portas?( (de|da) (casa|entrada))?$/.test(norm(it.nome || ''))))
       s = { ...s, mundo: 'frente_casa', vis: { ...s.vis, itens: (s.vis.itens as ItemCena[]).filter(it => !/^portas?( (de|da) (casa|entrada))?$|^casa$/.test(norm(it.nome || ''))) } };
     const fc = s.mundo === 'frente_casa', fl = norm(s.fala || ''), kf = lim(f / Math.max(1, (n || 60) - 1));
     const entra = fc && /\b(entr\w*)\b/.test(fl), fecha = fc && /\b(fechad\w*|trancad\w*|bate\w*|bateu)\b/.test(fl) && !/\babr\w*/.test(fl);
@@ -192,23 +192,23 @@
       const a = r.actors[0], k2 = entra ? CURVA.suave(lim((kf - .62) / .3)) : 0, p0 = [.95, 0, -.75], p1 = [0, 0, -2.05];
       a.p = [p0[0] + (p1[0] - p0[0]) * k2, a.p[1], p0[2] + (p1[2] - p0[2]) * k2];
       if (k2 > 0 && k2 < 1) a.o = { ...a.o, walk: k2 * 9, walkAmp: 1.1 };
-      r.actors.slice(1).forEach((b, i) => { if (!b._transito) b.p = [-1.2 - i * .7, b.p[1], -.6]; });
+      r.actors.slice(1).forEach((b: any, i: any) => { if (!b._transito) b.p = [-1.2 - i * .7, b.p[1], -.6]; });
       if (r.cam) { const dx = .45 - r.cam.at[0]; r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2]], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] }; }
     }
     if (!r || !s.vis) return r;
     // sentado num parque: o banco fica na grama, ao lado do caminho de pedestres (nunca em cima do caminho)
     if (/sentad/.test(norm(s.vis.postura || '')) && /^(parque|praca|jardim)$/.test(norm(s.mundo || '')) && r.actors && r.actors.length) {
-      const dx = 1.85; r.actors.forEach(a => { a.p = [a.p[0] + dx, a.p[1], a.p[2]]; });
+      const dx = 1.85; r.actors.forEach((a: any) => { a.p = [a.p[0] + dx, a.p[1], a.p[2]]; });
       if (r.cam) r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2]], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] };
     }
     const a0 = r.actors && r.actors[0], base: Vec3 = a0 ? a0.p : [0, 0, 0], hc = a0 ? a0.h : 1.65, sd = (s.fala || '').length;
     let itens = (s.vis.itens || []).slice(0, 8);
     // material de estudo/trabalho com o personagem sentado vai em cima de uma mesa ao lado dele
     const DE_MESA = /\b(caderno|livro|apostila|lapis|caneta|notebook|laptop|prova|dever|copo|xicara|prato)\b/;
-    if (/sentad/.test(norm(s.vis.postura || '')) && itens.some(x => DE_MESA.test(norm(x.nome || ''))) && !itens.some(x => /\bmesa|escrivaninha/.test(norm(x.nome || ''))))
+    if (/sentad/.test(norm(s.vis.postura || '')) && itens.some((x: any) => DE_MESA.test(norm(x.nome || ''))) && !itens.some((x: any) => /\bmesa|escrivaninha/.test(norm(x.nome || ''))))
       itens = [{ nome: 'escrivaninha', tamanho: 0, onde: 'lado', qtd: 1, _mesa: 1 }, ...itens];
     {
-      const fl2 = norm(s.fala || ''), tem = (re: RegExp) => itens.some(x => re.test(norm(x.nome || '')));
+      const fl2 = norm(s.fala || ''), tem = (re: RegExp) => itens.some((x: any) => re.test(norm(x.nome || '')));
       // "sombra / clone / estátua / fantasma de <alguém>": vale para qualquer ser (o gato, ela, o cachorro...), menos coisas sem forma própria
       for (const m of fl2.matchAll(DERIV_DE)) { const k = m[1], y = m[2]; if (INANIMADO.test(y) || tem(new RegExp(k))) continue; itens = [...itens, { nome: `${k} do ${y}`, tamanho: 0, onde: 'lado', qtd: 1 }]; }
       for (const [re, nome] of GATILHOS) if (re.test(fl2) && !tem(new RegExp(nome.split(' ')[0].replace(/ã/g, 'a')))) itens = [...itens, { nome, tamanho: 0, onde: 'lado', qtd: 1 }];
@@ -217,7 +217,7 @@
     for (let it of itens) {
       // porta vista do lado de fora é a frente de uma casa, não uma porta solta no meio da rua
       const fora = /^portas?( (de|da) casa)?$/.test(norm(it.nome || '')) && !/casa|quarto|sala|cozinha|banheiro|escola|escritorio|loja/.test(norm(s.mundo || ''));
-      if (fora || /^(onibus|taxi|ambulancia|viatura|carro_sedan|moto_esportiva|bicicleta)$/.test(((resolve(it.nome) || {}) as { id?: string }).id || '')) r.actors = r.actors.filter(a => !a._transito);   // tira o trânsito de fundo para não atravessar o objeto
+      if (fora || /^(onibus|taxi|ambulancia|viatura|carro_sedan|moto_esportiva|bicicleta)$/.test(((resolve(it.nome) || {}) as { id?: string }).id || '')) r.actors = r.actors.filter((a: any) => !a._transito);   // tira o trânsito de fundo para não atravessar o objeto
       const res = resolve(it.nome); if (!res) continue;
       // tamanho vem em múltiplos da altura do personagem na cena (1 = da altura dele); sem tamanho, usa o natural em metros
       const tam = Math.max(.003, Math.min(DE_MESA.test(norm(it.nome || '')) ? .4 : 40, +it.tamanho > 0 ? +it.tamanho * hc : res.tam)), qtd = Math.max(1, Math.min(14, Math.round(+(it.qtd ?? 0) || 1)));
@@ -300,11 +300,11 @@
     const post = norm(s.vis.postura || '');
     if (a0 && a0.o && !(CHARS[s.p1] || {}).draw && post) {
       if (/sentad/.test(post)) { a0.o = { ...a0.o, sit: 40 };
-        if (!(s.vis.itens || []).some(x => /embaixo|sob|debaixo/.test(norm(x.onde || '')))) (r.near || (r.near = [])).push(...at(ajusta(bancoPraca(), hc * .36), base[0], base[2] - .12)); }
+        if (!(s.vis.itens || []).some((x: any) => /embaixo|sob|debaixo/.test(norm(x.onde || '')))) (r.near || (r.near = [])).push(...at(ajusta(bancoPraca(), hc * .36), base[0], base[2] - .12)); }
       else if (/deitad|dormi/.test(post)) {
         const o = { ...a0.o, ...(/dormi/.test(post) ? { face: 'sono', zzz: f, lid: .1 } : {}), walk: undefined, armL: POSE.repouso[0], armR: POSE.repouso[1] }, desenho = a0.draw;
         if (r._cama) a0.p = [r._cama[0], r._cama[2], r._cama[1]];   // em cima da cama
-        a0.o = o; a0.draw = c => { c.save(); c.translate(300, 790); c.rotate(-Math.PI / 2); c.translate(-300, -540); if (desenho) desenho(c); else drawChar(c, o); c.restore(); };
+        a0.o = o; a0.draw = (c: any) => { c.save(); c.translate(300, 790); c.rotate(-Math.PI / 2); c.translate(-300, -540); if (desenho) desenho(c); else drawChar(c, o); c.restore(); };
       }
     }
     const ef = norm(s.vis.efeito || '');
