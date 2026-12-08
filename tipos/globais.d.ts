@@ -72,4 +72,4 @@ declare const FIS: FisicaAPI;
 
 declare const ENVS: Record<string, (f: number) => any>;
 declare const ball: any, box: any, cyl: any, cone: any, ground: any, hills: any, textCard: any;
-interface Window { ANIMAIS_QUAD: string[]; CHAMAS: Record<string, (k: number, fl: number, f: number) => Peca[]>; PLANETAS_NOMES: string[]; CENAS_EXTRA: { elevador(fl: string): boolean; escada(fl: string): boolean } }
+interface Window { ANIMAIS_OUTROS: string[]; ANIMAIS_UTIL: { olhoBoneco: (c: Ctx, x: number, y: number, R: number, fa: string, lid: number) => void; shade: (hex: string, k: number) => string; mede: (draw: (c: Ctx, o: any) => void, tipo: string, metros: number) => number }; ANIMAIS_QUAD: string[]; CHAMAS: Record<string, (k: number, fl: number, f: number) => Peca[]>; PLANETAS_NOMES: string[]; CENAS_EXTRA: { elevador(fl: string): boolean; escada(fl: string): boolean } }

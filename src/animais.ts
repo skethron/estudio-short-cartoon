@@ -5,7 +5,7 @@
   type Pt = [number, number];
   type Orelha = 'ponta' | 'caida' | 'redonda' | 'lado' | 'grande' | 'alta' | 'nenhuma';
   interface Esp {
-    nome: string; escala: number;
+    nome: string; escala: number; alvo: [string, number];                     // alvo: ['h'|'w', metros reais]: a escala sai do desenho medido
     cor: string; claro: string; esc: string;                                   // pelo, tom claro (focinho/barriga) e tom escuro (orelha, detalhe)
     Lb: number; Db: number; perna: number;                                     // corpo: comprimento, altura e perna
     R: number; hh?: number;                                                    // cabeça: raio e esticamento vertical (cavalo: 1.35)
@@ -16,22 +16,24 @@
     extra?: ('juba' | 'tromba' | 'chifre' | 'chifreG' | 'giba' | 'teta' | 'bigode' | 'crina' | 'ossicone' | 'bochecha' | 'la' | 'listrasTesta')[];
   }
   const ESP: Record<string, Esp> = {
-    cachorro: { nome: 'Cachorro', escala: 1, cor: '#c9904f', claro: '#f2dcb4', esc: '#7a4a24', Lb: 230, Db: 115, perna: 95, R: 84, ore: 'caida', focinho: 'patch', nariz: '#1b1b1f', rabo: 'curvo', extra: [] },
-    gato: { nome: 'Gato', escala: .95, cor: '#9a9aa6', claro: '#e6e6ee', esc: '#e0788e', Lb: 200, Db: 100, perna: 88, R: 80, ore: 'ponta', focinho: 'patch', nariz: '#e0788e', rabo: 'longo', marca: 'listras', marcaCor: '#6a6a78', extra: ['bigode', 'listrasTesta'] },
-    cavalo: { nome: 'Cavalo', escala: 1.28, cor: '#a0612e', claro: '#c58a56', esc: '#2c1a10', Lb: 280, Db: 140, perna: 190, R: 64, hh: 1.4, pesc: 70, ore: 'ponta', focinho: 'longo', nariz: '#2a1a1a', rabo: 'crina', extra: ['crina'] },
-    zebra: { nome: 'Zebra', escala: 1.4, cor: '#f4f1ea', claro: '#4a4a52', esc: '#1b1b1f', Lb: 270, Db: 135, perna: 180, R: 62, hh: 1.4, pesc: 70, ore: 'ponta', focinho: 'longo', nariz: '#1b1b1f', rabo: 'crina', marca: 'listras', marcaCor: '#1b1b1f', extra: ['crina', 'listrasTesta'] },
-    vaca: { nome: 'Vaca', escala: 1.25, cor: '#f4f1ea', claro: '#f0a8b0', esc: '#2a2428', Lb: 270, Db: 150, perna: 105, R: 88, ore: 'lado', focinho: 'vaca', nariz: '#c4667a', rabo: 'peludo', marca: 'manchas', marcaCor: '#2a2428', extra: ['teta', 'chifre'] },
-    boi: { nome: 'Boi', escala: 1.3, cor: '#7a5238', claro: '#c9a07a', esc: '#4a2f1e', Lb: 280, Db: 160, perna: 108, R: 90, ore: 'lado', focinho: 'vaca', nariz: '#2a1a1a', rabo: 'peludo', extra: ['chifreG', 'giba'] },
-    porco: { nome: 'Porco', escala: 1.05, cor: '#f2a6b4', claro: '#e88a9c', esc: '#d4808f', Lb: 235, Db: 135, perna: 62, R: 88, ore: 'caida', focinho: 'disco', nariz: '#8a3a4a', rabo: 'cacho', extra: [] },
-    leao: { nome: 'Leão', escala: 1.3, cor: '#d9a441', claro: '#f4e0b0', esc: '#8a4a1e', Lb: 250, Db: 120, perna: 105, R: 70, ore: 'redonda', focinho: 'patch', nariz: '#5a2a1a', rabo: 'tufo', extra: ['juba', 'bigode'] },
-    urso: { nome: 'Urso', escala: 1.55, cor: '#8a5a32', claro: '#d9b27a', esc: '#e0a898', Lb: 255, Db: 165, perna: 85, R: 86, ore: 'redonda', focinho: 'patch', nariz: '#1a0f08', rabo: 'toco', extra: [] },
-    elefante: { nome: 'Elefante', escala: 1.9, cor: '#9aa3b2', claro: '#aab3c0', esc: '#c9a0a8', Lb: 290, Db: 180, perna: 115, R: 92, ore: 'grande', focinho: 'nenhum', nariz: '#7a8494', rabo: 'curvo', extra: ['tromba'] },
-    girafa: { nome: 'Girafa', escala: 2.2, cor: '#f2c14e', claro: '#f6d98a', esc: '#8a5a32', Lb: 200, Db: 100, perna: 235, R: 52, pesc: 250, ore: 'lado', focinho: 'longo', nariz: '#6a3a1a', rabo: 'curvo', marca: 'girafa', marcaCor: '#b8651e', extra: ['ossicone'] },
-    raposa: { nome: 'Raposa', escala: .8, cor: '#e07a2a', claro: '#fff4e0', esc: '#2a1f1a', Lb: 200, Db: 85, perna: 82, R: 74, ore: 'alta', focinho: 'patch', nariz: '#1b1b1f', rabo: 'volumoso', extra: ['bochecha'] },
-    lobo: { nome: 'Lobo', escala: 1.15, cor: '#8d939e', claro: '#d9dde4', esc: '#4a4f5a', Lb: 240, Db: 105, perna: 120, R: 72, ore: 'alta', focinho: 'patch', nariz: '#1b1b1f', rabo: 'volumoso', extra: ['bochecha'] },
-    ovelha: { nome: 'Ovelha', escala: 1, cor: '#f4f1ea', claro: '#3a3440', esc: '#3a3440', Lb: 220, Db: 140, perna: 72, R: 62, ore: 'lado', focinho: 'nenhum', nariz: '#1b1b1f', rabo: 'toco', extra: ['la'] },
+    cachorro: { nome: 'Cachorro', escala: 1, alvo: ['h', 0.62], cor: '#c9904f', claro: '#f2dcb4', esc: '#7a4a24', Lb: 230, Db: 115, perna: 95, R: 84, ore: 'caida', focinho: 'patch', nariz: '#1b1b1f', rabo: 'curvo', extra: [] },
+    gato: { nome: 'Gato', escala: .95, alvo: ['h', 0.42], cor: '#9a9aa6', claro: '#e6e6ee', esc: '#e0788e', Lb: 200, Db: 100, perna: 88, R: 80, ore: 'ponta', focinho: 'patch', nariz: '#e0788e', rabo: 'longo', marca: 'listras', marcaCor: '#6a6a78', extra: ['bigode', 'listrasTesta'] },
+    cavalo: { nome: 'Cavalo', escala: 1.28, alvo: ['h', 2.0], cor: '#a0612e', claro: '#c58a56', esc: '#2c1a10', Lb: 280, Db: 140, perna: 190, R: 60, hh: 1.35, pesc: 110, ore: 'ponta', focinho: 'longo', nariz: '#2a1a1a', rabo: 'crina', extra: ['crina'] },
+    zebra: { nome: 'Zebra', escala: 1.4, alvo: ['h', 1.8], cor: '#f4f1ea', claro: '#4a4a52', esc: '#1b1b1f', Lb: 270, Db: 135, perna: 180, R: 58, hh: 1.35, pesc: 110, ore: 'ponta', focinho: 'longo', nariz: '#1b1b1f', rabo: 'crina', marca: 'listras', marcaCor: '#1b1b1f', extra: ['crina', 'listrasTesta'] },
+    vaca: { nome: 'Vaca', escala: 1.25, alvo: ['h', 1.5], cor: '#f4f1ea', claro: '#f0a8b0', esc: '#2a2428', Lb: 270, Db: 150, perna: 105, R: 88, ore: 'lado', focinho: 'vaca', nariz: '#c4667a', rabo: 'peludo', marca: 'manchas', marcaCor: '#2a2428', extra: ['teta', 'chifre'] },
+    boi: { nome: 'Boi', escala: 1.3, alvo: ['h', 1.65], cor: '#7a5238', claro: '#c9a07a', esc: '#4a2f1e', Lb: 280, Db: 160, perna: 108, R: 90, ore: 'lado', focinho: 'vaca', nariz: '#2a1a1a', rabo: 'peludo', extra: ['chifreG', 'giba'] },
+    porco: { nome: 'Porco', escala: 1.05, alvo: ['h', 0.95], cor: '#f2a6b4', claro: '#e88a9c', esc: '#d4808f', Lb: 235, Db: 135, perna: 62, R: 88, ore: 'caida', focinho: 'disco', nariz: '#8a3a4a', rabo: 'cacho', extra: [] },
+    leao: { nome: 'Leão', escala: 1.3, alvo: ['h', 1.3], cor: '#d9a441', claro: '#f4e0b0', esc: '#8a4a1e', Lb: 250, Db: 120, perna: 105, R: 70, ore: 'redonda', focinho: 'patch', nariz: '#5a2a1a', rabo: 'tufo', extra: ['juba', 'bigode'] },
+    urso: { nome: 'Urso', escala: 1.55, alvo: ['h', 1.35], cor: '#8a5a32', claro: '#d9b27a', esc: '#e0a898', Lb: 255, Db: 165, perna: 85, R: 86, ore: 'redonda', focinho: 'patch', nariz: '#1a0f08', rabo: 'toco', extra: [] },
+    elefante: { nome: 'Elefante', escala: 1.9, alvo: ['h', 3.0], cor: '#9aa3b2', claro: '#aab3c0', esc: '#c9a0a8', Lb: 290, Db: 180, perna: 115, R: 92, ore: 'grande', focinho: 'nenhum', nariz: '#7a8494', rabo: 'curvo', extra: ['tromba'] },
+    girafa: { nome: 'Girafa', escala: 2.2, alvo: ['h', 4.8], cor: '#f2c14e', claro: '#f6d98a', esc: '#8a5a32', Lb: 200, Db: 100, perna: 235, R: 52, pesc: 250, ore: 'lado', focinho: 'longo', nariz: '#6a3a1a', rabo: 'curvo', marca: 'girafa', marcaCor: '#b8651e', extra: ['ossicone'] },
+    raposa: { nome: 'Raposa', escala: .8, alvo: ['h', 0.6], cor: '#e07a2a', claro: '#fff4e0', esc: '#2a1f1a', Lb: 200, Db: 85, perna: 82, R: 74, ore: 'alta', focinho: 'patch', nariz: '#1b1b1f', rabo: 'volumoso', extra: ['bochecha'] },
+    lobo: { nome: 'Lobo', escala: 1.15, alvo: ['h', 0.95], cor: '#8d939e', claro: '#d9dde4', esc: '#4a4f5a', Lb: 240, Db: 105, perna: 120, R: 72, ore: 'alta', focinho: 'patch', nariz: '#1b1b1f', rabo: 'volumoso', extra: ['bochecha'] },
+    ovelha: { nome: 'Ovelha', escala: 1, alvo: ['h', 0.95], cor: '#f4f1ea', claro: '#3a3440', esc: '#3a3440', Lb: 220, Db: 140, perna: 72, R: 62, ore: 'lado', focinho: 'nenhum', nariz: '#1b1b1f', rabo: 'toco', extra: ['la'] },
   };
 
+  // mede o desenho (caixa dos pixels) e devolve a escala que faz o bicho ter o tamanho real: 1000 px do desenho = 1,65 m × escala
+  const mede = (draw: (c: Ctx, o: any) => void, tipo: string, metros: number): number => { const cv = document.createElement('canvas'); cv.width = 150; cv.height = 250; const x = cv.getContext('2d', { willReadFrequently: true })!; x.scale(.25, .25); draw(x, { t: 0 }); const d = x.getImageData(0, 0, 150, 250).data; let x0 = 150, x1 = -1, y0 = 250, y1 = -1; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 40) { const q = i / 4, xx = q % 150, yy = (q / 150) | 0; if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; } const px = (tipo === 'w' ? x1 - x0 + 1 : y1 - y0 + 1) * 4; return px > 8 ? +(metros / (px / 1000 * 1.65)).toFixed(3) : 1; };
   const shade = (hex: string, k: number): string => { const n = parseInt(hex.slice(1), 16), f = (v: number) => Math.max(0, Math.min(255, Math.round(v * (1 + k)))); return `#${[f(n >> 16 & 255), f(n >> 8 & 255), f(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('')}`; };
   const olhoBoneco = (c: Ctx, x: number, y: number, R: number, fa: string, lid: number) => {                  // o olho do jovem: oval preto com brilho
     const rx = R * .125, ry = R * .18;
@@ -56,7 +58,7 @@
     const rot = (p: Pt, o2: Pt, a: number): Pt => { const dx = p[0] - o2[0], dy = p[1] - o2[1], cs = Math.cos(a), sn = Math.sin(a); return [o2[0] + dx * cs - dy * sn, o2[1] + dx * sn + dy * cs]; };
     perna(x0 + .2 * E.Lb, Math.PI, true); perna(x1 - .2 * E.Lb, 0, true);
     // ---- rabo ----
-    const rb: Pt = [x0 + (E.rabo === 'volumoso' ? 26 : 6), yT + E.Db * .3];
+    const rb: Pt = [x0 + (E.rabo === 'volumoso' ? 40 : 6), yT + E.Db * .3 + (E.rabo === 'volumoso' ? 14 : 0)];
     const trail = (pts: Pt[], w: number, cor: string) => { curva(c, pts[0], pts[1], pts[2], w + 10, INK); curva(c, pts[0], pts[1], pts[2], w, cor); };
     const sw2 = Math.sin(t * .35) * 12;
     if (E.rabo === 'curvo') trail([rb, [rb[0] - 60, rb[1] - 20 + sw2 * .3], [rb[0] - 56, rb[1] - 80]], 14, E.cor);
@@ -65,13 +67,17 @@
     if (E.rabo === 'peludo') { trail([rb, [rb[0] - 28, rb[1] + 60], [rb[0] - 30, rb[1] + 130]], 13, E.cor); blob(c, '#2a2428', () => c.ellipse(rb[0] - 30, rb[1] + 148, 19, 34, 0, 0, 7), 12); }
     if (E.rabo === 'toco') blob(c, E.cor, () => c.ellipse(rb[0] - 2, rb[1] - 4, 24, 22, 0, 0, 7), 12);
     if (E.rabo === 'cacho') { c.beginPath(); for (let a = 0; a < 12; a += .3) c.lineTo(rb[0] - 4 - Math.cos(a) * a * 3.6, rb[1] - 6 + Math.sin(a) * a * 3.6); c.lineWidth = 17; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); c.lineWidth = 8; c.strokeStyle = E.cor; c.stroke(); }
-    if (E.rabo === 'volumoso') { blob(c, E.cor, () => c.ellipse(rb[0] - 14, rb[1] - 20, 66, 30, -.5, 0, 7), 13); blob(c, '#ffffff', () => c.ellipse(rb[0] - 56, rb[1] - 52, 26, 21, -.5, 0, 7), 11); }
+    if (E.rabo === 'volumoso') { blob(c, E.cor, () => c.ellipse(rb[0] - 22, rb[1] - 10, 64, 28, -.4, 0, 7), 13); blob(c, '#ffffff', () => c.ellipse(rb[0] - 66, rb[1] - 32, 24, 20, -.4, 0, 7), 11); }
     if (E.rabo === 'crina') blob(c, E.esc, () => { c.moveTo(rb[0] + 8, rb[1] - 10); c.bezierCurveTo(rb[0] - 56, rb[1] + 4, rb[0] - 84, rb[1] + 90, rb[0] - 54, rb[1] + 170); c.bezierCurveTo(rb[0] - 40, rb[1] + 100, rb[0] - 10, rb[1] + 52, rb[0] + 14, rb[1] + 30); c.closePath(); }, 12);
     // ---- pescoço longo (girafa) e pescoço do cavalo/zebra ----
+    const R = E.R * 1.32, rh = R * (E.hh || 1);
     const pesc = E.pesc || 0, hx = x1 - E.Lb * .02 + (pesc > 150 ? 12 : E.R * .3), hy = (pesc ? yT - pesc * .8 - E.R * 1.32 * (E.hh || 1) * .35 : yT - E.R * .45) + (pesc ? 0 : 0);
-    if (pesc) { const w0 = pesc > 150 ? 64 : 92; blob(c, E.cor, () => { c.moveTo(x1 - E.Lb * .16, yT + E.Db * .3); c.lineTo(x1 - E.Lb * .16 + w0, yT + E.Db * .2); c.lineTo(hx + E.R * .5, hy + E.R * .6); c.lineTo(hx - E.R * .5, hy + E.R * .6); c.closePath(); }, 13);
-      if (E.marca === 'girafa') for (const [px, py, r] of [[hx - 6, hy + 130, 20], [hx + 12, hy + 220, 22], [hx - 8, hy + 150 + 130, 21]] as number[][]) blob(c, E.marcaCor!, () => c.ellipse(px, py, r, r * 1.2, .3, 0, 7), 0);
-      if (E.extra && E.extra.includes('crina')) blob(c, E.esc, () => { c.moveTo(x1 - E.Lb * .16 - 6, yT + E.Db * .2); c.lineTo(hx - E.R * .55, hy + E.R * .3); c.lineTo(hx - E.R * .2, hy + E.R * .3); c.lineTo(x1 - E.Lb * .16 + 24, yT + E.Db * .3); c.closePath(); }, 11); }
+    if (pesc) {                                                                                                     // pescoço: traço grosso de ponta redonda (sem quinas), do ombro até a cabeça
+      const w0 = pesc > 150 ? 62 : 88, ox = x1 - E.Lb * .12, oy = yT + E.Db * .42, ex = hx, ey = hy + rh * .45, mx = (ox + ex) / 2 + (pesc > 150 ? -6 : 10), my = (oy + ey) / 2;
+      if (E.extra && E.extra.includes('crina')) for (let i = 0; i < 6; i++) { const k = i / 5; blob(c, E.esc, () => c.arc(ox + (ex - ox) * k - w0 * .5 - 6, oy + (ey - oy) * k - 4, 17 - k * 4, 0, 7), 11); }
+      curva(c, [ox, oy], [mx, my], [ex, ey], w0 + 13, INK); curva(c, [ox, oy], [mx, my], [ex, ey], w0, E.cor);
+      if (E.marca === 'girafa') for (const k of [.3, .5, .72]) { const qx = (1 - k) * (1 - k) * ox + 2 * k * (1 - k) * mx + k * k * ex, qy = (1 - k) * (1 - k) * oy + 2 * k * (1 - k) * my + k * k * ey; blob(c, E.marcaCor!, () => c.ellipse(qx + (k > .5 ? 6 : -6), qy, 15, 19, .3, 0, 7), 0); }
+    }
     // ---- corpo ----
     const corpo = () => c.ellipse(cx, cy, E.Lb / 2, E.Db / 2, 0, 0, 7);
     if (E.extra && E.extra.includes('la')) for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; blob(c, E.cor, () => c.arc(cx + Math.cos(a) * E.Lb * .42, cy + Math.sin(a) * E.Db * .46, E.Db * .3, 0, 7), 12); }
@@ -85,7 +91,7 @@
     if (E.extra && E.extra.includes('teta')) { blob(c, '#f0a8b0', () => c.ellipse(x0 + .3 * E.Lb, yB + 8, 40, 22, 0, 0, 7), 11); }
     perna(x0 + .12 * E.Lb, 0, false); perna(x1 - .1 * E.Lb, Math.PI, false);                                                           // pernas de perto, por cima do corpo
     // ---- cabeça de frente (como o jovem) ----
-    const R = E.R * 1.32, rh = R * (E.hh || 1), aberta = ['riso', 'grito', 'euforia', 'surpresa', 'gargalhada', 'chocado', 'furioso'].includes(fa);
+    const aberta = ['riso', 'grito', 'euforia', 'surpresa', 'gargalhada', 'chocado', 'furioso'].includes(fa);
     if (E.extra && E.extra.includes('juba')) { blob(c, '#8a4a1e', () => c.arc(hx, hy, R * 1.5, 0, 7), 14); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; blob(c, '#8a4a1e', () => c.arc(hx + Math.cos(a) * R * 1.45, hy + Math.sin(a) * R * 1.45, R * .3, 0, 7), 0); } }
     if (E.ore === 'grande') for (const d of [-1, 1]) { blob(c, E.cor, () => c.ellipse(hx + d * R * 1.05, hy + R * .05, R * .55, R * .9, d * .15, 0, 7), 14); blob(c, E.esc, () => c.ellipse(hx + d * R * 1.05, hy + R * .08, R * .32, R * .62, d * .15, 0, 7), 0); }
     if (E.extra && (E.extra.includes('chifre') || E.extra.includes('chifreG'))) { const g = E.extra.includes('chifreG'); for (const d of [-1, 1]) { const bx = hx + d * R * .6, by = hy - rh * .7; c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + d * (g ? 80 : 30), by - (g ? 10 : 30), bx + d * (g ? 62 : 36), by - (g ? 90 : 62)); c.lineWidth = g ? 24 : 20; c.lineCap = 'round'; c.strokeStyle = INK; c.stroke(); c.lineWidth = g ? 11 : 9; c.strokeStyle = '#f1e6c8'; c.stroke(); } }
@@ -99,7 +105,7 @@
     if (E.extra && E.extra.includes('ossicone')) for (const d of [-1, 1]) { const ox = hx + d * R * .4; line(c, [[ox, hy - rh * .85], [ox, hy - rh * 1.5]], 14, INK); line(c, [[ox, hy - rh * .85], [ox, hy - rh * 1.5]], 6, E.cor); dot(c, ox, hy - rh * 1.58, 13, E.esc); }
     blob(c, E.cor, () => c.ellipse(hx, hy, R, rh, 0, 0, 7), 13);                                                                       // a cabeça
     if (E.marca === 'manchas') blob(c, mc, () => c.ellipse(hx - R * .45, hy - rh * .4, R * .32, rh * .38, .4, 0, 7), 0);
-    if (E.extra && E.extra.includes('crina')) blob(c, E.esc, () => { c.moveTo(hx - R * .5, hy - rh * .85); c.quadraticCurveTo(hx, hy - rh * 1.3, hx + R * .5, hy - rh * .85); c.quadraticCurveTo(hx, hy - rh * .6, hx - R * .5, hy - rh * .85); c.closePath(); }, 11);
+    if (E.extra && E.extra.includes('crina')) for (const d of [-1, 0, 1]) blob(c, E.esc, () => c.ellipse(hx + d * R * .3, hy - rh * .9, R * .2, R * .16, 0, 0, 7), 11);
     if (E.extra && E.extra.includes('listrasTesta')) for (const d of [-1, 0, 1]) curva(c, [hx + d * R * .28, hy - rh * .95], [hx + d * R * .3, hy - rh * .72], [hx + d * R * .22, hy - rh * .5], id === 'zebra' ? 11 : 8, id === 'zebra' ? '#1b1b1f' : E.marcaCor!);
     if (E.extra && E.extra.includes('bochecha')) for (const d of [-1, 1]) blob(c, '#ffffff', () => { c.moveTo(hx + d * R * .95, hy + rh * .1); c.lineTo(hx + d * R * .2, hy + rh * .35); c.lineTo(hx + d * R * .7, hy + rh * .82); c.closePath(); }, 0);
     if (E.extra && E.extra.includes('la')) { for (let i = 0; i < 7; i++) { const a = Math.PI + i / 6 * Math.PI; blob(c, E.cor, () => c.arc(hx + Math.cos(a) * R * .75, hy - rh * .25 + Math.sin(a) * R * .4, R * .3, 0, 7), 11); } blob(c, E.claro, () => c.ellipse(hx, hy + rh * .22, R * .62, rh * .62, 0, 0, 7), 12); }
@@ -119,6 +125,7 @@
     c.restore();
   }
 
-  for (const id of Object.keys(ESP)) { const E = ESP[id]; CHARS[id] = { ...(CHARS[id] || {}), nome: E.nome, escala: E.escala, vivo: true, draw: (c: Ctx, o: any) => desenha(c, o || {}, id), o: {} }; }
+  for (const id of Object.keys(ESP)) { const E = ESP[id], dr = (c: Ctx, o: any) => desenha(c, o || {}, id); CHARS[id] = { ...(CHARS[id] || {}), nome: E.nome, escala: mede(dr, E.alvo[0], E.alvo[1]), vivo: true, draw: dr, o: {} }; }
   window.ANIMAIS_QUAD = Object.keys(ESP);
+  window.ANIMAIS_UTIL = { olhoBoneco, shade, mede };
 })();
