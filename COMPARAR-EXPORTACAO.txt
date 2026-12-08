@@ -1,0 +1,34 @@
+COMPARAÇÃO JUSTA: GRAVADOR DO ESTÚDIO × HYPERFRAMES (no seu computador)
+
+O que faz
+  Grava o MESMO vídeo de teste (12 segundos, 1080x1920, 30 quadros por segundo, 8 cenas) de dois jeitos, no mesmo computador:
+    (A) com o gravador do próprio Estúdio
+    (B) com o HyperFrames (1 processo e vários processos)
+  No fim mostra uma tabela com o tempo de cada um, o tamanho do arquivo, a taxa do vídeo e o quanto a imagem é parecida.
+  Antes de começar mostra a placa de vídeo que o Chrome está usando. Se aparecer "SEM placa de vídeo", a medição está sem GPU.
+
+O que precisa ter instalado (uma vez)
+  1) Node.js 22 ou mais novo            https://nodejs.org
+  2) FFmpeg no PATH                      https://ffmpeg.org   (no Windows: winget install ffmpeg)
+  3) Google Chrome
+  4) Internet (o HyperFrames baixa o programa dele na primeira vez)
+
+Como rodar (na pasta do projeto, no terminal)
+  npm i playwright adm-zip
+  node ferramentas/comparar-exportacao.cjs --rapido      <- teste de 3 segundos, só para ver se está tudo certo (alguns minutos)
+  node ferramentas/comparar-exportacao.cjs               <- medição completa (12 segundos de vídeo)
+
+Opções
+  --workers=N        quantos processos o HyperFrames usa (padrão: número de núcleos do computador)
+  --janela           abre o Chrome visível (em alguns computadores usa melhor a placa de vídeo)
+  --canal=chromium   se não tiver Chrome: use o Chromium do Playwright (npx playwright install chromium)
+  --saida=pasta      onde guardar os vídeos e o relatório (padrão: comparacao-saida)
+
+Resultado
+  Os dois vídeos e o relatório (comparacao.md) ficam na pasta comparacao-saida.
+  Me mande a tabela que aparece no fim (ou o comparacao.md).
+
+Teste que eu fiz (sem placa de vídeo, 4 núcleos, 3 segundos de vídeo)
+  Estúdio 1 min 48 s | HyperFrames 1 processo 2 min 27 s | HyperFrames 4 processos 1 min 56 s
+  A imagem saiu 97,6% parecida (a diferença é compressão), e o arquivo do HyperFrames é o dobro do tamanho.
+  No seu computador, com placa de vídeo, os números devem ser bem menores; por isso vale rodar aí.

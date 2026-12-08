@@ -8,7 +8,7 @@ cp "$ORIGEM/index.html" "$ORIGEM/ui.js" "$ORIGEM/biblioteca.js" "$RAIZ/fonte-cla
 for f in "$ORIGEM"/*.js "$ORIGEM"/temas.json "$ORIGEM"/manifest.webmanifest "$ORIGEM"/icone-*.png; do
   [ -f "$f" ] || continue; case "$(basename "$f")" in ui.js|biblioteca.js) ;; *) cp "$f" "$RAIZ/";; esac; done
 mkdir -p "$RAIZ/motor" "$RAIZ/lib"
-for f in "$ORIGEM"/motor/*.js; do case "$(basename "$f")" in hyperframes.js) ;; *) cp "$f" "$RAIZ/motor/";; esac; done
+cp "$ORIGEM"/motor/*.js "$RAIZ/motor/"   # inclui hyperframes.js (exportador opcional, usado pelo comparar-exportacao)
 cp "$ORIGEM"/lib/* "$RAIZ/lib/"
 python3 "$RAIZ/ferramentas/gerar-app.py"
 
