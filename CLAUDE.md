@@ -24,6 +24,12 @@
 - TypeScript em `src/`; os `.js` são gerados (`tsc -p tsconfig.json`); nunca editar o `.js` de arquivo convertido.
 - Voar (estilo Superman, reto, com controle) é diferente de flutuar (sem controle, como no espaço).
 
+## Estilos de vídeo (src/motor/estilos.ts)
+- 7 estilos dos guias (palito, cinema, blocos, pixel, doc3d, realista, mapa). A pessoa escolhe em "Estilo do vídeo" antes de gerar; fica em localStorage `ssc_estilo` e vai junto no projeto HyperFrames.
+- Cada estilo muda: pedido de roteiro (roteiroCtx), palavras por legenda, legenda própria, transição padrão, luz/cor/câmera (cena), personagem (drawChar), acabamento (pos1/pos2) e humor da trilha.
+- Ser vivo continua 2D em todos (bloco e manequim são desenhos 2D). O mapa não tem personagem; contornos em motor/mapa-dados.js (gerado do world-atlas, Natural Earth).
+- Teste: testes/estilos.cjs (folhas em testes/estilos-saida/). Olhar as folhas antes de mostrar.
+
 ## Revisor independente
 - Antes de entregar qualquer imagem/animação nova, chamar o subagente **critico-visual** (`.claude/agents/critico-visual.md`) passando os caminhos das imagens geradas pelos testes e o que a fala pedia. Quem criou tende a achar o próprio trabalho bom; o revisor vê com olhos novos. Corrigir tudo o que ele apontar de grave e só então mostrar ao usuário.
 

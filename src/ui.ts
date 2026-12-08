@@ -95,7 +95,7 @@ $('#aplicaGpt').onclick=()=>{const m=$('#msggpt'),bruto=$('#respostaGpt').value,
  const lin=bruto.replace(/[ \t]+(\d{1,2}[.,]\d)[ \t]*\|/g,'\n$1 |').split('\n').map((l: any)=>l.replace(/[*`]/g,'').trim().replace(/^(\d+),(\d)/,'$1.$2')).filter((l: any)=>l.includes('|')&&!/^[\s|:-]+$/.test(l)).map((l: any)=>l.replace(/^\|/,'').replace(/\|$/,'').trim());
  const {novas}=parseLinhas(lin.join('\n'),true);
  if(novas.length<10){m.textContent='Não encontrei as cenas na resposta. Confira se o ChatGPT respondeu uma linha por cena, com barras verticais.';m.className='peq erro';return;}
- ajustaTempo(novas);if($('#narrAuto').checked){piperAtivo=true;piperSig='';}novaLista(novas);if(sm)$('#sinopse').textContent=sm[1].trim();
+ ajustaTempo(novas);if($('#narrAuto').checked&&!window.ESTILOS?.semVoz()){piperAtivo=true;piperSig='';}novaLista(novas);if(sm)$('#sinopse').textContent=sm[1].trim();
  agendaPiperAuto();
  serieRegistra(novas);m.textContent=`${novas.length} cenas criadas a partir da resposta. Veja a prévia.`;m.className='peq ok';window.scrollTo({top:0,behavior:'smooth'});};
 // relatório de problemas do último vídeo, para colar numa conversa e pedir correção: o que o estúdio não soube mostrar, o que o coordenador apontou e o uso das IAs
@@ -168,7 +168,7 @@ const capCtx=()=>'\n\n'+CAPACIDADES();
 const notaCtx=()=>window.NOTA_ROTEIRO?`
 
 ATENÇÃO: uma versão anterior deste roteiro foi recusada pelo coordenador de qualidade porque: ${window.NOTA_ROTEIRO}. Corrija isso e siga exatamente o que o usuário pediu no tema.`:'';
-const PROMPT=(tema: any)=>PROMPT_BASE(tema)+(SERIE.on&&SERIE.tema?'':formatoCtx())+serieCtx()+notaCtx()+capCtx();
+const PROMPT=(tema: any)=>PROMPT_BASE(tema)+(SERIE.on&&SERIE.tema?'':formatoCtx())+serieCtx()+notaCtx()+capCtx()+(window.ESTILOS?window.ESTILOS.roteiroCtx():'');
 const HISTORIA_SERIE=(tema: any)=>`Você escreve episódios curtos de série em desenho animado vertical, em português do Brasil, que ensinam uma ideia do dia a dia. Escreva SÓ a narração de 60 segundos do episódio: "${tema}". Ainda não divida em cenas.
 
 ESTRUTURA (obrigatória, nesta ordem):
@@ -200,7 +200,7 @@ Teste antes de responder: releia frase por frase e pergunte "por que isso aconte
 Responda exatamente assim, sem mais nada:
 SINOPSE: (3 frases com a história inteira)
 NARRAÇÃO:
-(o texto corrido da história)`+formatoCtx()+serieCtx()+notaCtx()+capCtx();
+(o texto corrido da história)`+formatoCtx()+serieCtx()+notaCtx()+capCtx()+(window.ESTILOS?window.ESTILOS.roteiroCtx():'');
 function serieRegistra(novas: any){if(!SERIE.on)return;const cont=(k: any)=>{const c={};novas.forEach((x: any)=>{if(x[k])(c as any)[x[k]]=((c as any)[x[k]]||0)+1;});return Object.entries(c).sort((a,b)=>(b[1] as any)-(a[1] as any)).map(e=>e[0]);};
  const ps=[...new Set([...cont('p1').slice(0,2),...cont('p2').slice(0,1)])];if(ps.length)SERIE.chars=ps.join(', ');const mu=cont('mundo');if(mu.length)SERIE.cenario=mu[0];
  SERIE.ep++;SERIE.resumos.push((($('#sinopse').textContent||'').trim()||('episódio '+SERIE.ep)).slice(0,300));serieSalva();serieMostra();try{if(SERIE.eps&&SERIE.eps[SERIE.ep])$('#tema').value=SERIE.eps[SERIE.ep];}catch(_){}}
@@ -222,7 +222,7 @@ $('#gera').onclick=async()=>{cancelaAuto();if(gerando||ocupado())return;const te
    novas=parseLinhas(r.text||'',true).novas;if(novas.length>=20)break;console.warn('resposta curta',novas.length,(r.text||'').slice(0,300));}
   const sm=(r.text||'').match(/SINOPSE:\s*(.+)/i);$('#sinopse').textContent=sinop||(sm?sm[1].trim():'');
   if(novas.length<20){m.textContent=`A resposta veio incompleta (${novas.length} cenas lidas, mesmo depois de 3 tentativas). Toque em Criar de novo.`;m.className='erro';}
-  else{ajustaTempo(novas);if($('#narrAuto').checked){piperAtivo=true;piperSig='';}novaLista(novas);agendaPiperAuto();serieRegistra(novas);m.textContent=`${novas.length} cenas criadas. Veja a prévia, ajuste o que quiser e exporte. Confira os fatos antes de publicar.`;m.className='ok';window.scrollTo({top:0,behavior:'smooth'});}
+  else{ajustaTempo(novas);if($('#narrAuto').checked&&!window.ESTILOS?.semVoz()){piperAtivo=true;piperSig='';}novaLista(novas);agendaPiperAuto();serieRegistra(novas);m.textContent=`${novas.length} cenas criadas. Veja a prévia, ajuste o que quiser e exporte. Confira os fatos antes de publicar.`;m.className='ok';window.scrollTo({top:0,behavior:'smooth'});}
  }catch(e){const c=e&&e.code;m.textContent=c==='not_granted'?'Você não permitiu que a página use o Claude.':c==='rate_limited'?'Muitos pedidos seguidos. Espere um pouco e tente de novo.':'Não foi possível gerar agora ('+(c||e.message||'erro')+').';m.className='erro';}
  gerando=false;$('#gera').disabled=false;};
 
@@ -255,7 +255,7 @@ MUDANÇA PEDIDA PELO USUÁRIO: "${ins}"
 Aplique a mudança e mantenha todo o resto como está. Continue sendo uma história contínua e coerente. Cada cena dura de 1,0 a 1,5 s e a soma deve ficar entre 58 e 62 s. Fala com no máximo 5 palavras por cena e narração total de 170 a 185 palavras, com pontuação onde a voz deve pausar. Responda SOMENTE com as linhas de TODAS as cenas no mesmo formato, sem comentários.`;
  try{const r=await sample(P,{modelTier:'default',cache:false,nivel:'forte',dificil:true,etapa:'ajuste'});const {novas}=parseLinhas(r.text||'',true);
   if(novas.length<20){m.textContent='A resposta veio incompleta. Tente de novo, com o pedido mais claro.';m.className='peq erro';}
-  else{anterior=lista;ajustaTempo(novas);if($('#narrAuto').checked){piperAtivo=true;piperSig='';}novaLista(novas);agendaPiperAuto();$('#desfaz').hidden=false;m.textContent='Mudança aplicada. Veja a prévia. Se não gostou, toque em Desfazer.';m.className='peq ok';}
+  else{anterior=lista;ajustaTempo(novas);if($('#narrAuto').checked&&!window.ESTILOS?.semVoz()){piperAtivo=true;piperSig='';}novaLista(novas);agendaPiperAuto();$('#desfaz').hidden=false;m.textContent='Mudança aplicada. Veja a prévia. Se não gostou, toque em Desfazer.';m.className='peq ok';}
  }catch(e){const c=e&&e.code;m.textContent=c==='not_granted'?'Você não permitiu que a página use o Claude.':c==='rate_limited'?'Muitos pedidos seguidos. Espere um pouco.':'Não foi possível agora ('+(c||e.message||'erro')+').';m.className='peq erro';}
  gerando=false;$('#muda').disabled=false;};
 $('#desfaz').onclick=()=>{if(!anterior)return;anterior=anterior;novaLista(anterior);anterior=null;$('#desfaz').hidden=true;$('#msgmuda').textContent='Mudança desfeita.';$('#msgmuda').className='peq';};
@@ -357,6 +357,10 @@ const formatoCtx=()=>`\n\nFORMATO DO VÍDEO (obrigatório): "${(FORMATOS as any)
 function mostraFormatos(){const D=$('#formatos');D.innerHTML='';Object.entries(FORMATOS).forEach(([k,[n]])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.className=k===formatoAtual?'on':'';
   b.onclick=()=>{formatoAtual=k;try{localStorage.setItem('ssc_formato',k);}catch(e){}mostraFormatos();};D.appendChild(b);});$('#formatoDesc').textContent=(FORMATOS as any)[formatoAtual][1];}
 mostraFormatos();
+// estilo visual do vídeo: escolhido antes de gerar; muda roteiro, legenda, câmera, transição, luz, personagens, acabamento e música
+function mostraEstilos(){const D=$('#estilos');if(!D||!window.ESTILOS)return;D.innerHTML='';const E=window.ESTILOS,at=E.atual().id;Object.values(E.lista).forEach((e: any)=>{const b=document.createElement('button');b.type='button';b.textContent=e.nome;b.className=e.id===at?'on':'';b.setAttribute('aria-pressed',String(e.id===at));
+  b.onclick=()=>{E.escolhe(e.id);mostraEstilos();if(typeof CENAS!=='undefined'&&CENAS.length)try{(window as any).redesenha?.();}catch(x){}};D.appendChild(b);});$('#estiloDesc').textContent=E.atual().desc;}
+mostraEstilos();
 Object.keys(TEMAS).forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.dataset.c=c;b.onclick=()=>mostraTemas(c);$('#catTemas').appendChild(b);});mostraTemas(Object.keys(TEMAS)[0]);
 $('#sorteiaTema').onclick=()=>{const todos=Object.values(TEMAS).flat();$('#tema').value=limpaTema(todos[Math.floor(Math.random()*todos.length)]);$('#msgia').textContent='Tema sorteado. Toque em Criar vídeo.';$('#msgia').className='peq ok';window.scrollTo({top:0,behavior:'smooth'});};
 $('#serieOn').onchange=()=>{SERIE.on=$('#serieOn').checked;serieSalva();serieMostra();};
@@ -389,7 +393,7 @@ const msg=(t: any,tipo?: any)=>{const m=$('#msgexp');m.textContent=t;m.className
 async function exportar(auto=false){
  if(narrPend()){msg('A narração é gerada primeiro. Espere ela ficar pronta para gravar o vídeo.','erro');return;}
  if(exportando)return;
- const temFalas=lista.some(c=>(c.fala||'').trim()),velha=!!(audBuf&&piperSig&&sigFalas()!==piperSig);
+ const temFalas=!(window.ESTILOS&&window.ESTILOS.semVoz())&&lista.some(c=>(c.fala||'').trim()),velha=!!(audBuf&&piperSig&&sigFalas()!==piperSig);
  if(temFalas&&(!audBuf||velha)){
   if(piperOcupado){msg('A narração está sendo gerada. O vídeo sai em cima dela.','erro');return;}
   msg('Ainda não há narração para este texto. Gerando a narração primeiro; o vídeo sai em cima dela.');
@@ -773,7 +777,7 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
     }
     desdeSB=false;
     // storyboard: a voz já vai sendo gravada enquanto você revisa
-    piperAtivo=true;if(!$('#narrAuto').checked)piperSig='';agendaPiperAuto();
+    if(!window.ESTILOS?.semVoz()){piperAtivo=true;if(!$('#narrAuto').checked)piperSig='';agendaPiperAuto();}
     if(!$('#revisarSB').checked)break;
     vai('story',.1,'Desenhando o storyboard...');$('#sb').hidden=false;$('#sbEd').hidden=true;sbSel=-1;await desenhaSB();
     vai('story',.5,'Revise o storyboard e toque em Aprovar');$('#sb').scrollIntoView({block:'start',behavior:'smooth'});
@@ -782,9 +786,9 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
     alvo=0;mostrado=0;etapa='';pinta();   // refazer o roteiro: volta ao começo
    }
    // 3: voz (no aparelho); a pergunta final pode ser trocada pelo Claude, e aí a voz é refeita
-   vai('voz',0,'Preparando a voz...');piperAtivo=true;
+   const semVoz=!!window.ESTILOS?.semVoz();vai('voz',semVoz?1:0,semVoz?'Este estilo não tem narração: só música e texto na tela.':'Preparando a voz...');if(!semVoz)piperAtivo=true;
    const vozPronta=()=>!window.__pergPend&&!piperOcupado&&!gerando&&audBuf&&sigFalas()===piperSig;
-   const ok=await espera(vozPronta,8*60e3,()=>{if(!piperOcupado&&!window.__pergPend&&sigFalas()!==piperSig)agendaPiperAuto();});
+   const ok=semVoz||await espera(vozPronta,8*60e3,()=>{if(!piperOcupado&&!window.__pergPend&&sigFalas()!==piperSig)agendaPiperAuto();});
    if(!ok)throw new Error('A voz não ficou pronta: '+($('#msgaud').textContent||'tempo esgotado')+'.');
    // 4: vídeo, quadro a quadro, com música e efeitos
    vai('video',0,'Montando o vídeo...');

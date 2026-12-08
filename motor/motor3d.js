@@ -226,6 +226,8 @@ const TEXSRC = {}, texDe = (k, rep) => {
 const RAMPA = (() => { const d = new Uint8Array([110, 110, 110, 255, 190, 190, 190, 255, 255, 255, 255, 255]), t = new T3.DataTexture(d, 3, 1); t.minFilter = t.magFilter = T3.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; return t; })();
 const BORDA = { c: { value: new T3.Color('#fff2c0') }, k: { value: .22 } };
 function toon(cor, map) {
+    if (window.__PBR)
+        return new T3.MeshStandardMaterial({ color: cor, map: map || null, roughness: .58, metalness: 0 }); // estilo 3D realista: material com brilho, sem degraus de desenho
     const m = new T3.MeshToonMaterial({ color: cor, map: map || null, gradientMap: RAMPA });
     m.onBeforeCompile = (sh) => {
         sh.uniforms.uBorda = BORDA.c;
@@ -237,7 +239,7 @@ function toon(cor, map) {
 }
 // 'perto' (peças da lista near): ganham do fundo quando estão no mesmo plano, como no motor antigo, em que o chão de perto cobria o fundo
 const MAT = {}, matDe = (o, perto) => {
-    const tex = o.tex || '', rep = o.rep == null ? '' : String(o.rep), key = o.c + '|' + tex + '|' + rep + '|' + (o.glow ? 1 : 0) + '|' + (o.brilho || 0) + (perto ? '|n' : '');
+    const tex = o.tex || '', rep = o.rep == null ? '' : String(o.rep), key = o.c + '|' + tex + '|' + rep + '|' + (o.glow ? 1 : 0) + '|' + (o.brilho || 0) + (perto ? '|n' : '') + (window.__PBR ? '|pbr' : '');
     if (MAT[key])
         return MAT[key];
     const map = tex ? texDe(tex, o.rep) : null;
@@ -667,7 +669,7 @@ function runShots(shots, f, D = 8) {
     let i = 0;
     while (i + 1 < shots.length && f >= shots[i + 1][0])
         i++;
-    const paint = (k) => { const s = shots[k][1](f - shots[k][0]); s.f = f; renderScene(s); }, d = f - shots[i][0], tipo = shots[i][2] || 'dissolve', n = tipo === 'corte' ? 0 : tipo === 'clarao' ? 5 : D;
+    const paint = (k) => { const s = shots[k][1](f - shots[k][0]); s.f = f; renderScene(s); }, d = f - shots[i][0], tipo = shots[i][2] || 'dissolve', n = tipo === 'corte' ? 0 : tipo === 'clarao' || tipo === 'fusao' ? 5 : tipo === 'zoomseco' ? 6 : tipo === 'chicote' ? 8 : D;
     if (!i || d >= n) {
         paint(i);
         return;
@@ -683,6 +685,36 @@ function runShots(shots, f, D = 8) {
     t.clearRect(0, 0, W, H);
     t.drawImage(out, 0, 0);
     paint(i);
+    // chicote: a imagem velha sai e a nova entra borradas no sentido do movimento (3 a 12 quadros nos guias); zoom seco: a nova chega de perto em 6 quadros
+    if (tipo === 'chicote' || tipo === 'zoomseco') {
+        const T2 = window.__t2 || (window.__t2 = Object.assign(document.createElement('canvas'), { width: W, height: H })), t2 = T2.getContext('2d');
+        t2.clearRect(0, 0, W, H);
+        t2.drawImage(out, 0, 0);
+        x2.save();
+        x2.globalCompositeOperation = 'copy';
+        x2.fillStyle = '#000';
+        x2.fillRect(0, 0, W, H);
+        x2.restore();
+        x2.save();
+        if (tipo === 'chicote') {
+            const bl = Math.round(36 * Math.sin(Math.PI * k)) + 2;
+            x2.filter = `blur(${bl}px)`;
+            x2.globalAlpha = 1 - k;
+            x2.drawImage(tmp, -W * .9 * k, 0);
+            x2.globalAlpha = k;
+            x2.drawImage(T2, W * .9 * (1 - k), 0);
+        }
+        else {
+            const z = 1 + .25 * (1 - k);
+            x2.filter = `blur(${Math.round(14 * (1 - k))}px)`;
+            x2.translate(W / 2, H * .45);
+            x2.scale(z, z);
+            x2.translate(-W / 2, -H * .45);
+            x2.drawImage(T2, 0, 0);
+        }
+        x2.restore();
+        return;
+    }
     if (tipo === 'varre') {
         const y = H * k;
         x2.drawImage(tmp, 0, y, W, H - y, 0, y, W, H - y);

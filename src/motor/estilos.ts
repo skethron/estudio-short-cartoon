@@ -1,0 +1,348 @@
+// estilos.ts — ESTILOS DE VÍDEO (um por guia): a pessoa escolhe o estilo antes de gerar e ele muda, de uma vez, o roteiro (pedido para a IA),
+// a legenda, a troca de plano, a câmera, a luz e a cor, o desenho dos personagens, o acabamento (grão, vinheta, faixas, pixel) e a trilha.
+// Os números vêm dos guias (medidos quadro a quadro nas referências). REGRA DO ESTÚDIO mantida: todo ser vivo é 2D (o boneco de blocos e o
+// manequim do documentário são desenhos 2D no visual do guia). Tudo é função do quadro f.
+(() => {
+  type Ctx2 = CanvasRenderingContext2D;
+  interface Estilo {
+    id: string; nome: string; desc: string; roteiro: string; palavras: number; semVoz?: boolean; musica?: string; corpo?: 'palito' | 'bloco' | 'manequim' | 'caricatura';
+    transicao(i: number, s: any): string; cena?(r: any, s: any, f: number, n: number): void; pos1?(f: number, i: number, k: number): void; pos2?(f: number): void;
+    legenda?(t: string, idade: number, prog: number | null, f: number): void; pbr?: boolean;
+  }
+  const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const R = (i: number, k: number) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
+  const mk = (w: number, h: number) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  const T1 = mk(W, H), t1 = T1.getContext('2d') as Ctx2;
+  // ---------- acabamentos ----------
+  const filtro = (f: string) => { t1.clearRect(0, 0, W, H); t1.drawImage(out, 0, 0); x2.save(); x2.globalCompositeOperation = 'copy'; x2.filter = f; x2.drawImage(T1, 0, 0); x2.restore(); };
+  const RUIDO = (() => { const c = mk(256, 256), g = c.getContext('2d') as Ctx2, d = g.createImageData(256, 256); for (let i = 0; i < 256 * 256; i++) { const v = Math.floor(R(i, 7) * 255); d.data[i * 4] = d.data[i * 4 + 1] = d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = 255; } g.putImageData(d, 0, 0); return c; })();
+  const grao = (f: number, a: number) => { x2.save(); x2.globalAlpha = a; x2.globalCompositeOperation = 'overlay'; const ox = Math.floor(R(f, 3) * 256), oy = Math.floor(R(f, 5) * 256); for (let y = -oy; y < H; y += 256) for (let x = -ox; x < W; x += 256) x2.drawImage(RUIDO, x, y); x2.restore(); };
+  const vinheta = (a: number) => { const v = x2.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .72); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, `rgba(0,0,0,${a})`); x2.fillStyle = v; x2.fillRect(0, 0, W, H); };
+  const faixas = (fr: number) => { x2.fillStyle = '#000'; x2.fillRect(0, 0, W, H * fr); x2.fillRect(0, H * (1 - fr), W, H * fr); };
+  const tinge = (cor: string, a: number, modo: GlobalCompositeOperation = 'soft-light') => { x2.save(); x2.globalAlpha = a; x2.globalCompositeOperation = modo; x2.fillStyle = cor; x2.fillRect(0, 0, W, H); x2.restore(); };
+  const sujeira = (f: number, n: number, cor: string) => { x2.save(); x2.fillStyle = cor; for (let i = 0; i < n; i++) { const x = R(i, 1) * W, y = R(i, 2) * H, r = 1.2 + R(i, 3) * 2.4; x2.globalAlpha = .35 + .4 * R(i + f, 4); x2.beginPath(); x2.arc(x, y, r, 0, 7); x2.fill(); } x2.restore(); };
+  // ---------- texto ----------
+  const fonte = (peso: number, px: number, fam = 'Montserrat,"Poppins","Arial Black",Arial,sans-serif') => `${peso} ${px}px ${fam}`;
+  const encaixa = (txt: string, max: number) => { const w = x2.measureText(txt).width; return w > max ? max / w : 1; };
+  // ---------- câmera: empurra, abaixa e gira um pouco, sem trocar o enquadramento escolhido pela cena ----------
+  const empurra = (r: any, q: number) => { if (!r.cam) return; const c = r.cam, p = c.pos, a = c.at; r.cam = { ...c, pos: [p[0] + (a[0] - p[0]) * q, p[1] + (a[1] - p[1]) * q, p[2] + (a[2] - p[2]) * q] }; };
+  const abaixa = (r: any, k: number) => { if (!r.cam) return; const c = r.cam; r.cam = { ...c, pos: [c.pos[0], Math.max(.45, c.pos[1] * k), c.pos[2]], at: [c.at[0], c.at[1] * (.9 + .1 * k), c.at[2]] }; };
+  const orbita = (r: any, ang: number) => { if (!r.cam) return; const c = r.cam, dx = c.pos[0] - c.at[0], dz = c.pos[2] - c.at[2], co = Math.cos(ang), si = Math.sin(ang); r.cam = { ...c, pos: [c.at[0] + dx * co - dz * si, c.pos[1], c.at[2] + dx * si + dz * co] }; };
+  const humanos = (r: any) => (r.actors || []).filter((a: any) => a && a.o && !a._veic && !a._obj);
+
+  // ================= PERSONAGENS no visual de cada guia (sempre 2D) =================
+  // boneco de BLOCOS: caixas com três tons (frente, lado, topo), cantos levemente arredondados, rosto desenhado na frente da cabeça
+  const sombra = (hex: string, k: number) => (window.ANIMAIS_UTIL ? window.ANIMAIS_UTIL.shade(hex, k) : hex);
+  function bloco(c: Ctx2, x: number, y: number, w: number, h: number, cor: string, prof = 22, ang = 0, px = 0, py = 0) {
+    c.save(); c.translate(px, py); c.rotate(ang); c.translate(-px, -py);
+    c.lineJoin = 'round'; c.lineWidth = 9; c.strokeStyle = INK;
+    c.fillStyle = sombra(cor, .22); c.beginPath(); c.moveTo(x, y); c.lineTo(x + prof, y - prof * .7); c.lineTo(x + w + prof, y - prof * .7); c.lineTo(x + w, y); c.closePath(); c.fill(); c.stroke();   // topo
+    c.fillStyle = sombra(cor, -.28); c.beginPath(); c.moveTo(x + w, y); c.lineTo(x + w + prof, y - prof * .7); c.lineTo(x + w + prof, y + h - prof * .7); c.lineTo(x + w, y + h); c.closePath(); c.fill(); c.stroke();   // lado
+    c.fillStyle = cor; c.beginPath(); c.roundRect(x, y, w, h, Math.min(w, h) * .08); c.fill(); c.stroke();   // frente
+    c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x + 8, y + 8, w * .18, h - 16); c.restore();
+  }
+  function desenhaBloco(c: Ctx2, o: any) {
+    c.save(); const w = o.walk, K = o.sitK != null ? clamp(o.sitK) : o.sit ? 1 : 0, A = o.walkAmp ?? 1, pulo = w == null ? 0 : Math.abs(Math.sin(w)) * 10 * A;
+    const roupa = o.color || '#2f6fb0', pele = o.skin || '#f2c49a', calca = o.calca || sombra(roupa, -.45), cab = o.hair || '#4a2c1c';
+    const yT = 425 + K * 150 - pulo, hP = 330 * (1 - .45 * K);
+    // pernas giram só no quadril
+    for (const [i, x] of [[0, 220], [1, 305]] as [number, number][]) { const a = w == null ? 0 : Math.sin(w + (i ? Math.PI : 0)) * .45 * A; bloco(c, x, 755 + K * 150 - pulo, 78, hP, calca, 18, a, x + 39, 760 - pulo); }
+    // braços: ângulo pela posição da mão pedida (armL/armR), giram só no ombro
+    const braco = (ox: number, mao: number[] | undefined, lado: number) => { const m = mao || [ox + lado * 10, 760]; const ang = Math.atan2(m[0] - ox, m[1] - (yT + 20)) * -1; bloco(c, ox - 35, yT + 8, 70, 300, roupa, 16, ang, ox, yT + 20); };
+    braco(160, o.armL, -1);
+    bloco(c, 175, yT, 260, 330, roupa, 26);
+    if (!o.back) { c.fillStyle = sombra(roupa, -.3); c.fillRect(290, yT + 40, 30, 120); }
+    braco(450, o.armR, 1);
+    // cabeça (um pouco mais larga que alta), cabelo em bloco
+    const hx = 185, hy = yT - 230 - (w == null ? Math.sin((o.t || 0) / 9) * 3 : 0);
+    bloco(c, hx, hy, 240, 220, o.back ? cab : pele, 24);
+    bloco(c, hx - 6, hy - 34, 252, o.back ? 200 : 62, cab, 24);
+    if (!o.back) {
+      const face = o.face || 'neutro', lid = o.lid ?? 1, susto = /susto|surpresa|maravilhado/.test(face), riso = /riso|euforia|contente|sorriso/.test(face), bravo = /bravo|furioso/.test(face);
+      for (const ex of [hx + 72, hx + 168]) { c.fillStyle = INK; c.beginPath(); c.ellipse(ex, hy + 108, 15, (susto ? 26 : 22) * lid, 0, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(ex - 5, hy + 99, 5, 0, 7); c.fill();
+        c.lineWidth = 10; c.strokeStyle = INK; c.lineCap = 'round'; c.beginPath(); c.moveTo(ex - 22, hy + 70 + (bravo ? (ex < hx + 120 ? -4 : 8) : 0)); c.lineTo(ex + 22, hy + 70 + (bravo ? (ex < hx + 120 ? 8 : -4) : 0)); c.stroke(); }
+      c.fillStyle = INK; c.beginPath(); if (susto || o.talk != null && Math.floor(o.talk / 3) % 2) c.ellipse(hx + 120, hy + 168, 18, 16, 0, 0, 7); else if (riso) c.arc(hx + 120, hy + 156, 26, .15 * Math.PI, .85 * Math.PI); else c.rect(hx + 102, hy + 162, 36, 8); c.fill();
+    }
+    if (o.hold) o.hold(c, ...(o.armR || [460, 760]));
+    c.restore();
+  }
+  // MANEQUIM (documentário 3D): cápsulas cinza-claras foscas, sem rosto, sem roupa; luz de um lado e contraluz do outro
+  function capsula(c: Ctx2, a: number[], b: number[], r: number) { const g = c.createLinearGradient(a[0] - r, 0, a[0] + r * 1.4, 0); g.addColorStop(0, '#e4e7ea'); g.addColorStop(.55, '#b9bdc2'); g.addColorStop(1, '#6d7278'); c.strokeStyle = g; c.lineWidth = r * 2; c.lineCap = 'round'; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke(); }
+  function oval(c: Ctx2, x: number, y: number, rx: number, ry: number) { const g = c.createRadialGradient(x - rx * .35, y - ry * .3, rx * .1, x, y, rx * 1.1); g.addColorStop(0, '#eef0f2'); g.addColorStop(.6, '#c2c6cb'); g.addColorStop(1, '#73787e'); c.fillStyle = g; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); }
+  function desenhaManequim(c: Ctx2, o: any) {
+    c.save(); const w = o.walk, K = o.sitK != null ? clamp(o.sitK) : o.sit ? 1 : 0, A = o.walkAmp ?? 1, desce = K * 140;
+    const quadril = [300, 600 + desce], peito = [300, 440 + desce * .9];
+    for (const [i, d] of [[0, -1], [1, 1]] as [number, number][]) { const fase = w == null ? 0 : Math.sin(w + (i ? Math.PI : 0)) * 46 * A; const joelho = [300 + d * 34 + fase * .6 + K * d * 60, 790 + desce * .4 - K * 60], pe = [300 + d * 38 + fase, 960];
+      capsula(c, [quadril[0] + d * 34, quadril[1]], joelho, 34); capsula(c, joelho, pe, 28); oval(c, pe[0] + 14, 966, 40, 15); }
+    oval(c, 300, quadril[1], 92, 62); oval(c, 300, (quadril[1] + peito[1]) / 2, 84, 80); oval(c, 300, peito[1], 104, 92);   // quadril, barriga e peito se sobrepõem (sem degrau)
+    const braco = (ox: number, mao: number[] | undefined, d: number) => { const m = mao ? [mao[0], mao[1] + desce * .5] : [ox + d * 20, 690 + desce]; const cot = [(ox + m[0]) / 2 + d * 26, (peito[1] - 40 + m[1]) / 2 + 20]; capsula(c, [ox, peito[1] - 40], cot, 27); capsula(c, cot, m, 23); oval(c, m[0], m[1], 30, 34); };
+    braco(206, o.armL, -1); braco(394, o.armR, 1);
+    capsula(c, [300, peito[1] - 90], [300, peito[1] - 140], 30); oval(c, 300, peito[1] - 225, 84, 104);   // pescoço e cabeça oval sem rosto
+    if (o.hold) o.hold(c, ...(o.armR || [420, 700]));
+    c.restore();
+  }
+  // CARICATURA (cinema 2D): o mesmo personagem com nariz grande, bochecha quente, barba por fazer e rugas — o traço continua o dele
+  function caricatura(c: Ctx2, o: any) {
+    if (o.back || o.capacete || o.capMoto) return; const t = (o.turn || 0) * 46;
+    c.save(); c.translate(300, 470); c.rotate(o.tilt || 0); c.translate(-300, -470);
+    c.fillStyle = 'rgba(232,110,96,.45)'; for (const d of [-118, 118]) { c.beginPath(); c.ellipse(300 + t + d, 366, 44, 30, 0, 0, 7); c.fill(); }
+    for (let i = 0; i < 9; i++) { c.fillStyle = 'rgba(255,255,255,.55)'; c.beginPath(); c.arc(300 + t - 150 + R(i, 1) * 300, 352 + R(i, 2) * 30, 2.6, 0, 7); c.fill(); }
+    c.fillStyle = '#e08066'; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.ellipse(300 + t, 352, 34, 26, 0, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = INK; for (const d of [-12, 12]) { c.beginPath(); c.ellipse(300 + t + d, 362, 5, 4, 0, 0, 7); c.fill(); }
+    c.strokeStyle = 'rgba(40,25,30,.55)'; c.lineWidth = 4; for (let i = 0; i < 22; i++) { const a = Math.PI * (.12 + .76 * i / 21), rx = 300 + t * .5 + Math.cos(a) * 176, ry = 300 + Math.sin(a) * 168; c.beginPath(); c.moveTo(rx, ry); c.lineTo(rx + 4, ry + 9); c.stroke(); }
+    c.lineWidth = 5; c.strokeStyle = 'rgba(60,30,30,.35)'; for (const y of [176, 196]) { c.beginPath(); c.moveTo(250 + t, y); c.quadraticCurveTo(300 + t, y - 8, 350 + t, y); c.stroke(); }
+    c.restore();
+  }
+  // troca o desenho do personagem conforme o estilo (todos os caminhos — animações, motos, deitar — passam por drawChar)
+  const _dc = drawChar;
+  drawChar = function (c: any, o: any) {
+    const E = atual(); if (!E || !E.corpo || E.corpo === 'palito' || o.astronautaFixo) return _dc(c, o);
+    if (E.corpo === 'bloco') return desenhaBloco(c, o);
+    if (E.corpo === 'manequim') return desenhaManequim(c, o);
+    _dc(c, o); if (E.corpo === 'caricatura') caricatura(c, o);
+  };
+
+  // ================= LEGENDAS (medidas dos guias) =================
+  function legPalito(t: string) {   // branca, contorno preto, base a 71,6% da altura, 72 px, troca seca, sem animação
+    x2.save(); x2.font = fonte(800, 74); x2.textAlign = 'center'; x2.textBaseline = 'alphabetic'; x2.lineJoin = 'round'; const k = encaixa(t, 980); x2.translate(W / 2, H * .716); x2.scale(k, k);
+    x2.shadowColor = 'rgba(0,0,0,.55)'; x2.shadowBlur = 14; x2.shadowOffsetY = 6; x2.lineWidth = 14; x2.strokeStyle = '#000'; x2.strokeText(t, 0, 0); x2.shadowColor = 'transparent'; x2.fillStyle = '#fff'; x2.fillText(t, 0, 0); x2.restore();
+  }
+  function legCinema(t: string, idade: number) {   // amarela #DFC312, contorno preto ~6 px, sombra dura, centro a 81%, entra em 2 a 3 quadros
+    x2.save(); x2.globalAlpha = clamp((idade + 1) / 3); x2.font = fonte(800, 64, '"League Spartan",Montserrat,"Poppins",Arial,sans-serif'); x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.lineJoin = 'round';
+    const k = encaixa(t, 960); x2.translate(W / 2, H * .81); x2.scale(k, k); x2.fillStyle = '#000'; x2.fillText(t, 4, 5); x2.lineWidth = 13; x2.strokeStyle = '#000'; x2.strokeText(t, 0, 0); x2.fillStyle = '#DFC312'; x2.fillText(t, 0, 0); x2.restore();
+  }
+  function legBlocos(t: string) {   // pílula preta a 70% da altura, 5% da altura, raio 19, letra branca 64 px, palavra-chave em amarelo #F0F229
+    x2.save(); x2.font = fonte(800, 64); x2.textBaseline = 'middle'; const ws = t.split(' '), sp = x2.measureText(' ').width, wd = ws.map(w => x2.measureText(w).width), tot = wd.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+    const som = /^[A-ZÁÉÍÓÚÃÕÇ!?]{3,}$/.test(t.replace(/\s/g, '')), chave = som ? -1 : wd.indexOf(Math.max(...wd)), k = Math.min(1, 900 / tot), ph = H * .05;
+    x2.translate(W / 2, H * .7); x2.scale(k, k); x2.fillStyle = 'rgba(8,8,10,.92)'; x2.beginPath(); x2.roundRect(-tot / 2 - 34, -ph / 2, tot + 68, ph, 19); x2.fill();
+    let x = -tot / 2; ws.forEach((w, i) => { x2.fillStyle = som || i === chave ? '#F0F229' : '#fff'; x2.fillText(w, x, 3); x += wd[i] + sp; }); x2.restore();
+  }
+  function legRealista(t: string) {   // branca, bold, contorno fino escuro e sombra macia, centro a 78%, sem pontuação (só interrogação)
+    const s = t.replace(/[.,;:!…"“”]/g, ''); x2.save(); x2.font = fonte(700, 66); x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.lineJoin = 'round'; const k = encaixa(s, 960); x2.translate(W / 2, H * .78); x2.scale(k, k);
+    x2.shadowColor = 'rgba(0,0,0,.6)'; x2.shadowBlur = 16; x2.lineWidth = 6; x2.strokeStyle = 'rgba(20,20,24,.85)'; x2.strokeText(s, 0, 0); x2.shadowColor = 'transparent'; x2.fillStyle = '#fff'; x2.fillText(s, 0, 0); x2.restore();
+  }
+
+  // ================= PIXEL: alvo pequeno ampliado sem suavizar, paleta fixa e pontilhado de Bayer 4x4 =================
+  const PALETA = ['#242842', '#2D3150', '#42485E', '#212740', '#5D6284', '#F2F5F1', '#E2B66F', '#DB7B73', '#B7525E', '#567FDB', '#A77445', '#F3E6C8', '#E2C882', '#9AE8C4', '#0f1020', '#ffffff', '#8a90b0', '#c4c8dc', '#3b6fd6', '#7fd0ff', '#4f9a52', '#8fcf6a', '#f2c14e', '#d6402e', '#7a4a2e', '#c9955a', '#2a2a30', '#5a5f68', '#9aa0aa', '#e8eaf0', '#ff9f2a', '#c77dff', '#6a3a8a', '#1c2544', '#e0b0a0', '#9c5a3c'].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map(v => (v + .5) / 16 - .5);
+  const PX = mk(360, 640), px = PX.getContext('2d', { willReadFrequently: true }) as Ctx2;
+  function pixeliza() {
+    px.imageSmoothingEnabled = true; px.drawImage(out, 0, 0, 360, 640); const d = px.getImageData(0, 0, 360, 640), a = d.data;
+    for (let y = 0; y < 640; y++) for (let x = 0; x < 360; x++) { const i = (y * 360 + x) * 4, b = BAYER[(y & 3) * 4 + (x & 3)] * 26; const r = a[i] + b, g = a[i + 1] + b, bl = a[i + 2] + b; let m = 0, md = 1e9;
+      for (let k = 0; k < PALETA.length; k++) { const p = PALETA[k], dd = (p[0] - r) ** 2 + (p[1] - g) ** 2 + (p[2] - bl) ** 2; if (dd < md) { md = dd; m = k; } } const p = PALETA[m]; a[i] = p[0]; a[i + 1] = p[1]; a[i + 2] = p[2]; }
+    px.putImageData(d, 0, 0); x2.save(); x2.imageSmoothingEnabled = false; x2.globalCompositeOperation = 'copy'; x2.drawImage(PX, 0, 0, W, H); x2.restore();
+  }
+  // faixa creme com moldura dourada e listras vermelho/verde nas pontas; letra serifada escura em MAIÚSCULAS
+  function faixa(txt: string, cy: number, larg: number, alt: number, px2: number, num?: number) {
+    x2.save(); const x = (W - larg) / 2, y = cy - alt / 2; x2.fillStyle = '#E2C882'; x2.fillRect(x - 10, y - 10, larg + 20, alt + 20); x2.fillStyle = '#F3E6C8'; x2.fillRect(x, y, larg, alt);
+    for (const lx of [x, x + larg - 60]) for (let k = 0; k < 6; k++) { x2.fillStyle = k % 2 ? '#4f9a52' : '#B7525E'; x2.beginPath(); x2.moveTo(lx + k * 10, y); x2.lineTo(lx + k * 10 + 10, y); x2.lineTo(lx + k * 10 - 20 + 10, y + alt); x2.lineTo(lx + k * 10 - 20, y + alt); x2.closePath(); x2.fill(); }
+    x2.font = `900 ${px2}px "Rockwell","Roboto Slab","Courier New",Georgia,serif`; x2.textAlign = 'center'; x2.textBaseline = 'middle'; const k = encaixa(txt, larg - 140); x2.translate(W / 2, cy); x2.scale(k, k); x2.fillStyle = '#2a1a1a'; x2.fillText(txt, 0, 2); x2.restore();
+    if (num) { x2.save(); x2.fillStyle = '#B7525E'; x2.beginPath(); x2.arc(x + 4, y + 4, 34, 0, 7); x2.fill(); x2.font = `900 40px Georgia,serif`; x2.fillStyle = '#F3E6C8'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(String(num), x + 4, y + 6); x2.restore(); }
+  }
+  function painelTopo(f: number, i: number, n: number) {   // painel fixo a 13% da altura: estado, barra de gomos e visor verde
+    const y = H * .13 - 32; x2.save(); x2.fillStyle = '#5D6284'; x2.fillRect(40, y, 300, 64); x2.fillStyle = '#567FDB'; x2.fillRect(48, y + 8, 48, 48);
+    x2.font = '700 26px "Courier New",monospace'; x2.fillStyle = '#F2F5F1'; x2.textBaseline = 'middle'; x2.fillText(i === 0 ? 'TEMPO REAL' : 'CÂMERA LENTA', 108, y + 33);
+    for (let k = 0; k < 7; k++) { x2.fillStyle = k < 1 + (i % 7) ? (k === 6 ? '#B7525E' : '#E2B66F') : '#42485E'; x2.fillRect(380 + k * 44, y + 10, 36, 44); }
+    x2.fillStyle = '#212740'; x2.fillRect(720, y, 320, 64); x2.fillStyle = '#9AE8C4'; x2.font = '700 40px "Courier New",monospace'; x2.textAlign = 'right'; x2.fillText(String(Math.floor(f / 30 * 7.3) % 1000).padStart(3, '0'), 1020, y + 34); x2.textAlign = 'left'; x2.font = '700 18px monospace'; x2.fillText('SEÇÃO', 732, y + 18); x2.fillText(`${i + 1}/${n}`, 732, y + 46); x2.restore();
+  }
+
+  // ================= ETIQUETA DE LUGAR E DATA (documentário 3D) =================
+  function etiquetaDoc(txt: string, idade: number) {
+    if (!txt) return; const [l1, ...rest] = txt.split(/[,—–-]\s*/), l2 = rest.join(', '), x = W * .06, y = H * .8;
+    x2.save(); x2.font = `italic 800 ${Math.round(H * .04 * 1.3)}px Montserrat,Arial,sans-serif`; x2.textBaseline = 'alphabetic'; const w1 = x2.measureText(l1).width;
+    const bloco = idade < 10; if (bloco) { x2.fillStyle = '#C3173C'; x2.fillRect(x - 10, y - H * .052, w1 + 20, H * .062); } else { x2.fillStyle = '#C3173C'; x2.fillRect(x, y + 10, w1, H * .005); }
+    x2.fillStyle = '#fff'; x2.fillText(l1, x, y);
+    if (l2) { const ws = l2.split(' '), vis = Math.max(0, Math.floor((idade - 8) / 3.5)); x2.font = `600 ${Math.round(H * .04)}px Montserrat,Arial,sans-serif`; x2.fillStyle = 'rgba(255,255,255,.85)'; x2.fillText(ws.slice(0, vis).join(' '), x, y + H * .06); }
+    x2.restore();
+  }
+
+  // brilho médio do quadro (amostra pequena): o documentário escuro escurece mais um cenário de dia, para ficar sempre na faixa medida do guia
+  const AM = mk(24, 42), am = AM.getContext('2d', { willReadFrequently: true }) as Ctx2;
+  function brilhoMedio() { am.drawImage(out, 0, 0, 24, 42); const d = am.getImageData(0, 0, 24, 42).data; let s2 = 0; for (let i = 0; i < d.length; i += 4) s2 += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2]; return Math.max(1, s2 / (d.length / 4)); }
+  // ================= DOCUMENTÁRIO DE MAPA (guia 02) =================
+  // Um mapa de papel antigo desenhado em código (contornos reais dos países: Natural Earth, em motor/mapa-dados.js), visto de cima.
+  // Sem personagens e sem corte: a câmera EMPURRA (1,0 a 1,8 s, acelera e freia) e SEGURA, andando devagar; cada cena entra com uma peça nova
+  // (nome do país, linha vermelha, data no canto, tarja amarela com o número falado). O que a cena mostra vem do campo placa: "País > País · ANO".
+  type Pais = { pt: string; en: string; polys: Float32Array[]; bb: number[]; c: number[]; ch: string[] };
+  let PAISES: Pais[] | null = null;
+  const norm = (s: string) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  const APELIDO: Record<string, string> = { eua: 'estados unidos', usa: 'estados unidos', america: 'estados unidos', inglaterra: 'reino unido', 'gra bretanha': 'reino unido', escocia: 'reino unido', urss: 'russia', 'uniao sovietica': 'russia', persia: 'ira', 'paises baixos': 'holanda', coreia: 'coreia do sul', birmania: 'mianmar', ceilao: 'sri lanka', siao: 'tailandia', 'republica tcheca': 'tchequia', congo: 'rep dem do congo', amazonia: 'brasil' };
+  function paises(): Pais[] {
+    if (PAISES) return PAISES;
+    PAISES = ((window as any).MAPA_DADOS || []).map(([pt, en, ps]: [string, string, number[][]]) => {
+      let bb = [0, 0, 0, 0], maior = -1; const polys = ps.map((fl) => { const a = new Float32Array(fl.length); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+        for (let i = 0; i < fl.length; i += 2) { const x = a[i] = fl[i] / 10, y = a[i + 1] = fl[i + 1] / 10; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        const ar = (x1 - x0) * (y1 - y0); if (ar > maior) { maior = ar; bb = [x0, y0, x1, y1]; } return a; });
+      return { pt, en, polys, bb, c: [(bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2], ch: [norm(pt), norm(en)] };
+    });
+    return PAISES!;
+  }
+  function acha(nome: string): Pais | null {
+    let n = norm(nome).replace(/^(o|a|os|as|do|da|de|no|na) /, ''); n = APELIDO[n] || n; if (n.length < 3) return null; const L = paises();
+    return L.find(p => p.ch.includes(n)) || L.find(p => p.ch.some(k => k.startsWith(n + ' ') || (n.length >= 5 && k.startsWith(n)))) || null;
+  }
+  type CenaMapa = { ps: Pais[]; linha: boolean; ano: string; num: string };
+  const CACHE_M = new WeakMap<object, CenaMapa>();
+  function leCena(s: any): CenaMapa {
+    if (!s) return { ps: [], linha: false, ano: '', num: '' }; const v = CACHE_M.get(s); if (v) return v;
+    const pl = String(s.placa || ''), partes = pl.split(/\s*[·|;,]\s*/).filter(Boolean); let ano = '', ps: Pais[] = [], linha = false;
+    for (const p of partes) {
+      if (/\b(\d{3,4}|s[ée]c(ulo)?\.?\s*[ivxlc]+|\d+\s*a\.?\s*c\.?)\b/i.test(p) && !acha(p)) { ano = p.toUpperCase(); continue; }
+      const nomes = p.split(/\s*(?:>|→|->|\bat[ée]\b|\bpara\b)\s*/i); if (nomes.length > 1) linha = true;
+      nomes.forEach(n => { const a = acha(n); if (a && !ps.includes(a)) ps.push(a); });
+    }
+    if (!ps.length) { const fz = ' ' + norm(s.fala) + ' '; for (const p of paises()) if (p.ch.some(k => k.length >= 4 && fz.includes(' ' + k + ' '))) { ps.push(p); if (ps.length >= 2) break; } }
+    const UN: Record<string, string> = { 'quilômetros': 'KM', 'quilometros': 'KM', 'quilômetro': 'KM', 'metros': 'M', 'quilos': 'KG', 'toneladas': 'T' };
+    let m: RegExpMatchArray | null = null; const re = /(\d[\d.,]*)(\s*(?:%|mil|milh[õo]es|milh[ãa]o|bilh[õo]es))?(\s*(?:de\s+)?(?:km|quil[ôo]metros?|anos|metros|pessoas|quilos|toneladas|dias|horas|navios|soldados|habitantes))?/gi;
+    for (const x of String(s.fala || '').matchAll(re)) { if (/^\d{3,4}$/.test(x[1]) && !x[2] && !x[3]) continue; m = x; break; }   // ano não vira tarja: ele já está na data do canto
+    const r = { ps, linha: linha && ps.length > 1, ano, num: m ? [m[1], (m[2] || '').trim(), (m[3] || '').trim().replace(/^de\s+/i, '')].filter(Boolean).map(w => UN[w.toLowerCase()] || w).join(' ').toUpperCase() : '' }; CACHE_M.set(s, r); return r;
+  }
+  type Vista = { cx: number; cy: number; s: number };
+  function vistaDe(i: number): Vista {
+    const c = leCena(CENAS[i]);
+    if (!c.ps.length) return i > 0 ? vistaDe(i - 1) : { cx: 10, cy: 20, s: W / 300 };
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; c.ps.forEach(p => { x0 = Math.min(x0, p.bb[0]); y0 = Math.min(y0, p.bb[1]); x1 = Math.max(x1, p.bb[2]); y1 = Math.max(y1, p.bb[3]); });
+    const cy = (y0 + y1) / 2, co = Math.max(.45, Math.cos(cy * Math.PI / 180)), bw = Math.max(4, x1 - x0) * co, bh = Math.max(4, y1 - y0);
+    return { cx: (x0 + x1) / 2, cy, s: clamp(Math.min(W * .62 / bw, H * .36 / bh), W / 330, W / 3.2) };
+  }
+  const suave = (k: number) => k * k * (3 - 2 * k);
+  function camMapa(f: number, i: number): Vista {
+    const t = f - N[i], n = N[i + 1] - N[i], B = vistaDe(i), A = i > 0 ? vistaDe(i - 1) : { cx: B.cx, cy: B.cy, s: B.s * .62 };
+    const m = Math.round(clamp(n * .55, 30, 54)), k = suave(clamp(t / m)), seg = Math.max(0, t - m) / 30;
+    const s = Math.exp(Math.log(A.s) + (Math.log(B.s) - Math.log(A.s)) * k) * (1 + .009 * seg);   // empurra e segura: na pausa avança ~0,9%/s
+    return { cx: A.cx + (B.cx - A.cx) * k + seg * 1.1 / B.s * 3, cy: A.cy + (B.cy - A.cy) * k, s };
+  }
+  let PAPEL: HTMLCanvasElement | null = null;
+  function papel() {
+    if (PAPEL) return PAPEL; const c = mk(W, H), g = c.getContext('2d') as Ctx2; g.fillStyle = '#EEE1C5'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 9000; i++) { const x = R(i, 11) * W, y = R(i, 12) * H, a = R(i, 13) * Math.PI, l = 3 + R(i, 14) * 9; g.strokeStyle = R(i, 15) > .5 ? 'rgba(255,250,235,.35)' : 'rgba(120,100,70,.13)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    for (let i = 0; i < 14; i++) { const x = R(i, 21) * W, y = R(i, 22) * H, r = 120 + R(i, 23) * 320, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(160,120,70,${.05 + R(i, 24) * .06})`); gr.addColorStop(1, 'rgba(160,120,70,0)'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(140,80,30,${.12 + R(i, 31) * .2})`; g.beginPath(); g.arc(R(i, 32) * W, R(i, 33) * H, .8 + R(i, 34) * 2.2, 0, 7); g.fill(); }
+    [[0, H * .38, W, H * .385], [W * .52, 0, W * .5, H]].forEach(([a, b, c2, d]) => { g.lineWidth = 3; g.strokeStyle = 'rgba(255,252,240,.55)'; g.beginPath(); g.moveTo(a, b); g.lineTo(c2, d); g.stroke(); g.lineWidth = 2; g.strokeStyle = 'rgba(90,70,45,.22)'; g.beginPath(); g.moveTo(a + 3, b + 3); g.lineTo(c2 + 3, d + 3); g.stroke(); });   // duas dobras da folha
+    const rx = W * .84, ry = H * .86, rr = 62; g.save(); g.translate(rx, ry); g.strokeStyle = '#100A0D'; g.fillStyle = '#100A0D'; g.lineWidth = 2;   // rosa dos ventos
+    g.beginPath(); g.arc(0, 0, rr * .62, 0, 7); g.stroke(); for (let q = 0; q < 4; q++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -rr); g.lineTo(9, 0); g.lineTo(-9, 0); g.closePath(); q % 2 ? g.stroke() : g.fill(); }
+    g.font = '700 26px "Source Serif 4",Georgia,serif'; g.textAlign = 'center'; g.fillText('N', 0, -rr - 12); g.restore();
+    PAPEL = c; return c;
+  }
+  function desenhaMapa(f: number, i: number) {
+    const L = paises(); if (!L.length) return;
+    const V = camMapa(f, i), co = Math.max(.45, Math.cos(V.cy * Math.PI / 180)), t = f - N[i], ce = leCena(CENAS[i]);
+    const X = (lon: number) => W / 2 + (lon - V.cx) * V.s * co, Y = (lat: number) => H * .47 - (lat - V.cy) * V.s;
+    const ang = Math.sin(f / 90) * .012;   // giro mínimo na pausa: os rótulos escorregam sobre o mapa
+    x2.save(); x2.setTransform(1, 0, 0, 1, 0, 0); x2.globalAlpha = 1; x2.filter = 'none'; x2.drawImage(papel(), 0, 0);
+    x2.translate(W / 2, H * .47); x2.rotate(ang); x2.translate(-W / 2, -H * .47);
+    // quadriculado de graus: passo que deixa as linhas a mais de 70 px
+    const passo = [5, 10, 20, 30].find(p => p * V.s >= 70) || 30; x2.strokeStyle = 'rgba(117,107,86,.2)'; x2.lineWidth = 1.2; x2.fillStyle = 'rgba(117,107,86,.5)'; x2.font = '500 18px "Source Serif 4",Georgia,serif';
+    const lon0 = V.cx - W / (V.s * co), lon1 = V.cx + W / (V.s * co), lat0 = V.cy - H / V.s, lat1 = V.cy + H / V.s;
+    for (let g = Math.ceil(lon0 / passo) * passo; g <= lon1; g += passo) { const x = X(g); x2.beginPath(); x2.moveTo(x, -50); x2.lineTo(x, H + 50); x2.stroke(); x2.fillText(Math.abs(g) + '°', x + 5, 40); }
+    for (let g = Math.ceil(lat0 / passo) * passo; g <= lat1; g += passo) { const y = Y(g); x2.beginPath(); x2.moveTo(-50, y); x2.lineTo(W + 50, y); x2.stroke(); x2.fillText(Math.abs(g) + '°', 12, y - 6); }
+    // terra visível
+    const vis = (p: Pais) => p.polys.some(a => { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (let k = 0; k < a.length; k += 2) { if (a[k] < x0) x0 = a[k]; if (a[k] > x1) x1 = a[k]; if (a[k + 1] < y0) y0 = a[k + 1]; if (a[k + 1] > y1) y1 = a[k + 1]; } return x1 > lon0 && x0 < lon1 && y1 > lat0 && y0 < lat1; });
+    const caminho = (p: Pais) => { const P = new Path2D(); p.polys.forEach(a => { P.moveTo(X(a[0]), Y(a[1])); for (let k = 2; k < a.length; k += 2) P.lineTo(X(a[k]), Y(a[k + 1])); P.closePath(); }); return P; };
+    const terra = new Path2D(), cam: [Pais, Path2D][] = []; L.forEach(p => { if (p.en === 'Antarctica' && V.cy > -40) return; if (!vis(p)) return; const P = caminho(p); cam.push([p, P]); terra.addPath(P); });
+    x2.lineJoin = 'round'; [[30, .1], [22, .14], [15, .2], [9, .28], [5, .4]].forEach(([w, a]) => { x2.strokeStyle = `rgba(110,140,150,${a})`; x2.lineWidth = w; x2.stroke(terra); });   // linhas d'água
+    x2.fillStyle = '#E3D2AE'; x2.fill(terra);
+    // destaque: o primeiro país em azul a lápis (hachura), o de destino em vermelho claro; entram em 10 quadros
+    ce.ps.forEach((p, j) => { const ent = cam.find(c => c[0] === p); if (!ent) return; const a = clamp((t - 4 - j * 12) / 10); if (a <= 0) return; x2.save(); x2.clip(ent[1]); x2.globalAlpha = a;
+      x2.fillStyle = j === 0 ? 'rgba(155,176,172,.55)' : 'rgba(219,119,126,.42)'; x2.fillRect(0, 0, W, H);
+      x2.strokeStyle = j === 0 ? 'rgba(80,110,112,.55)' : 'rgba(170,50,60,.45)'; x2.lineWidth = 2.2; for (let d = -H; d < W + H; d += 11) { const jx = (R(d, 41) - .5) * 4; x2.beginPath(); x2.moveTo(d + jx, 0); x2.lineTo(d - H * .6 + jx, H); x2.stroke(); }
+      x2.restore(); });
+    x2.strokeStyle = '#756B56'; x2.lineWidth = 1.3; x2.setLineDash([10, 5, 2, 5]); cam.forEach(([, P]) => x2.stroke(P)); x2.setLineDash([]);   // fronteiras tracejadas a lápis
+    x2.strokeStyle = '#100A0D'; x2.lineWidth = 2.2; x2.globalAlpha = .85; ce.ps.forEach(p => { const e = cam.find(c => c[0] === p); if (e) x2.stroke(e[1]); }); x2.globalAlpha = 1;
+    // nomes fracos dos vizinhos grandes (versalete espaçado)
+    x2.font = '600 22px "Source Serif 4",Georgia,serif'; x2.textAlign = 'center'; x2.fillStyle = 'rgba(16,10,13,.32)';
+    cam.forEach(([p]) => { if (ce.ps.includes(p)) return; const lx = X(p.c[0]), ly = Y(p.c[1]), larg = (p.bb[2] - p.bb[0]) * V.s * co; if (larg < 160 || lx < 40 || lx > W - 40 || ly < 60 || ly > H - 60) return; x2.fillText(p.pt.toUpperCase().split('').join(' '), lx, ly); });
+    // linha vermelha de um país ao outro, desenhada em 1,5 a 2 s, com quadradinho nas pontas
+    if (ce.linha) { const [a, b] = ce.ps, ax = X(a.c[0]), ay = Y(a.c[1]), bx = X(b.c[0]), by = Y(b.c[1]), mx = (ax + bx) / 2, my = (ay + by) / 2 - Math.hypot(bx - ax, by - ay) * .22, k = suave(clamp((t - 14) / 52));
+      if (k > 0) { x2.strokeStyle = '#C4273A'; x2.lineWidth = 7; x2.lineCap = 'round'; x2.beginPath(); x2.moveTo(ax, ay); const NS = 40; for (let q = 1; q <= NS * k; q++) { const u = q / NS, v = 1 - u; x2.lineTo(v * v * ax + 2 * u * v * mx + u * u * bx, v * v * ay + 2 * u * v * my + u * u * by); } x2.stroke();
+        x2.fillStyle = '#100A0D'; x2.fillRect(ax - 13, ay - 13, 26, 26); if (k >= 1) x2.fillRect(bx - 13, by - 13, 26, 26); } }
+    x2.restore();
+    // ---- peças levantadas (sem giro, com sombra macia): nome do país, data, tarja ----
+    const sombraPeca = (alt: number) => { x2.shadowColor = 'rgba(40,25,10,.32)'; x2.shadowBlur = 10 + alt * .3; x2.shadowOffsetX = alt * .16; x2.shadowOffsetY = alt * .24; };
+    x2.save();
+    ce.ps.slice(0, 2).forEach((p, j) => { const a = clamp((t - 8 - j * 14) / 8); if (a <= 0) return; const px = X(p.c[0]), py = Y(p.c[1]); if (px < 0 || px > W || py < H * .08 || py > H * .85) return;   // país fora do quadro: o nome não fica boiando no mar
+      const txt = p.pt.toUpperCase(); x2.font = fonte(900, j ? 54 : 74); const e = encaixa(txt, W * .82), meia = x2.measureText(txt).width * e / 2 + W * .04;
+      const lx = clamp(px, meia, W - meia), ly = ce.linha ? py - 62 : py; if (ly < H * .15) return; x2.globalAlpha = a; x2.translate(lx, ly);   // com linha, o nome fica acima do ponto (a ponta da linha aparece)
+      x2.scale(e * (.9 + .1 * a), e * (.9 + .1 * a));
+      sombraPeca(14); x2.fillStyle = '#100A0D'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(txt, 0, 0); x2.setTransform(1, 0, 0, 1, 0, 0); });
+    x2.globalAlpha = 1; x2.shadowColor = 'transparent';
+    // data no canto de cima à esquerda: quadradinho e o ano datilografado em 10 quadros
+    let ano = ''; for (let j = i; j >= 0 && !ano; j--) ano = leCena(CENAS[j]).ano;
+    if (ano) { const novo = leCena(CENAS[i]).ano === ano, vis2 = novo ? Math.ceil(ano.length * clamp(t / 10)) : ano.length; x2.fillStyle = '#100A0D'; x2.fillRect(W * .08, H * .1 - 26, 30, 30);
+      x2.font = fonte(900, 48); x2.textAlign = 'left'; x2.textBaseline = 'alphabetic'; x2.fillText(ano.slice(0, vis2), W * .08 + 46, H * .1 + 4); }
+    // tarja amarela com o número falado: entra numa varredura de 15 quadros, girada
+    if (ce.num) { const k = clamp((t - 10) / 15); if (k > 0) { x2.translate(W / 2, H * .76); x2.rotate(-.12); x2.font = fonte(900, 66); const txt = ce.num.split('').join(' '), tw = Math.min(W * .86, x2.measureText(txt).width + 70), hh = 112;
+      sombraPeca(18); x2.fillStyle = '#F6F21A'; x2.beginPath(); x2.rect(-tw / 2, -hh / 2, tw * k, hh); x2.fill(); x2.shadowColor = 'transparent'; x2.save(); x2.clip(); x2.fillStyle = '#100A0D'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; x2.fillText(txt, 0, 4, tw - 50); x2.restore(); x2.setTransform(1, 0, 0, 1, 0, 0); } }
+    x2.restore();
+    vinheta(.3); grao(f, .026); x2.save(); x2.globalAlpha = .012 * (R(f, 9) * 2 - 1) + .012; x2.fillStyle = R(f, 8) > .5 ? '#fff' : '#000'; x2.fillRect(0, 0, W, H); x2.restore();
+  }
+
+  // ================= OS ESTILOS =================
+  const cenaIdx = (f: number) => { let i = 0; while (i + 1 < N.length - 1 && f >= N[i + 1]) i++; return i; };
+  const ESTILOS: Record<string, Estilo> = {
+    palito: { id: 'palito', nome: 'Palito 2D em cenário 3D', corpo: 'palito', palavras: 3, desc: 'O estilo de sempre: boneco de cabeça branca grande no cenário 3D, câmera de cinema que troca de plano a cada 0,7 a 1,7 s (corte, chicote, zoom seco, fusão curta), legenda branca de 1 a 3 palavras.',
+      roteiro: 'ESTILO "palito 2D em cenário 3D": narração rápida em terceira pessoa. Gancho (0 a 2 s): "Ele" faz uma coisa estranha, mostrada em ação, sem nome nem data. Reação (2 a 5 s): alguém duvida, ri ou se assusta. Virada curta ("Sabe por quê?") e então lugar, época e o problema; depois a explicação, com o objeto principal na tela. Frases curtas, uma ideia por frase. Cenas do gancho curtas (0,7 a 1,7 s); a explicação pode ter cenas de até 5 s.',
+      transicao: i => i === 0 ? 'corte' : (['corte', 'chicote', 'zoomseco', 'fusao'] as string[])[i % 4], legenda: t => legPalito(t) },
+    cinema: { id: 'cinema', nome: 'História 2D de cinema', corpo: 'caricatura', palavras: 4, desc: 'Ilustração 2D com traço fino e cor chapada, personagens caricatos (nariz grande, bochecha quente), câmera de cinema com viagens rápidas, luz quente contra sombra fria, grão de papel, sem vinheta, legenda amarela.',
+      roteiro: 'ESTILO "história 2D de cinema": história REAL, contada no presente, em terceira pessoa, voz calma. A primeira frase é o paradoxo da história ("Ele passou dois anos plantando flores para uma esposa que não enxerga nenhuma"). O ano e o lugar entram numa frase só deles ("É 1803."). Depois, em ordem: quem são, o que queriam, o que deu errado, o que ele fez. Frases curtas (média de 8 palavras), sem piada e sem adjetivo de opinião. Um enquadramento novo a cada 1,5 a 2,5 s. Fatos conferidos.',
+      transicao: i => i === 0 ? 'corte' : i % 3 === 1 ? 'chicote' : 'corte', legenda: (t, idade) => legCinema(t, idade),
+      cena: (r, s, f, n) => { r.tinta = (r.tinta ?? EFEITOS.tinta) * .7; r.vinheta = 'rgba(0,0,0,0)'; r.borda3d = .4; r.hand = .01; empurra(r, .05 * clamp(f / Math.max(1, n))); },
+      pos1: f => { filtro('saturate(1.1) contrast(1.05)'); tinge('#3b4ea8', .12, 'soft-light'); tinge('#ffb36a', .08, 'soft-light'); grao(f, .1); sujeira(f % 2, 60, '#fff'); } },
+    blocos: { id: 'blocos', nome: 'História de blocos', corpo: 'bloco', palavras: 3, musica: 'leve', desc: 'Bonecos de bloco (desenhados em 2D) numa cidade de blocos, sol forte com sombra azulada, câmera baixa sempre avançando, cortes secos a cada 0,8 a 2,2 s, legenda em pílula preta com palavra-chave amarela.',
+      roteiro: 'ESTILO "história de blocos": um narrador conta, sem rir, a regra absurda de uma cidade, e tudo é mostrado ao pé da letra. Molde: 1) "Nessa cidade, todo mundo ..." (o grupo fazendo a coisa); 2) a exceção ou a confirmação seca em duas palavras ("Menos eu.", "É lei."); 3) uma palavra de som em MAIÚSCULAS numa cena só dela; 4) a prova: a placa da cidade (use o campo placa com o nome da cidade) e exemplos, um por cena; 5) quem quebra a regra; 6) o castigo, que obedece à própria regra, terminando no rosto sério. Frases de 2 a 7 palavras, presente do indicativo, nenhuma piada explicada. Cenas de 0,8 a 2,2 s.',
+      transicao: () => 'corte', legenda: t => legBlocos(t),
+      cena: (r, s, f, n) => { const k = clamp(f / Math.max(1, n)); abaixa(r, .62); empurra(r, .22 * k); r.sun = '#fff0c8'; r.amb = '#7d93b8'; r.sombraSol = .85; r.vinheta = 'rgba(5,7,15,.6)'; r.hand = 0; r.tinta = (r.tinta ?? EFEITOS.tinta) * .55;
+        humanos(r).forEach((a: any, i: number) => { if (a.o.walk == null && !a.draw) a.o = { ...a.o, armL: [130, 560 + Math.sin((f + i * 5) / 4) * 40], armR: [470, 560 + Math.cos((f + i * 5) / 4) * 40] }; }); },
+      pos1: f => { filtro('saturate(1.18) contrast(1.06) brightness(.97)'); tinge('#2a4a8a', .1, 'soft-light'); } },
+    pixel: { id: 'pixel', nome: 'Explicativo 3D em pixel', corpo: 'palito', palavras: 5, semVoz: true, musica: 'leve', desc: '"Como funciona X?": o objeto em 3D pixelado (paleta fixa e pontilhado), câmera que gira de parada em parada, painel fixo no topo, faixas e etiquetas em MAIÚSCULAS na batida da música. Ninguém fala.',
+      roteiro: 'ESTILO "explicativo 3D em pixel" ("Como funciona X?"): NÃO há narração nem personagem: o OBJETO é o protagonista. O campo fala de cada cena é o TEXTO DA FAIXA, em MAIÚSCULAS, de 2 a 5 palavras. Cena 1: o título-pergunta ("COMO FUNCIONA X?") e, no campo placa, um número verdadeiro que impressiona. Cena 2: o objeto funcionando por fora, com uma onomatopeia ("CLIQUE!"). Depois 3 a 5 seções numeradas, cada uma com uma frase curta sobre UMA peça (pergunta ou afirmação: "O QUE FAZ GIRAR?", "DENTRO DO MOTOR"), e o objeto ou a peça como item da cena. Fecho: "TUDO JUNTO". Cenas de 1 a 2,5 s. Todo número verdadeiro.',
+      transicao: i => i === 0 ? 'corte' : 'chicote',
+      legenda: () => {},
+      cena: (r, s, f, n) => { r.actors = []; r.signs = []; r.sky = ['#242842', '#2D3150']; r.fog = '#242842'; r.fogDist = 30; r.back = []; r.tinta = .4; r.dof = 0; r.bloom = 0; r.hand = 0; r.particles = ['estrelas', f, 20]; r.vinheta = 'rgba(0,0,0,0)';
+        const g = (r._grupos || [])[0]; if (g && r.cam) { const alvo = [g.cx, g.y0 + g.h * .5, g.cz], d = Math.max(1.4, Math.max(g.w, g.h) * 1.9), ang = (CENAS.indexOf(s) * 1.1) + clamp(f / Math.max(1, n)) * .08; r.cam = { ...r.cam, at: alvo, pos: [alvo[0] + Math.sin(ang) * d, alvo[1] + d * .35, alvo[2] + Math.cos(ang) * d], fov: 38 }; }
+        r.fx = (c: Ctx2, proj: (p: number[]) => number[] | null) => { (r._grupos || []).slice(0, 3).forEach((gg: any, k: number) => { const p = proj([gg.cx, gg.y0 + gg.h * .6, gg.cz]); if (!p) return; const bx = k % 2 ? 640 : 90, by = 1240 + k * 120;
+          c.strokeStyle = '#F2F5F1'; c.lineWidth = 4; c.beginPath(); c.moveTo(bx + 160, by + 30); c.lineTo(p[0], p[1]); c.stroke(); c.fillStyle = '#F2F5F1'; c.fillRect(p[0] - 9, p[1] - 9, 18, 18);
+          c.fillStyle = '#F3E6C8'; c.fillRect(bx, by, 330, 60); c.fillStyle = ['#567FDB', '#B7525E', '#E2B66F'][k]; c.fillRect(bx, by, 16, 60); c.font = '900 38px Georgia,serif'; c.fillStyle = '#2a1a1a'; c.textBaseline = 'middle'; c.fillText(String(gg.nm).toUpperCase().slice(0, 14), bx + 30, by + 32); }); }; },
+      pos1: (f, i, k) => { const s = CENAS[i]; painelTopo(f, i, CENAS.length); if (!s) return; const idade = f - N[i];
+        if (i === 0) { faixa(String(s.fala || '').toUpperCase(), H * .225, W * .92, 170, 76); if (s.placa) { x2.save(); x2.fillStyle = '#B7525E'; x2.fillRect(W * .195, H * .225 + 96, W * .61, 74); x2.font = '900 40px Georgia,serif'; x2.fillStyle = '#F3E6C8'; x2.textAlign = 'center'; x2.textBaseline = 'middle'; const kk = encaixa(String(s.placa).toUpperCase(), W * .58); x2.translate(W / 2, H * .225 + 133); x2.scale(kk, kk); x2.fillText(String(s.placa).toUpperCase(), 0, 0); x2.restore(); } }
+        else if (idade >= 3) faixa(String(s.fala || '').toUpperCase(), H * .21, W * .7, 96, 66, i);
+        else if (idade >= 2) { x2.save(); x2.fillStyle = '#fff'; x2.fillRect(W * .15, H * .2 - 50, W * .7, 96); x2.restore(); } },
+      pos2: () => pixeliza() },
+    doc3d: { id: 'doc3d', nome: 'Documentário 3D escuro', corpo: 'manequim', palavras: 3, musica: 'mis', desc: 'Reconstituição escura e séria: poucos pontos de luz colorida (âmbar e azul), câmera lenta e constante, fundo desfocado, faixas pretas de cinema, manequins cinza sem rosto (2D), etiqueta de lugar e data, sem legenda.',
+      roteiro: 'ESTILO "documentário 3D escuro": reconstituição séria de um fato real, no presente do indicativo, frases curtas e sem adjetivo de enfeite ("Uma casa vira empresa. O grupo cava. O dinheiro sai."). Abre dentro de uma cena, com LUGAR e DATA no campo placa da primeira cena (ex.: "Londres, 1888"). Ordem: lugar e data, quem (em ação), como (detalhe), o momento principal, o resultado com o número mais forte por último. Use pessoas genéricas (sem nome de pessoa real). Cenas de 2 a 6 s, à noite ou em interiores escuros. Só fatos com fonte.',
+      transicao: () => 'corte',
+      cena: (r, s, f, n) => { const k = clamp(f / Math.max(1, n)), a = r.cam ? r.cam.at : [0, 1, 0]; r.signs = [];   // a placa vira a etiqueta de lugar e data (não aparece duas vezes)
+        r.sky = ['#020304', '#05080C']; r.fog = '#05080c'; r.fogDist = 26; r.amb = '#1d2230'; r.sun = '#4a4038'; r.sombraSol = .9; r.bloom = .55; r.dof = .9; r.tinta = (r.tinta ?? EFEITOS.tinta) * .2; r.hand = .004; r.vinheta = 'rgba(0,0,0,.75)'; r.particles = null; r.rim = { c: '#58CFE4', lado: 1 };
+        const quente = [a[0] - 1.3, 2.1, a[2] + .4], fria = [a[0] + 1.8, 2.6, a[2] - 2.2]; r.lights = [{ p: quente, c: '#FFA24A' }, { p: fria, c: '#58CFE4' }];
+        (r.glows || (r.glows = [])).push({ p: quente, r: .45, c: '#FFA24A' }, { p: fria, r: .35, c: '#58CFE4' }); (r.near || (r.near = [])).push({ m: 'sph', p: quente as Vec3, s: [.16, .16, .16] as Vec3, c: '#ffd9a0', glow: true }, { m: 'cyl', p: [quente[0], quente[1] / 2, quente[2]] as Vec3, s: [.05, quente[1], .05] as Vec3, c: '#202024' });
+        if (r.cam) r.cam = { ...r.cam, fov: 32 }; empurra(r, .16 * k); abaixa(r, .85); },
+      pos1: (f, i) => { filtro(`contrast(1.15) saturate(.92) brightness(${(.78 * clamp(40 / brilhoMedio(), .3, 1)).toFixed(3)})`); grao(f, .06); faixas(.085); const s = CENAS[i]; if (s && s.placa) etiquetaDoc(String(s.placa), f - N[i]); },
+      legenda: () => {} },
+    realista: { id: 'realista', nome: '3D realista (pergunta)', corpo: 'palito', palavras: 4, pbr: true, desc: 'Responde uma pergunta ("e se...?", "quanto...?") com cara de render de estúdio: materiais com brilho, sem contorno, fundo bem desfocado, câmera que nunca para e troca de assunto num chicote, legenda branca pequena a 78% da altura.',
+      roteiro: 'ESTILO "3D realista que responde uma pergunta": UMA pergunta só ("E se você...", "Quanto pesa...", "O que acontece se..."), respondida com imagem. Começa na ação, sem apresentação. Uma ideia por frase, e cada frase tem um objeto na tela que a mostra. O número principal vai no campo placa da cena em que é falado. Narrador calmo e seco, sem pausa: 20 a 22 palavras a cada 8 s. Cenas de 0,7 a 1,5 s, alternando perto e longe. Diga "cerca de" quando for estimativa; todo número com fonte.',
+      transicao: i => i === 0 ? 'corte' : 'chicote', legenda: t => legRealista(t),
+      cena: (r, s, f, n) => { const k = clamp(f / Math.max(1, n)); r.tinta = 0; r.borda3d = .12; r.dof = 1.1; r.bloom = .2; r.vinheta = 'rgba(0,0,0,.28)'; r.hand = .01; r.sombraSol = .55; orbita(r, (k - .5) * .12); empurra(r, .1 * k); },
+      pos1: f => { filtro('contrast(1.06) saturate(1.06)'); grao(f, .045); } },
+    mapa: { id: 'mapa', nome: 'Documentário de mapa', corpo: 'palito', palavras: 3, musica: 'mis', desc: 'Mapa de papel antigo visto de cima, sem personagens e sem corte: a câmera chega no país e segura, o país ganha hachura a lápis, uma linha vermelha liga dois lugares, a data aparece no canto e o número falado vem numa tarja amarela.',
+      roteiro: 'ESTILO "documentário de mapa": NÃO há personagem na tela, só o mapa (os campos de personagem, expressão e gesto são ignorados). Padrão: 1) onde e quando (país e ano); 2) o ponto de partida; 3) a virada, com uma data; 4) o caminho no mapa (de um país a outro) e um número (distância, área, tempo); 5) o resultado com o número principal. Frases curtas, no presente, UM fato por frase; narração calma (cerca de 150 palavras por minuto); cenas de 1,5 a 2,5 s. O campo placa de TODA cena diz o que o mapa mostra, neste formato: "País" ou "País > Outro país" (desenha a linha vermelha entre eles), e se quiser " · ANO" (ex.: "Portugal > Brasil · 1500"). Use nomes de países atuais em português. Todo número falado aparece escrito na tarja: escreva o número em algarismos na fala (ex.: "7 mil quilômetros") e confira cada número antes de escrever.',
+      transicao: () => 'corte', legenda: () => {},
+      cena: (r) => { r.actors = []; r.glows = []; r.particles = null; },
+      pos1: (f, i) => desenhaMapa(f, i) },
+  };
+  function atual(): Estilo { return ESTILOS[(window as any).ESTILO_ID] || ESTILOS.palito; }
+  // material do 3D realista (sem desenho de contorno, com brilho) e volta ao padrão nos outros
+  (window as any).__PBR = false;
+
+  // cena: o estilo ajusta luz, cor, câmera e personagens por último (depois de todas as outras regras)
+  const _c = cenaDe;
+  cenaDe = function (s, f, n) { const r = _c(s, f, n), E = atual(); (window as any).__PBR = !!E.pbr; if (r && E.cena) E.cena(r, s, f, n); return r; };
+
+  window.ESTILOS = {
+    lista: ESTILOS, atual, pos1(f: number) { const E = atual(); if (E.pos1) { const i = cenaIdx(f); E.pos1(f, i, clamp((f - N[i]) / Math.max(1, N[i + 1] - N[i]))); } }, pos2(f: number) { const E = atual(); if (E.pos2) E.pos2(f); },
+    legenda(t: string, idade: number, prog: number | null, f: number) { const E = atual(); if (E.legenda) { E.legenda(t, idade, prog, f); return true; } return false; },
+    transicao(i: number, s: any) { return atual().transicao(i, s); }, palavras: () => atual().palavras, semVoz: () => !!atual().semVoz, musica: () => atual().musica || null,
+    roteiroCtx: () => `\n\n${atual().roteiro}`, escolhe(id: string) { if (ESTILOS[id]) { (window as any).ESTILO_ID = id; try { localStorage.setItem('ssc_estilo', id); } catch (e) { /* nada */ } } },
+    desenhaBloco, desenhaManequim, caricatura
+  };
+  try { const g = localStorage.getItem('ssc_estilo'); (window as any).ESTILO_ID = g && ESTILOS[g] ? g : 'palito'; } catch (e) { (window as any).ESTILO_ID = 'palito'; }
+})();

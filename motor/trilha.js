@@ -113,6 +113,9 @@ function efeito(ctx, dest, nb, k, t) {
         sopro(ctx, dest, nb, t, .9, .5, 'bandpass', 300, 4200, 2, .8);
 }
 function paraMoods(cenas) {
+    const fixo = window.ESTILOS && window.ESTILOS.musica();
+    if (fixo)
+        return cenas.map(() => fixo);
     const raw = cenas.map((s) => s.parado || s.mundo === 'noite' ? 'mis' : ['susto', 'bravo', 'surpresa'].includes(s.rosto) ? 'ten' : 'leve');
     return raw.map((m, i) => { const w = [raw[i - 1], m, raw[i + 1]].filter(Boolean), c = {}; w.forEach(x => c[x] = (c[x] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1] || (a[0] === m ? -1 : 1))[0][0]; });
 }

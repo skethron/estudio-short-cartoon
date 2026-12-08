@@ -33,7 +33,7 @@ function efeito(ctx: any,dest: any,nb: any,k: any,t: any){
  else if(k==='pop')nota(ctx,dest,'sine',300,t,.12,.9,{f2:950,a:.003});
  else if(k==='tick')sopro(ctx,dest,nb,t,.035,.7,'bandpass',3200,0,2,.002);
  else if(k==='riser')sopro(ctx,dest,nb,t,.9,.5,'bandpass',300,4200,2,.8);}
-function paraMoods(cenas: any){const raw=cenas.map((s: any)=>s.parado||s.mundo==='noite'?'mis':['susto','bravo','surpresa'].includes(s.rosto)?'ten':'leve');
+function paraMoods(cenas: any){const fixo=window.ESTILOS&&window.ESTILOS.musica();if(fixo)return cenas.map(()=>fixo);const raw=cenas.map((s: any)=>s.parado||s.mundo==='noite'?'mis':['susto','bravo','surpresa'].includes(s.rosto)?'ten':'leve');
  return raw.map((m: any,i: any)=>{const w=[raw[i-1],m,raw[i+1]].filter(Boolean),c: Record<string, number>={};w.forEach(x=>c[x]=(c[x]||0)+1);return Object.entries(c).sort((a,b)=>b[1]-a[1]||(a[0]===m?-1:1))[0][0];});}
 function eventos(cenas: any,N: any){const ev: any[]=[];let ult=-9;const add=(t: any,k: any)=>{if(t-ult<.8)return;ev.push({t,k});ult=t;};
  cenas.forEach((s: any,i: any)=>{const t=N[i]/30,p=cenas[i-1];

@@ -1,0 +1,52 @@
+// Estilos de vídeo (src/motor/estilos.ts): cada um dos 7 estilos dos guias renderiza a mesma história curta (o de mapa, uma história de mapa).
+// Gera uma folha por estilo em testes/estilos-saida/ e confere números medidos dos guias (faixas pretas, brilho, paleta do pixel, papel do mapa).
+//   NODE_PATH=$(npm root -g) NM=<node_modules> node testes/estilos.cjs   (SO=id filtra)
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http'), assert = require('assert');
+const RAIZ = path.resolve(__dirname, '..'), SAIDA = path.join(__dirname, 'estilos-saida'), NM = process.env.NM || '/tmp/claude-0/s/388681024550/scratchpad/hf/node_modules';
+fs.mkdirSync(SAIDA, { recursive: true });
+let falhas = 0; const t = (n, fn) => { try { fn(); console.log('✓ ' + n); } catch (e) { falhas++; console.log('✗ ' + n + '\n    ' + String(e.message).split('\n')[0]); } };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.wasm': 'application/wasm', '.webmanifest': 'application/json' };
+const srv = http.createServer((q, s) => { const f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0]).replace(/^\/$/, '/index.html')); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { s.writeHead(404); return s.end(); } s.writeHead(200, { 'content-type': MIME[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(s); });
+const C = (dur, fala, mundo, extra = {}) => ({ dur, fala, mundo, p1: 'cidadao', p2: '', rosto: 'neutro', pose: 'repouso', camera: 'media', placa: '', parado: false, mov: '', obj: '', ...extra });
+const HIST = [C(2.4, 'Nessa cidade todo mundo corre para o trabalho', 'cidade', { camera: 'geral' }), C(2.2, 'Ele abriu a porta e entrou em casa', 'frente_casa', { placa: 'SÃO PAULO, 1998' }),
+  C(2.2, 'Ela sentou na cadeira e pensou em 3 planos', 'interior', { p1: 'mulher', rosto: 'contente' }), C(2.2, 'No fim a cidade inteira parou', 'cidade', { rosto: 'contente', camera: 'perto' })];
+const MAPA = [C(2.2, 'Em 1500 Portugal olha para o mar', 'dia', { placa: 'Portugal · 1500' }), C(2.4, 'As caravelas cruzam o Atlântico até o Brasil', 'dia', { placa: 'Portugal > Brasil' }),
+  C(2.2, 'São mais de 7 mil quilômetros', 'dia', { placa: 'Portugal > Brasil' }), C(2.2, 'O Brasil vira colônia', 'dia', { placa: 'Brasil · 1530' })];
+const IDS = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa'];
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const URL = 'http://localhost:' + srv.address().port + '/index.html';
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), ctx = await b.newContext({ serviceWorkers: 'block', viewport: { width: 540, height: 960 } });
+  await ctx.route('https://cdn.jsdelivr.net/npm/three@0.187.0/**', r => r.fulfill({ body: fs.readFileSync(NM + '/three/' + r.request().url().split('three@0.187.0/')[1]), contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' } }));
+  await ctx.route('https://cdn.jsdelivr.net/npm/gsap@3.15.0/**', r => r.fulfill({ body: fs.readFileSync(NM + '/gsap/dist/gsap.min.js'), contentType: 'text/javascript' }));
+  await ctx.route('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/**', r => r.fulfill({ body: fs.readFileSync(NM + '/mp4-muxer/build/mp4-muxer.js'), contentType: 'text/javascript' }));
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ body: '', contentType: 'text/css' }));
+  const pg = await ctx.newPage(), erros = []; pg.on('pageerror', e => erros.push(e.message));
+  await pg.goto(URL); await pg.waitForFunction(() => !document.getElementById('carregando') && QUADROS > 0 && window.ESTILOS, null, { timeout: 120000 });
+  const lista = await pg.evaluate(() => Object.keys(ESTILOS.lista)); t('os 7 estilos existem', () => assert.deepEqual(IDS.filter(i => !lista.includes(i)), []));
+  const chips = await pg.$$eval('#estilos button', bs => bs.length); t('seletor "Estilo do vídeo" com 7 botões', () => assert.equal(chips, 7));
+  const res = {};
+  for (const id of IDS) { if (process.env.SO && !process.env.SO.split(',').includes(id)) continue;
+    const d = await pg.evaluate(async ([id, cenas]) => {
+      ESTILOS.escolhe(id); monta(JSON.parse(JSON.stringify(cenas))); const K = 8, B = document.createElement('canvas'); B.width = 270 * 4; B.height = 480 * 2; const bx = B.getContext('2d'), med = [];
+      const pts = []; for (let i = 0; i < 4; i++) { pts.push(N[i] + Math.round((N[i + 1] - N[i]) * .25), N[i] + Math.round((N[i + 1] - N[i]) * .8)); }
+      for (let k = 0; k < K; k++) { desenha(pts[k]); bx.drawImage(out, 270 * (k % 4), 480 * Math.floor(k / 4), 270, 480);
+        const c = out.getContext('2d'), img = c.getImageData(0, 0, out.width, out.height).data, Wd = out.width, Hd = out.height, lum = (i) => .2126 * img[i] + .7152 * img[i + 1] + .0722 * img[i + 2];
+        let s = 0, n = 0; for (let y = Math.floor(Hd * .12); y < Hd * .88; y += 7) for (let x = 0; x < Wd; x += 7) { s += lum((y * Wd + x) * 4); n++; }
+        let topo = 0, nt = 0; for (let y = 0; y < Hd * .07; y += 3) for (let x = 0; x < Wd; x += 9) { topo += lum((y * Wd + x) * 4); nt++; }
+        const cores = new Set(); for (let y = Math.floor(Hd * .3); y < Hd * .6; y += 3) for (let x = 0; x < Wd; x += 3) { const i = (y * Wd + x) * 4; cores.add(img[i] << 16 | img[i + 1] << 8 | img[i + 2]); }
+        let pr = 0, pg2 = 0, pb = 0, np = 0; for (let y = Math.floor(Hd * .9); y < Hd * .97; y += 5) for (let x = 0; x < Wd * .15; x += 5) { const i = (y * Wd + x) * 4; pr += img[i]; pg2 += img[i + 1]; pb += img[i + 2]; np++; }
+        med.push({ brilho: s / n, topo: topo / nt, cores: cores.size, canto: [pr / np, pg2 / np, pb / np] }); }
+      return { folha: B.toDataURL('image/jpeg', .86), med, trans: CENAS.map((s, i) => s.transicao || ESTILOS.transicao(i, s)), voz: ESTILOS.semVoz(), musica: ESTILOS.musica(), roteiro: ESTILOS.roteiroCtx().length };
+    }, [id, id === 'mapa' ? MAPA : HIST]);
+    fs.writeFileSync(path.join(SAIDA, id + '.jpg'), Buffer.from(d.folha.split(',')[1], 'base64')); res[id] = d;
+    t(`${id}: roteiro próprio para a IA`, () => assert.ok(d.roteiro > 200)); }
+  const M = (id, k) => res[id] ? res[id].med.map(x => x[k]) : null, media = a => a.reduce((x, y) => x + y, 0) / a.length;
+  if (res.doc3d) { t('doc3d: faixas pretas de cinema em cima', () => assert.ok(Math.max(...M('doc3d', 'topo')) < 6, M('doc3d', 'topo').map(Math.round).join(','))); t('doc3d: imagem escura (brilho médio 15 a 70)', () => { const m = media(M('doc3d', 'brilho')); assert.ok(m > 15 && m < 70, String(m)); }); }
+  if (res.pixel) { t('pixel: paleta fixa (poucas cores no meio do quadro)', () => assert.ok(Math.max(...M('pixel', 'cores')) <= 40, M('pixel', 'cores').join(','))); t('pixel: sem narração', () => assert.equal(res.pixel.voz, true)); }
+  if (res.palito && res.realista) t('realista é mais rico em cor que o pixel', () => assert.ok(media(M('realista', 'cores')) > 3 * media(M('pixel', 'cores'))));
+  if (res.mapa) { t('mapa: fundo de papel creme no canto de baixo', () => res.mapa.med.forEach(x => { const [r, g, bb] = x.canto; assert.ok(r > 170 && g > 155 && bb > 110 && r > bb + 20, x.canto.map(Math.round).join(',')); }));
+    t('mapa: sem corte (troca de cena sem chicote/zoom)', () => assert.ok(res.mapa.trans.every(x => x === 'corte'))); }
+  if (res.realista) t('realista: troca de assunto no chicote', () => assert.ok(res.realista.trans.slice(1).every(x => x === 'chicote')));
+  t('nenhum erro de script', () => assert.equal(erros.length, 0, erros.slice(0, 2).join(' | ')));
+  await b.close(); srv.close(); console.log(falhas ? `\n${falhas} falha(s)` : `\ntudo certo. Folhas em testes/estilos-saida/`); process.exit(falhas ? 1 : 0);
+})();

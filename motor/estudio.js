@@ -60,10 +60,11 @@ function legendaDe(f) {
     const s = CENAS[i];
     if (!s || !s.fala)
         return null;
+    const PW = (window.ESTILOS && window.ESTILOS.palavras()) || 3, PC = PW * 6 + 2;
     const w = s.fala.split(/\s+/), n = N[i + 1] - N[i], g = [];
     let b = [];
     for (const p of w) {
-        if (b.length >= 3 || (b.length && (b.join(' ') + ' ' + p).length > 18)) {
+        if (b.length >= PW || (b.length && (b.join(' ') + ' ' + p).length > PC)) {
             g.push(b.join(' '));
             b = [];
         }
@@ -77,11 +78,15 @@ function legendaDe(f) {
 function desenha(f) {
     f = Math.max(0, Math.min(QUADROS - 1, f | 0));
     FG = f;
-    const shots = CENAS.map((s, i) => [N[i], (ff) => continua(cenaDe(s, ff, N[i + 1] - N[i]), i, ff), s.transicao || 'corte']);
+    const E = window.ESTILOS, shots = CENAS.map((s, i) => [N[i], (ff) => continua(cenaDe(s, ff, N[i + 1] - N[i]), i, ff), s.transicao || (E ? E.transicao(i, s) : 'corte')]);
     runShots(shots, f);
+    if (E)
+        E.pos1(f);
     const l = window.SEM_LEGENDA ? null : legendaDe(f);
-    if (l)
+    if (l && !(E && E.legenda(l[1], f - l[0], l[2], f)))
         caption(l[1], f - l[0], l[2]);
+    if (E)
+        E.pos2(f);
 }
 window.renderFrame = desenha;
 // câmera contínua: entre cenas seguidas no mesmo cenário a câmera não corta; sai do enquadramento final da cena anterior

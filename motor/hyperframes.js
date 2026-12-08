@@ -4,7 +4,7 @@
   // o motor, na mesma ordem em que o index.html carrega (sem trilha, voz, IA, interface e biblioteca: só o que desenha o quadro)
   const MOTOR = ['motor/movimento.js', 'motor/motor3d.js', 'motor/personagem.js', 'motor/pecas.js', 'motor/estudio.js',
     'elenco.js', 'bichos.js', 'animais.js', 'animais2.js', 'motor/rostos.js', 'veiculos.js', 'mundo3d.js', 'mundo-espaco.js', 'mar.js', 'objetos.js', 'vistas.js',
-    'motor/pecas-extra.js', 'motor/acoes.js', 'motor/direcao.js', 'motor/fisica.js', 'motor/cenas-extra.js', 'motor/corpo.js', 'motor/espaco.js', 'cenografo.js'];
+    'motor/pecas-extra.js', 'motor/acoes.js', 'motor/direcao.js', 'motor/fisica.js', 'motor/cenas-extra.js', 'motor/corpo.js', 'motor/espaco.js', 'cenografo.js', 'motor/mapa-dados.js', 'motor/estilos.js'];
   const CDN = { three: 'https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js', gsap: 'https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js',
     fonte: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@800&display=block' };
   const HF_VER = '0.10.15';
@@ -159,12 +159,14 @@ Arquivos:
     const limpa = o.cenas.map(c => Object.fromEntries(Object.entries(c).filter(([k]) => !k.startsWith('_'))));
     let i = 0;
     for (const p of MOTOR) { aviso(`Juntando o motor (${++i} de ${MOTOR.length})...`); arqs.push(['assets/motor/' + p.split('/').pop(), await baixa(p)]); }
-    arqs.push(['assets/inicio.js', INICIO]);
+    // estilo do vídeo vai junto; fora do palito a legenda é a do próprio estilo (desenhada pelo motor), não a de HTML
+    const est = window.ESTILO_ID || 'palito', legHtml = est === 'palito';
+    arqs.push(['assets/inicio.js', `window.ESTILO_ID = ${JSON.stringify(est)};\n` + (legHtml ? INICIO : INICIO.replace('window.SEM_LEGENDA = true;', 'window.SEM_LEGENDA = false;'))]);
     arqs.push(['assets/cenarios.js', '// Cenários criados pelo cenógrafo neste vídeo\nwindow.CENARIOS_HF = ' + JSON.stringify((window.CENOGRAFO && window.CENOGRAFO.CENARIOS) || {}) + ';\n']);
     arqs.push(['assets/receitas.js', '// Objetos criados pela IA neste vídeo\nwindow.RECEITAS_HF = ' + JSON.stringify((window.DIRECAO && window.DIRECAO.RECEITAS) || {}) + ';\n']);
     arqs.push(['assets/cenas.js', '// Cenas exportadas pelo Estúdio Short Cartoon\nwindow.CENAS_HF = ' + JSON.stringify(limpa, null, 1) + ';\n']);
     if (o.wav) arqs.push(['assets/trilha.wav', await o.wav.arrayBuffer()]);
-    arqs.push(['compositions/legendas.html', htmlLegendas(gruposLegenda(o.cenas, o.N), D)]);
+    arqs.push(['compositions/legendas.html', htmlLegendas(legHtml ? gruposLegenda(o.cenas, o.N) : [], D)]);
     arqs.push(['index.html', htmlRaiz(D, !!o.wav, MOTOR)]);
     arqs.push(['hyperframes.json', JSON.stringify({ $schema: 'https://hyperframes.heygen.com/schema/hyperframes.json', paths: { blocks: 'compositions', components: 'compositions/components', assets: 'assets' } }, null, 2)]);
     arqs.push(['package.json', JSON.stringify({ name: 'short-cartoon', private: true, type: 'module', scripts: { dev: `npx --yes hyperframes@${HF_VER} preview`, check: `npx --yes hyperframes@${HF_VER} check`, render: `npx --yes hyperframes@${HF_VER} render -o short.mp4` } }, null, 2)]);

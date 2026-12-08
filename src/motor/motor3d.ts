@@ -57,13 +57,14 @@ const TEXSRC: Record<string, any>={},texDe=(k: any,rep: any)=>{const key=k+'|'+r
 // ---------- materiais: tons de desenho animado (3 faixas) + luz de borda ----------
 const RAMPA=(()=>{const d=new Uint8Array([110,110,110,255,190,190,190,255,255,255,255,255]),t=new T3.DataTexture(d,3,1);t.minFilter=t.magFilter=T3.NearestFilter;t.generateMipmaps=false;t.needsUpdate=true;return t;})();
 const BORDA={c:{value:new T3.Color('#fff2c0')},k:{value:.22}};
-function toon(cor: any,map: any){const m=new T3.MeshToonMaterial({color:cor,map:map||null,gradientMap:RAMPA});
+function toon(cor: any,map: any){if(window.__PBR)return new T3.MeshStandardMaterial({color:cor,map:map||null,roughness:.58,metalness:0});   // estilo 3D realista: material com brilho, sem degraus de desenho
+ const m=new T3.MeshToonMaterial({color:cor,map:map||null,gradientMap:RAMPA});
  m.onBeforeCompile=(sh: any)=>{sh.uniforms.uBorda=BORDA.c;sh.uniforms.uBordaK=BORDA.k;
   sh.fragmentShader='uniform vec3 uBorda;uniform float uBordaK;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',
    'float fr=1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);outgoingLight+=uBorda*uBordaK*smoothstep(.55,.95,fr)*diffuseColor.rgb;\n#include <opaque_fragment>');};
  m.customProgramCacheKey=()=>'toonBorda';return m;}
 // 'perto' (peças da lista near): ganham do fundo quando estão no mesmo plano, como no motor antigo, em que o chão de perto cobria o fundo
-const MAT: Record<string, any>={},matDe=(o: any,perto: any)=>{const tex=o.tex||'',rep=o.rep==null?'':String(o.rep),key=o.c+'|'+tex+'|'+rep+'|'+(o.glow?1:0)+'|'+(o.brilho||0)+(perto?'|n':'');
+const MAT: Record<string, any>={},matDe=(o: any,perto: any)=>{const tex=o.tex||'',rep=o.rep==null?'':String(o.rep),key=o.c+'|'+tex+'|'+rep+'|'+(o.glow?1:0)+'|'+(o.brilho||0)+(perto?'|n':'')+(window.__PBR?'|pbr':'');
  if(MAT[key])return MAT[key];const map=tex?texDe(tex,o.rep):null;
  const m=o.glow?new T3.MeshBasicMaterial({color:o.c,map}):toon(o.c,map);if(o.brilho&&!o.glow)m.emissive=new T3.Color(o.c).multiplyScalar(o.brilho);if(perto){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-8;}return MAT[key]=m;};
 const TINTA=new T3.MeshBasicMaterial({color:INK3,side:T3.BackSide});
@@ -211,11 +212,17 @@ function renderScene(S: any){const f=S.f||0;
  const v=x2.createRadialGradient(W/2,H*.45,H*.26,W/2,H*.5,H*.66);v.addColorStop(0,'#0000');v.addColorStop(1,S.vinheta||'#10061c80');x2.fillStyle=v;x2.fillRect(0,0,W,H);}
 // cenas=[[quadroInicial, f=>cena, transição]]; transição: 'dissolve' (padrão, a mais usada nas referências) | 'zoom' | 'varre' | 'corte' | 'clarao'
 function runShots(shots: any,f: any,D=8){let i=0;while(i+1<shots.length&&f>=shots[i+1][0])i++;
- const paint=(k: any)=>{const s=shots[k][1](f-shots[k][0]);s.f=f;renderScene(s);},d=f-shots[i][0],tipo=shots[i][2]||'dissolve',n=tipo==='corte'?0:tipo==='clarao'?5:D;
+ const paint=(k: any)=>{const s=shots[k][1](f-shots[k][0]);s.f=f;renderScene(s);},d=f-shots[i][0],tipo=shots[i][2]||'dissolve',n=tipo==='corte'?0:tipo==='clarao'||tipo==='fusao'?5:tipo==='zoomseco'?6:tipo==='chicote'?8:D;
  if(!i||d>=n){paint(i);return;}
  const k=CURVA.suave((d+1)/(n+1)),t=tmp.getContext('2d')!;
  if(tipo==='clarao'){paint(i);x2.fillStyle=`rgba(255,250,235,${1-k})`;x2.fillRect(0,0,W,H);return;}
  paint(i-1);t.clearRect(0,0,W,H);t.drawImage(out,0,0);paint(i);
+ // chicote: a imagem velha sai e a nova entra borradas no sentido do movimento (3 a 12 quadros nos guias); zoom seco: a nova chega de perto em 6 quadros
+ if(tipo==='chicote'||tipo==='zoomseco'){const T2=window.__t2||(window.__t2=Object.assign(document.createElement('canvas'),{width:W,height:H})),t2=T2.getContext('2d')!;t2.clearRect(0,0,W,H);t2.drawImage(out,0,0);
+  x2.save();x2.globalCompositeOperation='copy';x2.fillStyle='#000';x2.fillRect(0,0,W,H);x2.restore();x2.save();
+  if(tipo==='chicote'){const bl=Math.round(36*Math.sin(Math.PI*k))+2;x2.filter=`blur(${bl}px)`;x2.globalAlpha=1-k;x2.drawImage(tmp,-W*.9*k,0);x2.globalAlpha=k;x2.drawImage(T2,W*.9*(1-k),0);}
+  else{const z=1+.25*(1-k);x2.filter=`blur(${Math.round(14*(1-k))}px)`;x2.translate(W/2,H*.45);x2.scale(z,z);x2.translate(-W/2,-H*.45);x2.drawImage(T2,0,0);}
+  x2.restore();return;}
  if(tipo==='varre'){const y=H*k;x2.drawImage(tmp,0,y,W,H-y,0,y,W,H-y);x2.fillStyle='rgba(150,225,255,.85)';x2.fillRect(0,y-7,W,14);return;}
  x2.save();x2.globalAlpha=1-k;if(tipo==='zoom'){x2.translate(W/2,H*.45);x2.scale(1+k*.55,1+k*.55);x2.translate(-W/2,-H*.45);}x2.drawImage(tmp,0,0);x2.restore();}
 // legenda: branca, pesada, contorno preto, ~70% da altura; entra com um pulinho

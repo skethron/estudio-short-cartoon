@@ -268,7 +268,7 @@ $('#aplicaGpt').onclick = () => {
         return;
     }
     ajustaTempo(novas);
-    if ($('#narrAuto').checked) {
+    if ($('#narrAuto').checked && !window.ESTILOS?.semVoz()) {
         piperAtivo = true;
         piperSig = '';
     }
@@ -398,7 +398,7 @@ const capCtx = () => '\n\n' + CAPACIDADES();
 const notaCtx = () => window.NOTA_ROTEIRO ? `
 
 ATENÇÃO: uma versão anterior deste roteiro foi recusada pelo coordenador de qualidade porque: ${window.NOTA_ROTEIRO}. Corrija isso e siga exatamente o que o usuário pediu no tema.` : '';
-const PROMPT = (tema) => PROMPT_BASE(tema) + (SERIE.on && SERIE.tema ? '' : formatoCtx()) + serieCtx() + notaCtx() + capCtx();
+const PROMPT = (tema) => PROMPT_BASE(tema) + (SERIE.on && SERIE.tema ? '' : formatoCtx()) + serieCtx() + notaCtx() + capCtx() + (window.ESTILOS ? window.ESTILOS.roteiroCtx() : '');
 const HISTORIA_SERIE = (tema) => `Você escreve episódios curtos de série em desenho animado vertical, em português do Brasil, que ensinam uma ideia do dia a dia. Escreva SÓ a narração de 60 segundos do episódio: "${tema}". Ainda não divida em cenas.
 
 ESTRUTURA (obrigatória, nesta ordem):
@@ -430,7 +430,7 @@ Teste antes de responder: releia frase por frase e pergunte "por que isso aconte
 Responda exatamente assim, sem mais nada:
 SINOPSE: (3 frases com a história inteira)
 NARRAÇÃO:
-(o texto corrido da história)` + formatoCtx() + serieCtx() + notaCtx() + capCtx();
+(o texto corrido da história)` + formatoCtx() + serieCtx() + notaCtx() + capCtx() + (window.ESTILOS ? window.ESTILOS.roteiroCtx() : '');
 function serieRegistra(novas) {
     if (!SERIE.on)
         return;
@@ -523,7 +523,7 @@ $('#gera').onclick = async () => {
         }
         else {
             ajustaTempo(novas);
-            if ($('#narrAuto').checked) {
+            if ($('#narrAuto').checked && !window.ESTILOS?.semVoz()) {
                 piperAtivo = true;
                 piperSig = '';
             }
@@ -595,7 +595,7 @@ Aplique a mudança e mantenha todo o resto como está. Continue sendo uma histó
         else {
             anterior = lista;
             ajustaTempo(novas);
-            if ($('#narrAuto').checked) {
+            if ($('#narrAuto').checked && !window.ESTILOS?.semVoz()) {
                 piperAtivo = true;
                 piperSig = '';
             }
@@ -987,6 +987,29 @@ function mostraFormatos() {
     $('#formatoDesc').textContent = FORMATOS[formatoAtual][1];
 }
 mostraFormatos();
+// estilo visual do vídeo: escolhido antes de gerar; muda roteiro, legenda, câmera, transição, luz, personagens, acabamento e música
+function mostraEstilos() {
+    const D = $('#estilos');
+    if (!D || !window.ESTILOS)
+        return;
+    D.innerHTML = '';
+    const E = window.ESTILOS, at = E.atual().id;
+    Object.values(E.lista).forEach((e) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = e.nome;
+        b.className = e.id === at ? 'on' : '';
+        b.setAttribute('aria-pressed', String(e.id === at));
+        b.onclick = () => { E.escolhe(e.id); mostraEstilos(); if (typeof CENAS !== 'undefined' && CENAS.length)
+            try {
+                window.redesenha?.();
+            }
+            catch (x) { } };
+        D.appendChild(b);
+    });
+    $('#estiloDesc').textContent = E.atual().desc;
+}
+mostraEstilos();
 Object.keys(TEMAS).forEach((c, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = c; b.dataset.c = c; b.onclick = () => mostraTemas(c); $('#catTemas').appendChild(b); });
 mostraTemas(Object.keys(TEMAS)[0]);
 $('#sorteiaTema').onclick = () => { const todos = Object.values(TEMAS).flat(); $('#tema').value = limpaTema(todos[Math.floor(Math.random() * todos.length)]); $('#msgia').textContent = 'Tema sorteado. Toque em Criar vídeo.'; $('#msgia').className = 'peq ok'; window.scrollTo({ top: 0, behavior: 'smooth' }); };
@@ -1075,7 +1098,7 @@ async function exportar(auto = false) {
     }
     if (exportando)
         return;
-    const temFalas = lista.some(c => (c.fala || '').trim()), velha = !!(audBuf && piperSig && sigFalas() !== piperSig);
+    const temFalas = !(window.ESTILOS && window.ESTILOS.semVoz()) && lista.some(c => (c.fala || '').trim()), velha = !!(audBuf && piperSig && sigFalas() !== piperSig);
     if (temFalas && (!audBuf || velha)) {
         if (piperOcupado) {
             msg('A narração está sendo gerada. O vídeo sai em cima dela.', 'erro');
@@ -2241,10 +2264,12 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
                 }
                 desdeSB = false;
                 // storyboard: a voz já vai sendo gravada enquanto você revisa
-                piperAtivo = true;
-                if (!$('#narrAuto').checked)
-                    piperSig = '';
-                agendaPiperAuto();
+                if (!window.ESTILOS?.semVoz()) {
+                    piperAtivo = true;
+                    if (!$('#narrAuto').checked)
+                        piperSig = '';
+                    agendaPiperAuto();
+                }
                 if (!$('#revisarSB').checked)
                     break;
                 vai('story', .1, 'Desenhando o storyboard...');
@@ -2264,10 +2289,12 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
                 pinta(); // refazer o roteiro: volta ao começo
             }
             // 3: voz (no aparelho); a pergunta final pode ser trocada pelo Claude, e aí a voz é refeita
-            vai('voz', 0, 'Preparando a voz...');
-            piperAtivo = true;
+            const semVoz = !!window.ESTILOS?.semVoz();
+            vai('voz', semVoz ? 1 : 0, semVoz ? 'Este estilo não tem narração: só música e texto na tela.' : 'Preparando a voz...');
+            if (!semVoz)
+                piperAtivo = true;
             const vozPronta = () => !window.__pergPend && !piperOcupado && !gerando && audBuf && sigFalas() === piperSig;
-            const ok = await espera(vozPronta, 8 * 60e3, () => { if (!piperOcupado && !window.__pergPend && sigFalas() !== piperSig)
+            const ok = semVoz || await espera(vozPronta, 8 * 60e3, () => { if (!piperOcupado && !window.__pergPend && sigFalas() !== piperSig)
                 agendaPiperAuto(); });
             if (!ok)
                 throw new Error('A voz não ficou pronta: ' + ($('#msgaud').textContent || 'tempo esgotado') + '.');

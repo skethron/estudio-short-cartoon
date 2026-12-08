@@ -40,11 +40,11 @@ let cenaDe=function(s: any,f: any,n: any): any{
 let CENAS: any[]=[],QUADROS=0,N: number[]=[0];
 function monta(cenas: any){cenas.forEach((c: any)=>{if(c.p1==='ciclista')c.p1='bicicleta';if(c.p2==='ciclista')c.p2='bicicleta';});CENAS=cenas;cenas.forEach((c: any,i: any)=>{const p=cenas[i-1];c._ini=!!c.parado&&!(p&&p.parado);c._fim=!c.parado&&!!(p&&p.parado);});N=[0];for(const c of cenas)N.push(N[N.length-1]+Math.round(c.dur*30));QUADROS=N[N.length-1];}
 function legendaDe(f: any){let i=0;while(i+1<N.length-1&&f>=N[i+1])i++;const s=CENAS[i];if(!s||!s.fala)return null;
- const w=s.fala.split(/\s+/),n=N[i+1]-N[i],g=[];let b=[];for(const p of w){if(b.length>=3||(b.length&&(b.join(' ')+' '+p).length>18)){g.push(b.join(' '));b=[];}b.push(p);}if(b.length)g.push(b.join(' '));
+ const PW=(window.ESTILOS&&window.ESTILOS.palavras())||3,PC=PW*6+2;const w=s.fala.split(/\s+/),n=N[i+1]-N[i],g=[];let b=[];for(const p of w){if(b.length>=PW||(b.length&&(b.join(' ')+' '+p).length>PC)){g.push(b.join(' '));b=[];}b.push(p);}if(b.length)g.push(b.join(' '));
  const raw=(f-N[i])/n*g.length,k=Math.min(g.length-1,Math.floor(raw));return[N[i]+Math.round(k*n/g.length),g[k],Math.max(0,Math.min(.999,raw-k))];}
 function desenha(f: any){f=Math.max(0,Math.min(QUADROS-1,f|0));FG=f;
- const shots=CENAS.map((s,i)=>[N[i],(ff: any)=>continua(cenaDe(s,ff,N[i+1]-N[i]),i,ff),s.transicao||'corte']);
- runShots(shots,f);const l: any=window.SEM_LEGENDA?null:legendaDe(f);if(l)caption(l[1],f-l[0],l[2]);}
+ const E=window.ESTILOS,shots=CENAS.map((s,i)=>[N[i],(ff: any)=>continua(cenaDe(s,ff,N[i+1]-N[i]),i,ff),s.transicao||(E?E.transicao(i,s):'corte')]);
+ runShots(shots,f);if(E)E.pos1(f);const l: any=window.SEM_LEGENDA?null:legendaDe(f);if(l&&!(E&&E.legenda(l[1],f-l[0],l[2],f)))caption(l[1],f-l[0],l[2]);if(E)E.pos2(f);}
 window.renderFrame=desenha;
 // câmera contínua: entre cenas seguidas no mesmo cenário a câmera não corta; sai do enquadramento final da cena anterior
 // e desliza até o da cena nova (como uma tomada só). Em cenários diferentes, o corte continua.
