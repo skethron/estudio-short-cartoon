@@ -45,8 +45,11 @@ let cenaDe = function (s, f, n) {
         act = Object.assign(ator(o, pos[i], hh, ch.draw ? { draw: (c) => (typeof ch.draw === 'function' ? ch.draw : desenhaPombo)(c, { ...o, ...((act && act.o) || {}), ...faceAt([[0, o.face]], 0) }) } : undefined), { gray: i ? gr : 0 });
         return act;
     });
-    return { ...e, gray: gr, cam: camDe(s.camera, f, n), actors, signs: s.placa ? [{ img: placa(s.placa), p: [0, 2.35, -1], w: 1.5, h: .33 }] : [] };
+    return { ...e, gray: gr, cam: camDe(s.camera, f, n), actors, signs: limpaPlaca(s.placa) ? [{ img: placa(limpaPlaca(s.placa)), p: [0, 2.35, -1], w: 1.5, h: .33 }] : [] };
 };
+// o exemplo "ANO 52 a.C." do pedido vazava como "ANO CASA 13": a palavra ANO só fica se vier um ano de verdade depois
+function limpaPlaca(t) { t = String(t || '').trim(); const m = t.match(/^ano\s+(.+)$/i); if (m && !/(\d{3,4}|\ba\.?\s?c\.?|\bd\.?\s?c\.?|s[ée]culo)/i.test(m[1]))
+    t = m[1].trim(); return t; }
 // ===== Linha do tempo =====
 let CENAS = [], QUADROS = 0, N = [0];
 function monta(cenas) { cenas.forEach((c) => { if (c.p1 === 'ciclista')

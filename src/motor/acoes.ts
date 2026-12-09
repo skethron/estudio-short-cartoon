@@ -62,11 +62,14 @@
   const DESABA = /\b(desab|despenc|desmoron|tombou|caiu|cairam|quebrou|ruiu|desabou)/, MULTIDAO = /\b(multid|plateia|torcida|o povo|todo mundo|a cidade inteira|a corte inteira|a turma|a escola inteira|a sala inteira|a vila inteira|a familia inteira|a plateia|o publico|a galera|riram|vaiou|vaiaram|aplaud)/;
   // quem faz a ação é um bicho ("o passarinho cantou")? então o personagem não ganha o objeto da ação
   const doBicho = (t: string, re: RegExp): boolean => { const m = t.match(re); if (!m || !window.DIRECAO || !DIRECAO.ehBicho) return false; const antes = t.slice(0, m.index).split(/[.!?;]/).pop(); return DIRECAO.ehBicho(antes); };
-  const acaoDe = (s: Cena) => { const t = norm(s.fala) + ' ' + norm(s.obj); for (const [re, peca, gesto, mao] of ACOES) if (re.test(t) && !doBicho(norm(s.fala), re)) return { peca, gesto, mao }; return null; };
+  // "Lia ouviu piano": o piano é um SOM que vem de longe (da casa ao lado), não um objeto ao lado dela. Só aparece se alguém toca, senta, vê ou olha para ele.
+  const OUVIDO_ANTES = /\b(ouv|escut|som d|sons d|barulh\w* d|vinha d|vindo d|vinham d|musica d|ruido d)\w*\s+(\w+\s+){0,2}$/, USO_VISTO = /\b(toc(ou|ava|ando|aram)|sent(ou|ada|ado)|viu|olhou|abriu|aproximou)\b/;
+  const soOuvido = (fl: string, re: RegExp): boolean => { const m = fl.match(re); if (!m || m.index == null) return false; return OUVIDO_ANTES.test(fl.slice(Math.max(0, m.index - 30), m.index)) && !USO_VISTO.test(fl); };
+  const acaoDe = (s: Cena) => { const t = norm(s.fala) + ' ' + norm(s.obj); for (const [re, peca, gesto, mao] of ACOES) if (re.test(t) && !doBicho(norm(s.fala), re) && !soOuvido(norm(s.fala), re)) return { peca, gesto, mao }; return null; };
   // gira a lista em volta de um pivô no chão (tombar para o lado)
   const tomba = (L: Peca[], a: number, px: number): Peca[] => L.map((o): Peca => { const dx = o.p[0] - px, dy = o.p[1], c = Math.cos(-a), s = Math.sin(-a); return { ...o, p: [px + dx * c - dy * s, Math.max(.02, dx * s + dy * c), o.p[2]] as Vec3, rz: (o.rz || 0) - a }; });
   const GENTE = ['cidadao', 'mulher', 'jovem', 'idosa', 'idoso', 'mulher2', 'menina', 'crianca', 'garcom', 'professor', 'padeiro', 'chefe'];
-  window.ACOES = { acaoDe, P3, NA_MAO, DESABA, MULTIDAO };
+  window.ACOES = { acaoDe, P3, NA_MAO, DESABA, MULTIDAO, soOuvido };
 
   // ---------- tamanho do personagem principal: encolher (formiga), crescer (gigante), voltar ao normal ----------
   const PEQ = /\b(tamanho de (uma |um )?(formiga|inseto|grao|ervilha|moeda|dedo|joaninha|pulga)|encolh|minuscul|pequenininh|virou (uma )?formiga|ficou (bem )?pequen)/,

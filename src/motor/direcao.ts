@@ -206,6 +206,11 @@
     }
     const a0 = r.actors && r.actors[0], base: Vec3 = a0 ? a0.p : [0, 0, 0], hc = a0 ? a0.h : 1.65, sd = (s.fala || '').length;
     let itens = (s.vis.itens || []).slice(0, 8);
+    {   // (a) a atividade (piano, computador, fogão, TV, musculação) já desenha o próprio móvel: não pôr um segundo igual no mesmo lugar; (b) objeto que só se ouve não aparece
+      const fl0 = norm(s.fala || ''), ac = window.ACOES && ACOES.acaoDe(s);
+      itens = itens.filter((it: any) => { const nm = norm(it.nome || ''); if (!nm) return true;
+        if (ac && ac.peca && /^(piano|computador|fogao|tv|musculacao)$/.test(ac.peca) && new RegExp('\\b' + ac.peca).test(nm)) return false;
+        if (window.ACOES && ACOES.soOuvido(fl0, new RegExp('\\b' + nm.split(' ')[0]))) return false; return true; }); }
     { const eMesa = (x: any) => /^(mesa|escrivaninha|bancada)\b/.test(norm(x.nome || '')) ? 0 : 1; itens = itens.map((x: any, i: number) => [x, i] as [any, number]).sort((a: [any, number], b: [any, number]) => eMesa(a[0]) - eMesa(b[0]) || a[1] - b[1]).map((x: [any, number]) => x[0]); }   // a mesa vem antes do que vai em cima dela
     // material de estudo/trabalho com o personagem sentado vai em cima de uma mesa ao lado dele
     const DE_MESA = /\b(caderno|livro|apostila|lapis|caneta|notebook|laptop|prova|dever|copo|xicara|prato|placa de petri|microscopio|tubo de ensaio|frasco|lupa|vela|lampiao|abajur|garrafa)\b/, SOBRE = /\b(mesa|bancada|balcao|sobre|em cima)\b/;
@@ -243,7 +248,8 @@
         const sub = sujeitoDe(res.rest, norm(s.fala || ''), r, a0, s), dir = /esquerd/.test(norm(it.onde || '')) ? -1 : /direit/.test(norm(it.onde || '')) ? 1 : (sd % 2 ? 1 : -1), p = [base[0] + dir * .62, 0, base[2] + (res.modo === 'clone' ? 0 : 0)];
         const e = CURVA.suave(lim(f / Math.max(1, (n || 60) * .55)));   // a sombra levanta do chão na primeira metade da cena
         if (r.cam && !r._camEsp) { r._camEsp = 1; const dx = (p[0] - base[0]) * .5; r.cam = { ...r.cam, pos: [r.cam.pos[0] + dx, r.cam.pos[1], r.cam.pos[2] + .9], at: [r.cam.at[0] + dx, r.cam.at[1], r.cam.at[2]] }; }
-        r.actors.push(Object.assign(ator({ t: f }, [p[0], 0, p[2] - (res.modo === 'sombra' ? .15 : 0)], sub.h, { draw: (c: Ctx) => desenhaDerivado(c, sub, res.modo, e, f) }), { gray: r.gray || 0, shadow: res.modo === 'sombra' || res.modo === 'fantasma' ? false : undefined }));
+        const flS = norm(s.fala || ''), kS = /\b(maior|gigante|enorme|imens[ao]|gigantesc[ao]|alta|altissima)\b/.test(flS) ? 1.45 : /\b(menor|pequen[ao]|minuscul[ao]|baixinh[ao])\b/.test(flS) ? .7 : 1;   // "a sombra era maior que ela": maior de verdade
+        r.actors.push(Object.assign(ator({ t: f }, [p[0], 0, p[2] - (res.modo === 'sombra' ? .15 : 0)], sub.h * kS, { draw: (c: Ctx) => desenhaDerivado(c, sub, res.modo, e, f) }), { gray: r.gray || 0, shadow: res.modo === 'sombra' || res.modo === 'fantasma' ? false : undefined }));
         continue; }
       if (res.tipo === 'vivo2d' || (res.tipo === 'char' && !(CHARS[res.id].move && !CHARS[res.id].voa && !CHARS[res.id].navega))) {
         const rid = res.tipo === 'char' ? res.id : '', rrec = (res.tipo === 'vivo2d' ? res.rec : undefined) as Receita2D;

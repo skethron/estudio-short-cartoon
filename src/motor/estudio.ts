@@ -35,7 +35,9 @@ let cenaDe=function(s: any,f: any,n: any): any{
  const ids=[s.p1,s.p2].filter(Boolean),h=ids.length>1?1.55:1.65;
  const actors=ids.map((id,i)=>{const ch=CHARS[id],o={...ch.o,t:pr?fz:f+i*11,face:i?s.rosto2||s.rosto:s.rosto,...EXTRA_ROSTO(i?s.rosto2||s.rosto:s.rosto,pr?fz:f),...pose(pr?fz:f,[[0,'repouso'],[Math.round(n*.35),s.pose]])},hh=h*(ch.escala||1);
   let act: any;act=Object.assign(ator(o,pos[i],hh,ch.draw?{draw:(c: any)=>(typeof ch.draw==='function'?ch.draw:desenhaPombo)(c,{...o,...((act&&act.o)||{}),...faceAt([[0,o.face]],0)})}:undefined),{gray:i?gr:0});return act;});
- return{...e,gray:gr,cam:camDe(s.camera,f,n),actors,signs:s.placa?[{img:placa(s.placa),p:[0,2.35,-1],w:1.5,h:.33}]:[]};}
+ return{...e,gray:gr,cam:camDe(s.camera,f,n),actors,signs:limpaPlaca(s.placa)?[{img:placa(limpaPlaca(s.placa)),p:[0,2.35,-1],w:1.5,h:.33}]:[]};}
+// o exemplo "ANO 52 a.C." do pedido vazava como "ANO CASA 13": a palavra ANO só fica se vier um ano de verdade depois
+function limpaPlaca(t: any){t=String(t||'').trim();const m=t.match(/^ano\s+(.+)$/i);if(m&&!/(\d{3,4}|\ba\.?\s?c\.?|\bd\.?\s?c\.?|s[ée]culo)/i.test(m[1]))t=m[1].trim();return t;}
 // ===== Linha do tempo =====
 let CENAS: any[]=[],QUADROS=0,N: number[]=[0];
 function monta(cenas: any){cenas.forEach((c: any)=>{if(c.p1==='ciclista')c.p1='bicicleta';if(c.p2==='ciclista')c.p2='bicicleta';});CENAS=cenas;cenas.forEach((c: any,i: any)=>{const p=cenas[i-1];c._ini=!!c.parado&&!(p&&p.parado);c._fim=!c.parado&&!!(p&&p.parado);});N=[0];for(const c of cenas)N.push(N[N.length-1]+Math.round(c.dur*30));QUADROS=N[N.length-1];}

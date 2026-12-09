@@ -1307,6 +1307,35 @@
             } // recua até caber
         }
     }
+    // PLACA DENTRO DO QUADRO (erro do vídeo: "ANO CASA 13" saía cortada na borda no plano perto): a placa do cenário é reduzida e deslocada até caber
+    // inteira, com margem, e só depois a câmera final é usada.
+    function cabePlaca(r) {
+        const sg = r && r.signs && r.signs[0];
+        if (!sg || !r.cam || typeof camera !== 'function')
+            return;
+        const marg = W * .04;
+        let p = [...sg.p], w = sg.w, h = sg.h;
+        for (let it = 0; it < 6; it++) {
+            const VP = camera(r.cam), a = project(VP, [p[0] - w / 2, p[1], p[2]]), b = project(VP, [p[0] + w / 2, p[1], p[2]]);
+            if (!a || !b)
+                break;
+            if (a[0] >= marg && b[0] <= W - marg)
+                break;
+            const larg = b[0] - a[0];
+            if (larg > W - 2 * marg) {
+                const k = (W - 2 * marg) / larg;
+                w *= k;
+                h *= k;
+                continue;
+            }
+            const um = project(VP, [p[0] + 1, p[1], p[2]]), ppu = um ? um[0] - (a[0] + b[0]) / 2 : 0;
+            if (Math.abs(ppu) < 1)
+                break;
+            const dpx = a[0] < marg ? marg - a[0] : (W - marg) - b[0];
+            p[0] += dpx / ppu;
+        }
+        r.signs = [{ ...sg, p, w, h }, ...r.signs.slice(1)];
+    }
     // ================= OS ESTILOS =================
     const cenaIdx = (f) => { let i = 0; while (i + 1 < N.length - 1 && f >= N[i + 1])
         i++; return i; };
@@ -1479,8 +1508,10 @@
     // cena: o estilo ajusta luz, cor, câmera e personagens por último (depois de todas as outras regras)
     const _c = cenaDe;
     cenaDe = function (s, f, n) { const r = _c(s, f, n), E = atual(); window.__PBR = !!E.pbr; if (r && E.cena)
-        E.cena(r, s, f, n); if (r && E.id !== 'mapa' && E.id !== 'pixel')
-        enquadra(r, s); return r; };
+        E.cena(r, s, f, n); if (r && E.id !== 'mapa' && E.id !== 'pixel') {
+        enquadra(r, s);
+        cabePlaca(r);
+    } return r; };
     window.ESTILOS = {
         lista: ESTILOS, atual, pos1(f) { const E = atual(); if (E.pos1) {
             const i = cenaIdx(f);

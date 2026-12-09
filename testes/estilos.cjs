@@ -69,6 +69,21 @@ const IDS = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa']
     return { ruins, op }; });
   t('enquadramento: nenhum personagem cortado na borda (12 câmeras, 3 cenários, 1 e 2 personagens)', () => assert.deepEqual(enq.ruins, []));
   t('porta não vira objeto solto de pé no meio da cena', () => assert.deepEqual(enq.op, []));
+  // ---- erros do vídeo "Lia e o piano" (analisados e corrigidos): objeto só ouvido, piano repetido, sombra pequena, placa "ANO", placa cortada ----
+  const vd = await pg.evaluate(() => { ESTILOS.escolhe('palito'); const V = itens => ({ postura: 'em_pe', itens }), C0 = { dur: 2, rosto: 'surpresa', pose: 'repouso', camera: 'longe', p1: 'menina', p2: '', parado: false, mov: '', obj: '', placa: '' };
+    const qt = (c) => { monta([JSON.parse(JSON.stringify({ ...C0, ...c }))]); const n = N[1] - N[0], r = cenaDe(CENAS[0], Math.round(n * .6), n); return r; };
+    const o = {};
+    o.ouvido = (qt({ fala: 'Lia ouviu piano de madrugada.', mundo: 'noite', vis: V([{ nome: 'piano', tamanho: 0, onde: 'lado', qtd: 1 }]) })._grupos || []).filter(g => /piano/.test(g.nm)).length;
+    o.tocou = (qt({ fala: 'Lia sentou no piano e tocou a última nota.', mundo: 'interior', vis: V([{ nome: 'piano', tamanho: 0, onde: 'lado', qtd: 1 }]) })._grupos || []).filter(g => /piano/.test(g.nm)).length;
+    const rs = qt({ fala: 'A sombra era maior que ela.', mundo: 'interior', vis: V([{ nome: 'sombra do personagem', tamanho: 0, onde: 'lado', qtd: 1 }]) }); o.sombra = rs.actors.length > 1 ? +(rs.actors[1].h / rs.actors[0].h).toFixed(2) : 0;
+    o.placas = [limpaPlaca('ANO CASA 13'), limpaPlaca('ANO 52 a.C.'), limpaPlaca('ANO 1500'), limpaPlaca('São Paulo, 1998'), limpaPlaca('ano século XV')];
+    o.fora = []; for (const cam of Object.keys(CAMS)) for (const mundo of ['frente_casa', 'cidade', 'interior']) { const r = qt({ fala: 'Ele olhou.', mundo, camera: cam, p1: 'cidadao', placa: 'CASA NÚMERO TREZE DA RUA DAS FLORES' }), sg = r.signs && r.signs[0]; if (!sg) continue; const VP = camera(r.cam), a = project(VP, [sg.p[0] - sg.w / 2, sg.p[1], sg.p[2]]), b = project(VP, [sg.p[0] + sg.w / 2, sg.p[1], sg.p[2]]); if (!a || !b || a[0] < -2 || b[0] > W + 2) o.fora.push(cam + '/' + mundo + ' ' + (a ? Math.round(a[0]) : '?') + '..' + (b ? Math.round(b[0]) : '?')); }
+    return o; });
+  t('objeto que só se ouve ("Lia ouviu piano") não aparece ao lado do personagem', () => assert.equal(vd.ouvido, 0));
+  t('piano que alguém toca aparece UMA vez (sem segundo piano no mesmo lugar)', () => assert.equal(vd.tocou, 1));
+  t('"a sombra era maior que ela": a sombra é maior mesmo', () => assert.ok(vd.sombra >= 1.3, String(vd.sombra)));
+  t('placa não começa por "ANO" sem ano (mas "ANO 52 a.C." e "ANO 1500" ficam)', () => assert.deepEqual(vd.placas, ['CASA 13', 'ANO 52 a.C.', 'ANO 1500', 'São Paulo, 1998', 'ano século XV']));
+  t('a placa do cenário cabe inteira no quadro em todas as câmeras', () => assert.deepEqual(vd.fora, []));
   t('nenhum erro de script', () => assert.equal(erros.length, 0, erros.slice(0, 2).join(' | ')));
   await b.close(); srv.close(); console.log(falhas ? `\n${falhas} falha(s)` : `\ntudo certo. Folhas em testes/estilos-saida/`); process.exit(falhas ? 1 : 0);
 })();

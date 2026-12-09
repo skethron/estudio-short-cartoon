@@ -62,7 +62,7 @@ function lista_html(){
  <label>Câmera<select data-k="camera">${opt(CAMS,c.camera)}</select></label>
  <label>Movimento<select data-k="mov">${opt(MOVS,c.mov||'')}</select></label>
  <label class="w2">Objeto na cena<input data-k="obj" value="${esc(c.obj||'')}" placeholder="ex.: bola, bolo, mochila (se não existir, o estúdio cria)"></label>
- <label class="w2">Placa no cenário<input data-k="placa" value="${esc(c.placa)}" placeholder="ex.: ANO 52 a.C."></label>
+ <label class="w2">Placa no cenário<input data-k="placa" value="${esc(c.placa)}" placeholder="ex.: ROMA, 52 a.C."></label>
  </div><div class="acoes"><button data-a="ver">Ver esta cena</button><button data-a="dup">Duplicar</button><button data-a="sobe">Subir</button><button data-a="desce">Descer</button><button data-a="del" class="perigo">Apagar</button></div></details>`).join('');}
 $('#cenas').addEventListener('input',(e: any)=>{const d=e.target.closest('.cena');if(!d||!e.target.dataset.k)return;const c=lista[+d.dataset.i];c[e.target.dataset.k]=e.target.value;
  if(e.target.dataset.k==='fala')d.querySelector('.fala').textContent=c.fala||'(sem fala)';
@@ -166,7 +166,7 @@ gesto: ${Object.keys(POSES).join(', ')}
 câmera: ${camCtx()}
 movimento (opcional; vazio = sem movimento; veículos já passam pela tela sozinhos): ${Object.keys(MOVS).filter(Boolean).join(', ')}
 objeto (opcional, último campo): UM objeto importante que aparece no chão da cena, em uma palavra (bola, bolo, mochila, livro, chave, presente, cadeira...). Sempre preencha quando a fala citar um objeto concreto (bola, celular, bolo...). Se o objeto não estiver na lista, escreva mesmo assim: o estúdio desenha. Objetos prontos: bola, basquete, balão, presente e mais de 100 em desenho (comida, ferramentas, móveis, bichos extras como macaco, leão, tubarão, dragão). Bola com fala de chute ou gol é chutada pela tela.
-placa: texto curto em maiúsculas que aparece no cenário (ex.: "ANO 52 a.C."), usado em poucas cenas.`;
+placa: texto curto em maiúsculas que aparece no cenário (ex.: "ROMA, 52 a.C."; nunca comece por "ANO" se não houver um ano depois), usado em poucas cenas.`;
 // ===== Modo série =====
 const serieLS={g(k: any){try{return localStorage.getItem(k);}catch(e){return null;}},s(k: any,v: any){try{localStorage.setItem(k,v);}catch(e){}}};
 let SERIE: any={on:false,nome:'',tema:'',eps:[],ep:0,chars:'',cenario:'',resumos:[]};
@@ -326,8 +326,9 @@ async function geraPiper(auto: any){cancelaAuto();if(piperOcupado||ocupado()||ge
   const motor=ehKokoro?(kokoroMod||(kokoroMod=await import('./voz/kokoro.js' as string))):(piperMod||(piperMod=await import('./piper/piper-tts.js' as string)));
   await motor.carrega((t: any)=>{m.textContent=t;},vozSel);
   lista.forEach(c=>{if(c.durRot==null)c.durRot=Math.min(1.5,Math.max(1,+c.dur||1.2));});const sig0=sigFalas();
-  const roda=(rt: any)=>motor.narraRoteiro(lista.map(c=>({fala:c.fala,dur:c.durRot,rosto:c.rosto})),{voz:vozSel,grave:+$('#vozTom').value,ritmo:rt,expressiva:$('#vozEmo').checked},(t: any)=>{m.textContent=t;});
+  const roda=(rt: any,vel?: any)=>motor.narraRoteiro(lista.map(c=>({fala:c.fala,dur:c.durRot,rosto:c.rosto})),{voz:vozSel,grave:+$('#vozTom').value,ritmo:rt,vel,expressiva:$('#vozEmo').checked},(t: any)=>{m.textContent=t;});
   const rt0=+$('#vozRitmo').value;let r=await roda(rt0),ajuste='';
+  if(ehKokoro&&r.total>62.2){const v=Math.min(1.06,r.total/61.5);m.textContent='A narração passou de 62 s: refazendo só um pouco mais rápida para caber...';const r2=await roda(rt0,v);if(r2.total<r.total){r=r2;ajuste=` A voz foi acelerada ${Math.round((v-1)*100)}% para o vídeo caber em 60 s.`;}}
   if(!ehKokoro&&r.total>62.2){const rt1=Math.max(rt0*.85,rt0*61.5/r.total);if(rt1<rt0-.02){m.textContent='A narração passou de 62 s: refazendo um pouco mais rápida para caber...';const r2=await roda(rt1);if(r2.total<r.total){r=r2;ajuste=` Ritmo ajustado sozinho de ${rt0.toFixed(2)} para ${rt1.toFixed(2)} para caber em 60 s.`;}}}
   else if(false){const rt1=Math.min(rt0*1.25,rt0*59.5/r.total);if(rt1>rt0+.02){m.textContent='A narração ficou curta: refazendo um pouco mais devagar para chegar a 60 s...';const r2=await roda(rt1);if(r2.total>r.total&&r2.total<63){r=r2;ajuste=' A voz foi refeita um pouco mais devagar para o vídeo chegar perto de 60 s.';}}}
   if(sigFalas()!==sig0||r.durs.length!==lista.length){piperAtivo=true;piperSig=sig0;piperOcupado=false;b.disabled=false;agendaPiperAuto();return;}

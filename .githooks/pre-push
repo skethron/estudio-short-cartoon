@@ -20,4 +20,5 @@ NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/vivos2d.cjs" || { echo "[
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/critico.cjs" || { echo "[testes] FALHOU (crítico de composição: algo do pedido não aparece na cena): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/estilos.cjs" || { echo "[testes] FALHOU (estilos de vídeo): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/clarao.cjs" || { echo "[testes] FALHOU (clarões): envio cancelado."; exit 1; }
+NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/audio.cjs" || { echo "[testes] FALHOU (volume do áudio): envio cancelado."; exit 1; }
 NM="$NM" NODE_PATH="$(npm root -g)" node "$RAIZ/testes/fumaca-ui.cjs" || { echo "[testes] FALHOU (fumaça da interface): envio cancelado."; exit 1; }
