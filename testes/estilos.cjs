@@ -58,6 +58,17 @@ const IDS = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa']
     const q = f => { const r = cenaDe(CENAS[0], f, N[1] - N[0]), H = r.actors.filter(a => a && a.o && !a._veic && !a._obj); return { fig: H.filter(a => a.shadow === false).map(a => a.p[1]), mao: (H.find(a => a.shadow !== false) || {}).o?.armR }; };
     const a = q(10), b = q(17); ESTILOS.escolhe('palito'); return { a, b }; });
   t('blocos: figurantes pulam e quem fala gesticula (ninguém parado)', () => { assert.ok(mex.a.fig.length > 3, 'tem multidão'); assert.ok(mex.a.fig.some((y, i) => Math.abs(y - mex.b.fig[i]) > .03), 'figurantes mudam de altura'); assert.ok(JSON.stringify(mex.a.mao) !== JSON.stringify(mex.b.mao), 'o braço de quem fala mexe'); });
+  const enq = await pg.evaluate(() => { ESTILOS.escolhe('palito'); const ruins = [];
+    for (const cam of Object.keys(CAMS)) for (const mundo of ['cidade', 'interior', 'frente_casa']) for (const p2 of ['', 'mulher']) {
+      monta([{ dur: 2, fala: 'Ele olhou para frente', mundo, p1: 'cidadao', p2, rosto: 'neutro', pose: 'repouso', camera: cam, placa: '', parado: false, mov: '', obj: '' }]);
+      const n = N[1] - N[0], r = cenaDe(CENAS[0], Math.round(n * .6), n), VP = camera(r.cam), qt = cam === 'zoom_rapido' || (cam === 'tras' && !p2) ? 1 : (p2 ? 2 : 1);
+      if (cam === 'tras' && !p2) continue;
+      r.actors.slice(0, qt).forEach((a, k) => { const pe = project(VP, a.p), to = project(VP, [a.p[0], a.p[1] + a.h, a.p[2]]); if (!pe || !to) return ruins.push(cam + '/' + mundo + '/' + k + ' atrás da câmera'); const sh = pe[1] - to[1];
+        if (pe[0] - .2 * sh < -W * .01 || pe[0] + .2 * sh > W * 1.01 || to[1] < 0) ruins.push(`${cam}/${mundo}/${p2 ? 2 : 1}: ${Math.round((pe[0] - .2 * sh) / W * 100)}%..${Math.round((pe[0] + .2 * sh) / W * 100)}%`); }); }
+    const op = []; ['', 'mulher'].forEach(p2 => { monta([{ dur: 2, fala: 'Os dois conversam na porta', mundo: 'cidade', p1: 'cidadao', p2, rosto: 'neutro', pose: 'repouso', camera: 'perto', placa: '', parado: false, mov: '', obj: '' }]); const r = cenaDe(CENAS[0], 20, N[1] - N[0]); if (r.actors.some(a => a._obj === 'porta')) op.push(p2); });
+    return { ruins, op }; });
+  t('enquadramento: nenhum personagem cortado na borda (12 câmeras, 3 cenários, 1 e 2 personagens)', () => assert.deepEqual(enq.ruins, []));
+  t('porta não vira objeto solto de pé no meio da cena', () => assert.deepEqual(enq.op, []));
   t('nenhum erro de script', () => assert.equal(erros.length, 0, erros.slice(0, 2).join(' | ')));
   await b.close(); srv.close(); console.log(falhas ? `\n${falhas} falha(s)` : `\ntudo certo. Folhas em testes/estilos-saida/`); process.exit(falhas ? 1 : 0);
 })();

@@ -1269,6 +1269,44 @@
             k++;
         });
     }
+    // ENQUADRAMENTO (correção "boneco cortado na borda"): quem é personagem da cena (p1 e p2) fica inteiro dentro do quadro, com folga.
+    // Se alguém sai pela borda, a câmera desliza para o lado; se o grupo não cabe, ela recua até caber. Não muda o desenho nem o tamanho
+    // de quem já está dentro. O close de propósito (zoom rápido) e o 'por cima do ombro' com um personagem só ficam como estão.
+    function enquadra(r, s) {
+        if (!r || !r.cam || !r.actors || !s || typeof camera !== 'function')
+            return;
+        const close = s.camera === 'zoom_rapido', n = s.p2 && !close ? 2 : 1, A = r.actors.slice(0, n).filter((a) => a && a.o && a.h && !a._veic && !a._obj);
+        if (!A.length || (s.camera === 'tras' && !s.p2))
+            return;
+        const folga = close ? .02 : .05; // no close (zoom rápido) só o protagonista precisa caber
+        for (let it = 0; it < 4; it++) {
+            const VP = camera(r.cam);
+            let x0 = 1e9, x1 = -1e9, topo = 1e9;
+            for (const a of A) {
+                const pe = project(VP, a.p), to = project(VP, [a.p[0], a.p[1] + a.h, a.p[2]]);
+                if (!pe || !to)
+                    return;
+                const sh = pe[1] - to[1], meia = Math.max(.22 * sh, 1);
+                x0 = Math.min(x0, pe[0] - meia);
+                x1 = Math.max(x1, pe[0] + meia);
+                topo = Math.min(topo, to[1] - .02 * sh);
+            }
+            const L = W * folga, Rr = W * (1 - folga), cabeTopo = topo >= H * .03;
+            if (x0 >= L && x1 <= Rr && cabeTopo)
+                return;
+            const c = r.cam, dir = [c.at[0] - c.pos[0], c.at[1] - c.pos[1], c.at[2] - c.pos[2]], dist = Math.hypot(dir[0], dir[1], dir[2]) || 1;
+            const larg = x1 - x0, cabe = larg <= Rr - L && cabeTopo;
+            if (cabe) {
+                const meio = (x0 + x1) / 2, desl = (meio - W / 2) / W * 2 * dist * Math.tan((c.fov || 40) * Math.PI / 360) * (W / H); // desliza para o lado (no plano da câmera)
+                const lx = dir[2] / dist, lz = -dir[0] / dist;
+                r.cam = { ...c, pos: [c.pos[0] - lx * desl, c.pos[1], c.pos[2] - lz * desl], at: [c.at[0] - lx * desl, c.at[1], c.at[2] - lz * desl] };
+            }
+            else {
+                const k = Math.max(larg / (Rr - L), cabeTopo ? 1 : 1.12) * 1.04;
+                r.cam = { ...c, pos: [c.at[0] - dir[0] * k, c.at[1] - dir[1] * k, c.at[2] - dir[2] * k] };
+            } // recua até caber
+        }
+    }
     // ================= OS ESTILOS =================
     const cenaIdx = (f) => { let i = 0; while (i + 1 < N.length - 1 && f >= N[i + 1])
         i++; return i; };
@@ -1441,7 +1479,8 @@
     // cena: o estilo ajusta luz, cor, câmera e personagens por último (depois de todas as outras regras)
     const _c = cenaDe;
     cenaDe = function (s, f, n) { const r = _c(s, f, n), E = atual(); window.__PBR = !!E.pbr; if (r && E.cena)
-        E.cena(r, s, f, n); return r; };
+        E.cena(r, s, f, n); if (r && E.id !== 'mapa' && E.id !== 'pixel')
+        enquadra(r, s); return r; };
     window.ESTILOS = {
         lista: ESTILOS, atual, pos1(f) { const E = atual(); if (E.pos1) {
             const i = cenaIdx(f);

@@ -171,8 +171,9 @@
         return null;
     }
     // objeto da cena: coluna "objeto" tem prioridade; senão procura na fala (só dicionário)
-    function objetoDe(s) { if (s.obj && String(s.obj).trim())
-        return resolve(s.obj, true); return resolve(s.fala, false); }
+    // porta é parte do cenário (a frente da casa já tem a sua; abrir/entrar/sair desenham a porta na parede): nunca vira objeto solto de pé
+    const DO_CENARIO = new Set(['porta']);
+    function objetoDe(s) { const o = s.obj && String(s.obj).trim() ? resolve(s.obj, true) : resolve(s.fala, false); return o && DO_CENARIO.has(o.chave) ? null : o; }
     window.OBJETOS = { resolve, objetoDe, lista: BASE.objetos, FEITOS };
     const _cena = cenaDe;
     const lerp = (a, b, k) => a + (b - a) * k, clamp01 = (x) => Math.max(0, Math.min(1, x));
