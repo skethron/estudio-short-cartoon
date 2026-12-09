@@ -35,6 +35,7 @@
 - still-to-film (mesmo repositório): imagem parada vira plano com profundidade e paralaxe (HyperFrames). Usar só se um estilo precisar animar ilustrações/fotos; precisa de torch para a profundidade.
 - webapp-testing (anthropics/skills, Apache 2.0): testar a página do Estúdio com Playwright (scripts/with_server.py sobe o servidor).
 - threejs-* (CloudAI-X/threejs-skills, MIT, 13 skills): referência de three.js (materiais, luz, sombras, texturas, geometria, pós-processamento, shaders, desempenho, animação, câmera e interação). Usar ao mexer em motor/motor3d.ts, materiais dos estilos (toon/PBR), bloom/DOF e desempenho da exportação. A de React Three Fiber não se aplica (o motor não usa React).
+- reanimate (niazmorshed2007/reanimate, MIT): copia uma animação de site, gravação de tela, mp4, gif ou Lottie para código, medindo quadro a quadro e comparando a cópia com o original até bater. Serve para animações de interface e canvas/WebGL/three.js (não faz desenho de personagem). Precisa de Bun; a 1ª execução baixa ~250 MB (Chromium e ffmpeg).
 - Análise de vídeos de referência (não instalados no repo; clonar quando precisar): JuneYaooo/rea-video (mede planos, cortes, cores, legendas, BPM) e bradautomates/claude-video (Watch: quadros + transcrição, aceita link se a rede permitir).
 
 ## Câmera, realismo e clarões
