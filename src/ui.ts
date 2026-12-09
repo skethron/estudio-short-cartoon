@@ -727,7 +727,7 @@ ${aqui.map(descreve).join('\n')}
 Confira cada quadro com rigor, comparando a imagem com a fala daquela cena e com as cenas anteriores. Aponte só problemas REAIS e visíveis:
 1. desconexo: a imagem contradiz a fala ou a continuidade (diz que dorme e está em pé; diz que está dentro de casa e o cenário é a rua; diz que sentou e não há onde sentar);
 2. excesso: objeto que a fala não pede e que polui ou confunde a cena;
-3. sem sentido: coisa que não existe naquele lugar, flutuando, fora de escala, no lugar errado (porta no meio da rua, veículo em cima da calçada, objeto atravessando outro);
+3. sem sentido: coisa que não existe naquele lugar, flutuando, fora de escala, no lugar errado (porta no meio da rua, veículo em cima da calçada, objeto atravessando outro), mão que não encosta no que segura, placa, etiqueta ou texto em cima de um rosto;
 4. deformado: objeto malfeito, irreconhecível ou distorcido;
 5. faltando: algo essencial que a fala diz e não aparece.
 REGRAS DO DONO DO ESTÚDIO (cobre todas, em toda cena, com a mesma exigência):

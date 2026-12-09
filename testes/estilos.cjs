@@ -54,6 +54,10 @@ const IDS = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa']
   const cam = await pg.evaluate(() => { const L = ['zoom_rapido', 'perto', 'perto', 'perto', 'giro', 'giro', 'giro'].map(camera => ({ camera })); const p = fiscalCamera(L); return { cams: L.map(x => x.camera), p: p.length, guia: camCtx() }; });
   t('guia de câmera vai no pedido (escolha pelo sentimento, capa, sem repetir)', () => { assert.ok(/revelação/.test(cam.guia) && /PRIMEIRA cena é a capa/.test(cam.guia) && /mais de 2 cenas seguidas/.test(cam.guia)); });
   t('fiscal de câmera: capa sem zoom rápido, no máximo 2 giros e nada 3 vezes seguidas', () => { assert.equal(cam.cams[0], 'perto'); assert.ok(cam.cams.filter(c => c === 'giro').length <= 2, cam.cams.join()); for (let i = 2; i < cam.cams.length; i++) assert.ok(!(cam.cams[i] === cam.cams[i - 1] && cam.cams[i] === cam.cams[i - 2]), cam.cams.join()); });
+  const mex = await pg.evaluate(() => { ESTILOS.escolhe('blocos'); monta([{ dur: 2, fala: 'Nessa cidade todo mundo pula', mundo: 'cidade', p1: 'cidadao', p2: '', rosto: 'neutro', pose: 'repouso', camera: 'longe', placa: '', parado: false, mov: '', obj: '' }]);
+    const q = f => { const r = cenaDe(CENAS[0], f, N[1] - N[0]), H = r.actors.filter(a => a && a.o && !a._veic && !a._obj); return { fig: H.filter(a => a.shadow === false).map(a => a.p[1]), mao: (H.find(a => a.shadow !== false) || {}).o?.armR }; };
+    const a = q(10), b = q(17); ESTILOS.escolhe('palito'); return { a, b }; });
+  t('blocos: figurantes pulam e quem fala gesticula (ninguém parado)', () => { assert.ok(mex.a.fig.length > 3, 'tem multidão'); assert.ok(mex.a.fig.some((y, i) => Math.abs(y - mex.b.fig[i]) > .03), 'figurantes mudam de altura'); assert.ok(JSON.stringify(mex.a.mao) !== JSON.stringify(mex.b.mao), 'o braço de quem fala mexe'); });
   t('nenhum erro de script', () => assert.equal(erros.length, 0, erros.slice(0, 2).join(' | ')));
   await b.close(); srv.close(); console.log(falhas ? `\n${falhas} falha(s)` : `\ntudo certo. Folhas em testes/estilos-saida/`); process.exit(falhas ? 1 : 0);
 })();

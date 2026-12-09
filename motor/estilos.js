@@ -98,6 +98,10 @@
         braco(450, o.armR, 1);
         // cabeça (um pouco mais larga que alta), cabelo em bloco
         const hx = 185, hy = yT - 230 - (w == null ? Math.sin((o.t || 0) / 9) * 3 : 0);
+        c.save();
+        c.translate(305, yT);
+        c.rotate(o.tilt || 0);
+        c.translate(-305, -yT); // a cabeça inclina no pescoço
         bloco(c, hx, hy, 240, 220, o.back ? cab : pele, 24);
         bloco(c, hx - 6, hy - 34, 252, o.back ? 200 : 62, cab, 24);
         if (!o.back) {
@@ -129,6 +133,7 @@
                 c.rect(hx + 102, hy + 162, 36, 8);
             c.fill();
         }
+        c.restore();
         if (o.hold)
             o.hold(c, ...(o.armR || [460, 760]));
         c.restore();
@@ -943,6 +948,108 @@
         PAPEL = c;
         return c;
     }
+    // CARTÃO DE ARQUIVO (guia 02): no lugar da foto de arquivo, um desenho de formas simples em tons de cinza (morros, água, barquinhos), com
+    // retícula, grade fina e grão, para parecer impresso. Feito uma vez por cena (mesma semente = mesmo desenho em todo quadro).
+    const CARTOES = new Map();
+    function cartaoArte(sem) {
+        const v = CARTOES.get(sem);
+        if (v)
+            return v;
+        const w = 380, h = 270, c = mk(w, h), g = c.getContext('2d'), rr = (k) => R(sem, k);
+        const ceu = g.createLinearGradient(0, 0, 0, h * .55);
+        ceu.addColorStop(0, '#d9d9d6');
+        ceu.addColorStop(1, '#b9b9b5');
+        g.fillStyle = ceu;
+        g.fillRect(0, 0, w, h);
+        [['#9c9c98', .42], ['#7f7f7b', .52], ['#62625f', .6]].forEach(([cor, y0], j) => { g.fillStyle = cor; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 10)
+            g.lineTo(x, h * y0 + Math.sin(x / (40 + j * 14) + rr(j) * 6) * (14 + j * 5) + Math.sin(x / 13 + j) * 3); g.lineTo(w, h); g.fill(); });
+        g.fillStyle = '#4c4d4c';
+        g.fillRect(0, h * .72, w, h * .28);
+        g.strokeStyle = 'rgba(230,230,226,.35)';
+        g.lineWidth = 2;
+        for (let k = 0; k < 9; k++) {
+            const y = h * .75 + k * 7;
+            g.beginPath();
+            g.moveTo(rr(k + 9) * w * .5, y);
+            g.lineTo(rr(k + 9) * w * .5 + 40 + rr(k + 19) * 90, y);
+            g.stroke();
+        }
+        for (let b = 0; b < 2; b++) {
+            const bx = w * (.25 + .4 * rr(b + 30)), by = h * .8 + b * 14;
+            g.fillStyle = '#2b2b2b';
+            g.beginPath();
+            g.moveTo(bx - 26, by);
+            g.lineTo(bx + 26, by);
+            g.lineTo(bx + 18, by + 9);
+            g.lineTo(bx - 18, by + 9);
+            g.fill();
+            g.beginPath();
+            g.moveTo(bx, by - 2);
+            g.lineTo(bx, by - 34);
+            g.lineTo(bx + 20, by - 6);
+            g.fill();
+        }
+        const d = g.getImageData(0, 0, w, h);
+        for (let p = 0; p < d.data.length; p += 4) {
+            const x = (p / 4) % w, y = Math.floor(p / 4 / w), l = d.data[p] / 255, dot = ((x % 5) - 2) ** 2 + ((y % 5) - 2) ** 2 < 6 * (1 - l) ? -34 : 0, n = (R(p, sem) - .5) * 26, v2 = Math.max(0, Math.min(255, d.data[p] + dot + n));
+            d.data[p] = d.data[p + 1] = d.data[p + 2] = v2;
+        } // retícula e grão
+        g.putImageData(d, 0, 0);
+        g.strokeStyle = 'rgba(20,20,20,.16)';
+        g.lineWidth = 1;
+        for (let x = 0; x < w; x += 24) {
+            g.beginPath();
+            g.moveTo(x, 0);
+            g.lineTo(x, h);
+            g.stroke();
+        }
+        for (let y = 0; y < h; y += 24) {
+            g.beginPath();
+            g.moveTo(0, y);
+            g.lineTo(w, y);
+            g.stroke();
+        }
+        CARTOES.set(sem, c);
+        return c;
+    }
+    function cartao(i, t, ce, dx) {
+        const arte = cartaoArte(i * 7 + 3), w = arte.width, h = arte.height, cx = W * .34 + dx, cy = H * .73, rot = -.035, bord = 14, nT = 28;
+        x2.save();
+        x2.translate(cx, cy);
+        x2.rotate(rot);
+        x2.shadowColor = 'rgba(40,25,10,.34)';
+        x2.shadowBlur = 18;
+        x2.shadowOffsetX = 9;
+        x2.shadowOffsetY = 14;
+        x2.fillStyle = '#f3efe6';
+        x2.globalAlpha = clamp(t / 6);
+        x2.fillRect(-w / 2 - bord, -h / 2 - bord, w + 2 * bord, h + 2 * bord);
+        x2.shadowColor = 'transparent';
+        x2.globalAlpha = 1;
+        const cols = 5, rows = 4, tw = w / cols, th = h / rows; // monta em ladrilhos em 0,95 s (28 quadros), cada ladrilho na sua vez
+        for (let q = 0; q < cols * rows; q++) {
+            const ordem = R(q, i + 11), a = clamp((t - ordem * nT * .75) / (nT * .25));
+            if (a <= 0)
+                continue;
+            const cx2 = q % cols, cy2 = Math.floor(q / cols);
+            x2.globalAlpha = a;
+            x2.drawImage(arte, cx2 * tw, cy2 * th, tw, th, -w / 2 + cx2 * tw, -h / 2 + cy2 * th, tw + .5, th + .5);
+        }
+        x2.globalAlpha = 1;
+        if (t > nT) {
+            const rot2 = (ce.ps[0] ? ce.ps[0].pt : 'Arquivo').toUpperCase() + (ce.ano ? ' · ' + ce.ano : '');
+            x2.font = fonte(800, 34);
+            const lw = Math.min(w, x2.measureText(rot2).width + 36); // rótulo chega no fim
+            x2.globalAlpha = clamp((t - nT) / 6);
+            x2.fillStyle = '#dcdad4';
+            x2.fillRect(-lw / 2, h / 2 - h / 3 + 10, lw, 52);
+            x2.fillStyle = '#1c1a18';
+            x2.textAlign = 'center';
+            x2.textBaseline = 'middle';
+            x2.fillText(rot2, 0, h / 2 - h / 3 + 37, lw - 20);
+        }
+        x2.restore();
+    }
     function desenhaMapa(f, i) {
         const L = paises();
         if (!L.length)
@@ -1131,6 +1238,8 @@
                 x2.setTransform(1, 0, 0, 1, 0, 0);
             }
         }
+        if (!ce.linha && !ce.num && ce.ps.length && i > 0)
+            cartao(i, t - 18, ce, -Math.sin(f / 90) * 26 - (f - N[i]) * .35); // cartão de arquivo: entra depois do nome, desliza sobre o mapa
         x2.restore();
         vinheta(.3);
         grao(f, .026);
@@ -1139,6 +1248,26 @@
         x2.fillStyle = R(f, 8) > .5 ? '#fff' : '#000';
         x2.fillRect(0, 0, W, H);
         x2.restore();
+    }
+    // MOVIMENTO DA HISTÓRIA DE BLOCOS (guia 04, seção 7): ninguém fica parado. Figurante pula a cada 14 quadros com os braços acima da cabeça
+    // balançando fora de fase; quem está na cena gesticula com um braço, inclina a cabeça e mexe a boca enquanto há fala. Quem anda ou senta
+    // segue a animação do motor.
+    function agitaBlocos(r, s, f) {
+        let k = 0;
+        humanos(r).forEach((a, i) => {
+            const o = a.o;
+            if (!o || o.walk != null || (o.sitK || 0) > .05 || o.sit || o.deita)
+                return;
+            if (a.shadow === false) {
+                const fase = ((f + i * 5) % 14) / 14, bal = Math.sin((f + i * 3) / 4) * 46;
+                a.p = [a.p[0], a.p[1] + Math.sin(Math.PI * fase) * .14, a.p[2]];
+                a.o = { ...o, armL: [150 + bal, 90 + Math.abs(bal) * .5], armR: [450 - bal, 90 + Math.abs(bal) * .5] };
+                return;
+            }
+            const parado = !o.armR || o.armR[1] > 690, g = Math.sin((f + k * 11) / 7);
+            a.o = { ...o, armR: parado ? [478 + g * 26, 560 - Math.abs(g) * 110] : o.armR, tilt: Math.sin((f + k * 17) / 18) * .08, talk: s && s.fala && k === 0 ? f : o.talk };
+            k++;
+        });
     }
     // ================= OS ESTILOS =================
     const cenaIdx = (f) => { let i = 0; while (i + 1 < N.length - 1 && f >= N[i + 1])
@@ -1159,6 +1288,7 @@
                 const k = clamp(f / Math.max(1, n));
                 abaixa(r, .62);
                 empurra(r, .22 * k);
+                agitaBlocos(r, s, f);
                 r.sun = '#fff0c8';
                 r.amb = '#7d93b8';
                 r.sombraSol = .85;
@@ -1186,11 +1316,16 @@
                 r.hand = 0;
                 r.particles = ['estrelas', f, 20];
                 r.vinheta = 'rgba(0,0,0,0)';
+                // câmera do guia 03: a peça ocupa ~75% da largura (pode passar das bordas só nas paradas de detalhe); cada parada muda BEM de escala,
+                // de altura e de ângulo; dentro da parada a câmera quase não se mexe (deriva de poucos graus)
                 const g = (r._grupos || [])[0];
                 if (g && r.cam) {
-                    const alvo = [g.cx, g.y0 + g.h * .5, g.cz], d = Math.max(1.4, Math.max(g.w, g.h) * 1.9), ang = (CENAS.indexOf(s) * 1.1) + clamp(f / Math.max(1, n)) * .08;
-                    r.cam = { ...r.cam, at: alvo, pos: [alvo[0] + Math.sin(ang) * d, alvo[1] + d * .35, alvo[2] + Math.cos(ang) * d], fov: 38 };
-                }
+                    const idx = Math.max(0, CENAS.indexOf(s)), P = [[1, .38, 0], [.82, .08, 1.9], [1.3, .85, 3.3], [.9, -.04, 4.6], [1.12, .55, .9]][idx % 5], fov = 38;
+                    const tg = 2 * Math.tan(fov * Math.PI / 360), larg = Math.max(g.w, g.d || 0, .2), d = Math.max(larg / (.75 * tg * W / H), g.h / (.62 * tg)) * P[0]; // 75% da largura, sem passar de 62% da altura
+                    const alvo = [g.cx, g.y0 + g.h * .5, g.cz], ang = P[2] + clamp(f / Math.max(1, n)) * .05;
+                    r.cam = { ...r.cam, at: alvo, pos: [alvo[0] + Math.sin(ang) * d, alvo[1] + d * P[1], alvo[2] + Math.cos(ang) * d], fov };
+                    r.near = [...(r.near || []), { m: 'cyl', p: [g.cx, g.y0 + .004, g.cz], s: [Math.max(g.w, .2) * 1.35, .008, Math.max(g.d || g.w, .2) * 1.35], c: '#0d1022', ink: 0 }];
+                } // sombra 3D no chão: o objeto não flutua no vazio
                 r.fx = (c, proj) => {
                     (r._grupos || []).slice(0, 3).forEach((gg, k) => {
                         const p = proj([gg.cx, gg.y0 + gg.h * .6, gg.cz]);
