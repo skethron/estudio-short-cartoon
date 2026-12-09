@@ -1276,8 +1276,8 @@
         if (!r || !r.cam || !r.actors || !s || typeof camera !== 'function')
             return;
         const close = s.camera === 'zoom_rapido', n = s.p2 && !close ? 2 : 1, A = r.actors.slice(0, n).filter((a) => a && a.o && a.h && !a._veic && !a._obj);
-        if (!A.length || (s.camera === 'tras' && !s.p2))
-            return;
+        if (!A.length || (s.camera === 'tras' && !s.p2) || r.actors.some((a) => a && a._veic))
+            return; /* com veículo, a direção de arte já compôs (personagem de lado para o veículo aparecer) */
         const folga = close ? .02 : .05; // no close (zoom rápido) só o protagonista precisa caber
         for (let it = 0; it < 4; it++) {
             const VP = camera(r.cam);

@@ -431,7 +431,7 @@
   // de quem já está dentro. O close de propósito (zoom rápido) e o 'por cima do ombro' com um personagem só ficam como estão.
   function enquadra(r: any, s: any) {
     if (!r || !r.cam || !r.actors || !s || typeof camera !== 'function') return; const close = s.camera === 'zoom_rapido', n = s.p2 && !close ? 2 : 1, A = r.actors.slice(0, n).filter((a: any) => a && a.o && a.h && !a._veic && !a._obj);
-    if (!A.length || (s.camera === 'tras' && !s.p2)) return; const folga = close ? .02 : .05;   // no close (zoom rápido) só o protagonista precisa caber
+    if (!A.length || (s.camera === 'tras' && !s.p2) || r.actors.some((a: any) => a && a._veic)) return;   /* com veículo, a direção de arte já compôs (personagem de lado para o veículo aparecer) */ const folga = close ? .02 : .05;   // no close (zoom rápido) só o protagonista precisa caber
     for (let it = 0; it < 4; it++) {
       const VP = camera(r.cam); let x0 = 1e9, x1 = -1e9, topo = 1e9; for (const a of A) { const pe = project(VP, a.p), to = project(VP, [a.p[0], a.p[1] + a.h, a.p[2]]); if (!pe || !to) return; const sh = pe[1] - to[1], meia = Math.max(.22 * sh, 1); x0 = Math.min(x0, pe[0] - meia); x1 = Math.max(x1, pe[0] + meia); topo = Math.min(topo, to[1] - .02 * sh); }
       const L = W * folga, Rr = W * (1 - folga), cabeTopo = topo >= H * .03; if (x0 >= L && x1 <= Rr && cabeTopo) return;
