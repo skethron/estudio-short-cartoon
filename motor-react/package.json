@@ -1,0 +1,8 @@
+{
+  "name": "motor-react",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "tsc --noEmit -p . && vite build", "tipos": "tsc --noEmit -p ." },
+  "dependencies": { "react": "19.3.1", "react-dom": "19.3.1" },
+  "devDependencies": { "@types/react": "^19", "@types/react-dom": "^19", "@vitejs/plugin-react": "^5", "typescript": "5.9.3", "vite": "^7" }
+}
