@@ -425,6 +425,8 @@ $('#estilos').addEventListener('keydown',(ev: any)=>{if((ev.key==='Enter'||ev.ke
 mostraEstilos();
 // ===== APRENDER ESTILO =====
 const apRefs: {tipo: string,nome: string,arq?: File}[]=[];
+// ferramentas do computador (librosa, whisperx, ffmpeg, yt-dlp): com elas abertas, os links são baixados e a fala é escrita sozinha
+setTimeout(()=>{const f=window.APRENDER?.ferramentas;if(f)f().then((v: any)=>{if(v&&v.ok){const e=$('#apLocal');if(e){e.textContent='Ferramentas do computador: ligadas. Os links são baixados e a fala do vídeo é escrita sozinha (whisperx).';e.style.color='#2e7d4f';}}});},1500);
 function mostraRefs(){$('#apRefs').innerHTML=apRefs.map((r,i)=>`<button type="button" class="refchip" data-i="${i}" aria-label="Tirar ${esc(r.nome)}">${r.tipo==='link'?'🔗':/^image/.test((r.arq as any)?.type||'')?'🖼':'🎞'} ${esc(r.nome.length>34?r.nome.slice(0,32)+'…':r.nome)}${r.arq?' · '+((r.arq.size/1048576).toFixed(1).replace('.',','))+' MB':''} ✕</button>`).join('');}
 $('#abreAprender').onclick=()=>{const s=$('#aprender');s.hidden=false;s.scrollIntoView({behavior:'smooth',block:'start'});};
 $('#apAddLink').onclick=()=>{const v=($('#apLink') as HTMLInputElement).value.trim();if(!/^https?:\/\//i.test(v)){$('#apMsg').textContent='Cole um link que comece com http.';return;}apRefs.push({tipo:'link',nome:v.replace(/^https?:\/\/(www\.)?/i,'')});($('#apLink') as HTMLInputElement).value='';$('#apMsg').textContent='';mostraRefs();};

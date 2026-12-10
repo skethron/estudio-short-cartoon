@@ -1,0 +1,21 @@
+FERRAMENTAS DO COMPUTADOR - ESTÚDIO SHORT CARTOON (Windows)
+
+O QUE FAZ
+O estúdio (no navegador) passa a usar programas do seu computador:
+- librosa: acha a batida (BPM) da música e de vídeos de referência.
+- whisperx: escreve a fala de um vídeo com o tempo de cada palavra (legenda e "Aprender estilo").
+- ffmpeg: acha os cortes de um vídeo e gera o MP4 final com volume certo (-14 LUFS).
+- yt-dlp: baixa o vídeo de um link (YouTube, TikTok, Instagram) para o "Aprender estilo" estudar.
+
+INSTALAR (uma vez)
+1. Extraia esta pasta para um lugar fixo (ex.: Documentos\Estudio\ferramentas-locais). Não rode de dentro do zip.
+2. Dê dois cliques em INSTALAR-FERRAMENTAS.bat e espere terminar (10 a 30 minutos).
+   Se o Windows avisar sobre o arquivo: "Mais informações > Executar assim mesmo".
+
+USAR
+1. Dê dois cliques em INICIAR-FERRAMENTAS.bat e deixe a janela preta aberta.
+2. Abra o estúdio no navegador. A faixa "Ferramentas do computador: ligadas" aparece quando ele encontra o servidor.
+
+SEGURANÇA
+O servidor só aceita pedidos do próprio computador (127.0.0.1, porta 8790). Os arquivos temporários ficam na pasta temporária do Windows.
+Baixe só vídeos que você pode usar como referência.

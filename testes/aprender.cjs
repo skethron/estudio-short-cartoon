@@ -18,6 +18,7 @@ const HIST = [{ dur: 2, fala: 'Todo mundo da cidade aplaudiu', mundo: 'cidade', 
   await ctx.route('https://cdn.jsdelivr.net/npm/gsap@3.15.0/**', r => r.fulfill({ body: fs.readFileSync(NM + '/gsap/dist/gsap.min.js'), contentType: 'text/javascript' }));
   await ctx.route('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/**', r => r.fulfill({ body: fs.readFileSync(NM + '/mp4-muxer/build/mp4-muxer.js'), contentType: 'text/javascript' }));
   await ctx.route(/fonts\.(googleapis|gstatic)\.com/, r => r.fulfill({ body: '', contentType: 'text/css' }));
+  await ctx.route('http://127.0.0.1:8790/**', r => r.abort());   // o teste é o aparelho SEM as ferramentas do computador
   const pg = await ctx.newPage(), erros = []; pg.on('pageerror', e => erros.push(e.message));
   const abre = async () => { await pg.goto(URL); await pg.waitForFunction(() => !document.getElementById('carregando') && QUADROS > 0 && window.ESTILOS && window.APRENDER, null, { timeout: 120000 }); };
   await abre();

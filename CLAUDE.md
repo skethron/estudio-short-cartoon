@@ -62,3 +62,8 @@
 ## Cartões de estilo e "Aprender estilo"
 - Cada estilo tem 4 exemplos em vídeo em `exemplos/<estilo>-<n>.mp4` (+ capa `.jpg`, nomes em `exemplos/exemplos.json`), feitos pelo próprio motor com `testes/gera-exemplos.cjs` (`SO=estilo` e `KS=números` filtram). Mudou o visual de um estilo: gere de novo os exemplos dele e olhe os quadros antes de enviar. Câmera 'baixa' em exemplo curto mostra só a cabeça: use 'longe'.
 - "Aprender estilo" (`src/aprender.ts`): mede o vídeo de referência no navegador (cortes, paleta, batida, volume), pede à IA uma ficha JSON que só ajusta um estilo base (`ESTILOS.validaAprendido` limita tudo), guarda em localStorage `ssc_estilos_aprendidos` (ids `eu_`) e leva a ficha no projeto HyperFrames. Links não são baixados pelo app: pedem o arquivo. Teste: `testes/aprender.cjs` (no pre-push).
+
+## Ferramentas do computador (ferramentas-locais/)
+- `servidor_midia.py` (127.0.0.1:8790): librosa (/batida), whisperx (/transcreve), ffmpeg (/cortes, /finaliza a -14 LUFS), yt-dlp (/baixa link), /analisa (tudo junto). Windows: INSTALAR-FERRAMENTAS.bat (uma vez) e INICIAR-FERRAMENTAS.bat.
+- O "Aprender estilo" usa quando estão abertas (`APRENDER.ferramentas()`): links viram arquivos, a fala é escrita sozinha. Testes bloqueiam a porta 8790 (aparelho sem ferramentas).
+- Motor novo em React: `motor-react/` (publicado em `novo/`); 7 guias como módulos em `motor-react/src/estilos/guias/`, desenhados por `motor-legado.html`.

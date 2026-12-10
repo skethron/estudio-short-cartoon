@@ -97,8 +97,22 @@ ${ESQUEMA}`;
   }
 
   // fluxo completo: arquivos -> medidas -> IA -> ficha -> (exemplos + comparação) -> ficha corrigida
+  // ---- FERRAMENTAS DO COMPUTADOR (ferramentas-locais/servidor_midia.py: librosa, whisperx, ffmpeg, yt-dlp em http://127.0.0.1:8790) ----
+  const LOCAL = 'http://127.0.0.1:8790';
+  let localOk: Promise<any> | null = null;
+  const ferramentas = () => localOk ??= fetch(LOCAL + '/saude', { signal: AbortSignal.timeout(1500) }).then(r => r.ok ? r.json() : null).catch(() => null);
+  async function baixaLink(url: string, prog: Prog) {
+    prog('Baixando ' + url.replace(/^https?:\/\//, '').slice(0, 40) + '…');
+    const r = await fetch(LOCAL + '/baixa', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }) }), j = await r.json();
+    if (j.erro) throw new Error('Não consegui baixar ' + url + ': ' + j.erro);
+    const v = await (await fetch(LOCAL + j.arquivo)).blob(); return new File([v], (j.titulo || 'video').slice(0, 60) + '.mp4', { type: 'video/mp4' });
+  }
+  async function transcreveLocal(arq: Blob) { const r = await fetch(LOCAL + '/transcreve?ext=.mp4', { method: 'POST', body: arq }), j = await r.json(); if (j.erro) throw new Error(j.erro); return String(j.texto || ''); }
   async function aprende(o: { arquivos: File[]; links: string[]; nome: string; visual: boolean; animacao: boolean; roteiro: boolean; texto?: string; sample: any; lerJSON: (t: string) => any; capas?: (id: string) => Promise<string[]> }, prog: Prog) {
-    if (!o.arquivos.length) throw new Error(o.links.length ? 'O app não consegue baixar vídeo do YouTube, TikTok ou Instagram (os sites bloqueiam). Baixe o vídeo no aparelho e anexe o arquivo.' : 'Anexe pelo menos um vídeo ou imagem de referência.');
+    const falhas: string[] = [];   // com as ferramentas do computador abertas, os links viram arquivos (link que falha é pulado)
+    if (o.links.length && await ferramentas()) { o = { ...o, arquivos: [...o.arquivos] }; for (const u of o.links.slice(0, 5)) { try { o.arquivos.push(await baixaLink(u, prog)); } catch (e: any) { falhas.push(String(e?.message || e)); } } }
+    if (!o.arquivos.length) throw new Error(o.links.length ? (falhas.length ? falhas[0] + ' Anexe o arquivo do vídeo.' : 'O app não consegue baixar vídeo do YouTube, TikTok ou Instagram (os sites bloqueiam). Abra as ferramentas do computador (INICIAR-FERRAMENTAS.bat) ou baixe o vídeo e anexe o arquivo.') : 'Anexe pelo menos um vídeo ou imagem de referência.');
+    if (o.roteiro && !o.texto && await ferramentas()) { const v = o.arquivos.find(f => /^video/.test(f.type)); if (v) { try { prog('Escrevendo a fala do vídeo (whisperx)…'); o = { ...o, texto: await transcreveLocal(v) }; } catch (e) { /* sem a fala, segue com o resto */ } } }
     if (!o.sample) throw new Error('Aprender estilo precisa de uma IA que veja imagens (Claude dentro do app, ou Gemini/ChatGPT com chave no pacote local).');
     const med: any[] = [], aud: any[] = [], folhas: Blob[] = [], quadrosRef: string[] = [];
     for (let i = 0; i < o.arquivos.length && i < 5; i++) {
@@ -125,5 +139,5 @@ ${ESQUEMA}`;
     }
     prog('Pronto', 1); return { id: reg.id, ficha: (window as any).ESTILOS.ficha(reg.id), medidas: med, audio: aud, problemas: reg.problemas };
   }
-  (window as any).APRENDER = { aprende, estudaVideo, estudaAudio, estudaImagem, folha, paleta, pedido };
+  (window as any).APRENDER = { aprende, ferramentas, estudaVideo, estudaAudio, estudaImagem, folha, paleta, pedido };
 })();

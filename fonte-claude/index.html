@@ -76,7 +76,7 @@ header{position:relative}.assist{float:right;display:flex;flex-direction:column;
 <label class="chk"><input id="apRot" type="checkbox" checked> <span><b>Roteiro</b> <span class="peq">gancho, tamanho das frases, ordem da história</span></span></label>
 <span class="rot">Referências</span><input id="apLink" type="url" placeholder="Cole um link (YouTube, TikTok, Instagram)"><div id="apRefs"></div>
 <div class="linha2"><button type="button" id="apAddLink">+ Link</button><button type="button" id="apAddArq">+ Arquivo</button></div><input id="apArq" type="file" accept="video/*,image/*" multiple hidden>
-<p class="peq">Links ficam guardados no estilo, mas o app não consegue baixar vídeo desses sites: para o estúdio estudar, anexe o arquivo do vídeo.</p>
+<p class="peq" id="apLocal">Links ficam guardados no estilo, mas o app não consegue baixar vídeo desses sites: para o estúdio estudar, anexe o arquivo do vídeo, ou abra as ferramentas do computador (INICIAR-FERRAMENTAS.bat) que baixam o link sozinhas.</p>
 <label>Fala do vídeo (opcional: ajuda a aprender o roteiro)<textarea id="apTexto" rows="3" placeholder="Cole aqui o texto narrado no vídeo de referência"></textarea></label>
 <label>Nome do estilo<input id="apNome" maxlength="40" placeholder="ex.: Aquarela noturna"></label>
 <button type="button" id="apGo" class="prim grande">Aprender estilo</button><p id="apMsg" class="peq" role="status"></p>
