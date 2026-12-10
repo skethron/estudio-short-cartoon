@@ -161,7 +161,8 @@ Arquivos:
     for (const p of MOTOR) { aviso(`Juntando o motor (${++i} de ${MOTOR.length})...`); arqs.push(['assets/motor/' + p.split('/').pop(), await baixa(p)]); }
     // estilo do vídeo vai junto; fora do palito a legenda é a do próprio estilo (desenhada pelo motor), não a de HTML
     const est = window.ESTILO_ID || 'palito', legHtml = est === 'palito';
-    arqs.push(['assets/inicio.js', `window.ESTILO_ID = ${JSON.stringify(est)};\n` + (legHtml ? INICIO : INICIO.replace('window.SEM_LEGENDA = true;', 'window.SEM_LEGENDA = false;'))]);
+    const ficha = window.ESTILOS && ESTILOS.ficha ? ESTILOS.ficha(est) : null;   // estilo aprendido: a ficha vai junto (o projeto não tem o armazenamento do aparelho)
+    arqs.push(['assets/inicio.js', (ficha ? `ESTILOS.registraAprendido(${JSON.stringify(ficha)}, { salvar: false });\n` : '') + `window.ESTILO_ID = ${JSON.stringify(est)};\n` + (legHtml ? INICIO : INICIO.replace('window.SEM_LEGENDA = true;', 'window.SEM_LEGENDA = false;'))]);
     arqs.push(['assets/cenarios.js', '// Cenários criados pelo cenógrafo neste vídeo\nwindow.CENARIOS_HF = ' + JSON.stringify((window.CENOGRAFO && window.CENOGRAFO.CENARIOS) || {}) + ';\n']);
     arqs.push(['assets/receitas.js', '// Objetos criados pela IA neste vídeo\nwindow.RECEITAS_HF = ' + JSON.stringify((window.DIRECAO && window.DIRECAO.RECEITAS) || {}) + ';\n']);
     arqs.push(['assets/cenas.js', '// Cenas exportadas pelo Estúdio Short Cartoon\nwindow.CENAS_HF = ' + JSON.stringify(limpa, null, 1) + ';\n']);

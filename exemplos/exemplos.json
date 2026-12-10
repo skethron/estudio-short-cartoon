@@ -1,0 +1,44 @@
+{
+ "palito": [
+  "Cidade",
+  "Porta",
+  "Sentada",
+  "Parque"
+ ],
+ "cinema": [
+  "Cidade",
+  "Porta",
+  "Sentada",
+  "Parque"
+ ],
+ "blocos": [
+  "Cidade",
+  "Porta",
+  "Sentada",
+  "Parque"
+ ],
+ "doc3d": [
+  "Insônia",
+  "Porta",
+  "Espera",
+  "Rua"
+ ],
+ "realista": [
+  "Cidade",
+  "Praia",
+  "Objeto",
+  "Parque"
+ ],
+ "pixel": [
+  "Trator",
+  "Cofre",
+  "Cadeira",
+  "Poste"
+ ],
+ "mapa": [
+  "País",
+  "Rota",
+  "Data",
+  "Distância"
+ ]
+}

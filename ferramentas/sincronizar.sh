@@ -16,3 +16,6 @@ python3 "$RAIZ/ferramentas/gerar-app.py"
 mkdir -p "$RAIZ/src/motor" "$RAIZ/tipos"
 cp "$ORIGEM"/src/*.ts "$RAIZ/src/" 2>/dev/null; cp "$ORIGEM"/src/motor/*.ts "$RAIZ/src/motor/"; cp "$ORIGEM"/tipos/*.d.ts "$RAIZ/tipos/"; cp "$ORIGEM/tsconfig.json" "$RAIZ/"
 mkdir -p "$RAIZ/testes"; cp "$ORIGEM"/testes/*.cjs "$RAIZ/testes/"
+# exemplos dos estilos (vídeos curtos de cada cartão) e fixtures dos testes
+if [ -d "$ORIGEM/exemplos" ]; then mkdir -p "$RAIZ/exemplos"; cp "$ORIGEM"/exemplos/* "$RAIZ/exemplos/"; fi
+if [ -d "$ORIGEM/testes/fixtures" ]; then mkdir -p "$RAIZ/testes/fixtures"; cp "$ORIGEM"/testes/fixtures/* "$RAIZ/testes/fixtures/"; fi

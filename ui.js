@@ -1049,28 +1049,185 @@ function mostraFormatos() {
 }
 mostraFormatos();
 // estilo visual do vídeo: escolhido antes de gerar; muda roteiro, legenda, câmera, transição, luz, personagens, acabamento e música
+// ===== ESTILO DO VÍDEO: cartões com 4 exemplos animados por estilo (abas: todos, histórias, explicativos, meus estilos) =====
+// Exemplos dos estilos do estúdio: vídeos curtos prontos em exemplos/ (gerados pelo próprio motor: testes/gera-exemplos.cjs).
+// Estilos aprendidos: 4 capas guardadas na ficha; ao tocar, a animação é desenhada na hora pelo motor.
+const EX_CENA = (fala, mundo, extra = {}) => ({ dur: 3, fala, mundo, p1: 'cidadao', p2: '', rosto: 'neutro', pose: 'repouso', camera: 'longe', placa: '', parado: false, mov: '', obj: '', vis: { postura: 'em_pe', itens: [] }, ...extra });
+const EX_IT = (...n) => ({ postura: 'em_pe', itens: n.map(nome => ({ nome, tamanho: 0, onde: 'lado', qtd: 1 })) });
+const EXEMPLOS_CENAS = {
+    historias: [EX_CENA('Todo mundo da cidade aplaudiu', 'cidade', { rosto: 'contente', pose: 'aberto' }), EX_CENA('Ele abriu a porta de casa', 'frente_casa', { camera: 'perto' }), EX_CENA('Ela sentou na cadeira e pensou', 'interior', { p1: 'mulher', rosto: 'pensativo', camera: 'lado' }), EX_CENA('Ele pulou de alegria no parque', 'parque', { rosto: 'euforia', camera: 'longe' })],
+    pixel: [EX_CENA('COMO FUNCIONA UM TRATOR?', 'campo', { vis: EX_IT('trator') }), EX_CENA('O COFRE TEM 3 TRAVAS', 'banco', { vis: EX_IT('cofre') }), EX_CENA('A CADEIRA AGUENTA 100 KG', 'interior', { vis: EX_IT('cadeira') }), EX_CENA('O POSTE ACENDE SOZINHO', 'rua', { vis: EX_IT('poste') })],
+    mapa: [EX_CENA('Em 1500 Portugal olha o mar', 'dia', { placa: 'Portugal · 1500' }), EX_CENA('São 7 mil quilômetros até o Brasil', 'dia', { placa: 'Portugal > Brasil' }), EX_CENA('Roma domina a Itália', 'dia', { placa: 'Itália · 27 a.C.' }), EX_CENA('O Japão fica a 18 mil km', 'dia', { placa: 'Brasil > Japão' })]
+};
+const exCenas = (base) => EXEMPLOS_CENAS[base] || EXEMPLOS_CENAS.historias;
+let abaEstilo = 'todos', EX_ROT = {}, vivoTok = 0;
+fetch('exemplos/exemplos.json').then(r => r.ok ? r.json() : {}).then(j => { EX_ROT = j || {}; mostraEstilos(); }).catch(() => { });
+// desenha cenas de exemplo com um estilo sem estragar o projeto aberto: troca o estilo e as cenas só durante o desenho e devolve tudo no fim
+function comEstiloTemporario(id, fn) { const salvoE = window.ESTILO_ID; try {
+    if (typeof para === 'function')
+        para();
+}
+catch (e) { } window.ESTILO_ID = id; try {
+    fn();
+}
+finally {
+    window.ESTILO_ID = salvoE;
+    monta(lista);
+    try {
+        mostra(Math.min(QUADROS - 1, +$('#seek').value || 0));
+    }
+    catch (e) { }
+} }
+async function capasDoEstilo(id) {
+    const E = window.ESTILOS, f = E.ficha(id), cenas = exCenas(f ? f.base : 'historias'), c = document.createElement('canvas');
+    c.width = 135;
+    c.height = 240;
+    const x = c.getContext('2d'), r = [];
+    for (const cena of cenas) {
+        comEstiloTemporario(id, () => { monta([JSON.parse(JSON.stringify(cena))]); desenha(45); x.drawImage(out, 0, 0, 135, 240); });
+        r.push(c.toDataURL('image/jpeg', .72));
+        await dorme(0);
+    }
+    return r;
+}
+function tocaVivo(id, k, cv, bt) {
+    const tok = ++vivoTok, f0 = window.ESTILOS.ficha(id), cena = exCenas(f0 ? f0.base : 'historias')[k], x = cv.getContext('2d');
+    let f = 0;
+    bt.classList.add('tocando');
+    const passo = () => { if (tok !== vivoTok || f >= 90) {
+        bt.classList.remove('tocando');
+        return;
+    } comEstiloTemporario(id, () => { monta([JSON.parse(JSON.stringify(cena))]); desenha(f); x.drawImage(out, 0, 0, cv.width, cv.height); }); f += 2; requestAnimationFrame(passo); };
+    passo();
+}
+function cartaoEstilo(e, at) {
+    const E = window.ESTILOS, ficha = E.ficha(e.id), d = document.createElement('div');
+    d.className = 'estcard' + (e.id === at ? ' on' : '');
+    d.dataset.id = e.id;
+    d.setAttribute('role', 'button');
+    d.tabIndex = 0;
+    const rot = (EX_ROT[e.id] || ['Exemplo 1', 'Exemplo 2', 'Exemplo 3', 'Exemplo 4']);
+    const ex = ficha ? (ficha.capas || []).map((_, k) => `<button type="button" class="exb" data-viv="${k}" aria-label="Ver exemplo ${k + 1}"><canvas width="135" height="240"></canvas><b>▶</b><i>${esc(['Cena 1', 'Cena 2', 'Cena 3', 'Cena 4'][k])}</i></button>`).join('')
+        : [1, 2, 3, 4].map(k => `<button type="button" class="exb" aria-label="Ver exemplo: ${esc(rot[k - 1] || '')}"><video muted loop playsinline preload="none" poster="exemplos/${e.id}-${k}.jpg" src="exemplos/${e.id}-${k}.mp4"></video><b>▶</b><i>${esc(rot[k - 1] || '')}</i></button>`).join('');
+    d.innerHTML = `<h4>${esc(e.nome)}${e.id === at ? '<span>ESCOLHIDO</span>' : ''}</h4><p class="peq">${esc(e.desc || '')}</p><div class="exgrid">${ex}</div>` + (ficha ? `<div class="linha2"><button type="button" data-guia>Ver o guia</button><button type="button" data-apaga class="perigo">Apagar</button></div><details hidden><summary>Guia do estilo</summary><pre>${esc(ficha.guia || '(sem guia)')}</pre></details>` : '');
+    if (ficha)
+        d.querySelectorAll('canvas').forEach((cv, k) => { const im = new Image(); im.onload = () => cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); im.src = ficha.capas[k]; });
+    return d;
+}
 function mostraEstilos() {
     const D = $('#estilos');
     if (!D || !window.ESTILOS)
         return;
-    D.innerHTML = '';
     const E = window.ESTILOS, at = E.atual().id;
-    Object.values(E.lista).forEach((e) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.textContent = e.nome;
-        b.className = e.id === at ? 'on' : '';
-        b.setAttribute('aria-pressed', String(e.id === at));
-        b.onclick = () => { E.escolhe(e.id); mostraEstilos(); if (typeof CENAS !== 'undefined' && CENAS.length)
-            try {
-                window.redesenha?.();
-            }
-            catch (x) { } };
-        D.appendChild(b);
-    });
-    $('#estiloDesc').textContent = E.atual().desc;
+    D.innerHTML = '';
+    document.querySelectorAll('#estAbas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === abaEstilo));
+    const L = Object.values(E.lista).filter((e) => abaEstilo === 'todos' || E.categoria(e.id) === abaEstilo);
+    if (!L.length)
+        D.innerHTML = '<p class="peq">Nenhum estilo aqui ainda. Toque em "Aprender um estilo novo".</p>';
+    L.forEach((e) => D.appendChild(cartaoEstilo(e, at)));
 }
+$('#estAbas').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-aba]'); if (!b)
+    return; abaEstilo = b.dataset.aba; mostraEstilos(); });
+$('#estilos').addEventListener('click', (ev) => {
+    const E = window.ESTILOS, card = ev.target.closest('.estcard');
+    if (!card)
+        return;
+    const id = card.dataset.id;
+    const exb = ev.target.closest('.exb');
+    if (exb) {
+        const v = exb.querySelector('video');
+        if (v) {
+            document.querySelectorAll('#estilos video').forEach((o) => { if (o !== v) {
+                o.pause();
+                o.closest('.exb').classList.remove('tocando');
+            } });
+            if (v.paused) {
+                v.play().catch(() => { });
+                exb.classList.add('tocando');
+            }
+            else {
+                v.pause();
+                exb.classList.remove('tocando');
+            }
+        }
+        else
+            tocaVivo(id, +exb.dataset.viv, exb.querySelector('canvas'), exb);
+        return;
+    }
+    if (ev.target.closest('[data-guia]')) {
+        const dt = card.querySelector('details');
+        dt.hidden = !dt.hidden;
+        dt.open = !dt.hidden;
+        return;
+    }
+    if (ev.target.closest('[data-apaga]')) {
+        if (confirm('Apagar o estilo "' + (E.lista[id] || {}).nome + '"?')) {
+            E.apagaAprendido(id);
+            mostraEstilos();
+        }
+        return;
+    }
+    if (ev.target.closest('details'))
+        return;
+    E.escolhe(id);
+    mostraEstilos();
+    if (lista && lista.length)
+        atualiza();
+});
+$('#estilos').addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.classList.contains('estcard')) {
+    ev.preventDefault();
+    ev.target.click();
+} });
 mostraEstilos();
+// ===== APRENDER ESTILO =====
+const apRefs = [];
+function mostraRefs() { $('#apRefs').innerHTML = apRefs.map((r, i) => `<button type="button" class="refchip" data-i="${i}" aria-label="Tirar ${esc(r.nome)}">${r.tipo === 'link' ? '🔗' : /^image/.test(r.arq?.type || '') ? '🖼' : '🎞'} ${esc(r.nome.length > 34 ? r.nome.slice(0, 32) + '…' : r.nome)}${r.arq ? ' · ' + ((r.arq.size / 1048576).toFixed(1).replace('.', ',')) + ' MB' : ''} ✕</button>`).join(''); }
+$('#abreAprender').onclick = () => { const s = $('#aprender'); s.hidden = false; s.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+$('#apAddLink').onclick = () => { const v = $('#apLink').value.trim(); if (!/^https?:\/\//i.test(v)) {
+    $('#apMsg').textContent = 'Cole um link que comece com http.';
+    return;
+} apRefs.push({ tipo: 'link', nome: v.replace(/^https?:\/\/(www\.)?/i, '') }); $('#apLink').value = ''; $('#apMsg').textContent = ''; mostraRefs(); };
+$('#apAddArq').onclick = () => $('#apArq').click();
+$('#apArq').onchange = (ev) => { for (const f of Array.from(ev.target.files))
+    if (apRefs.length < 8)
+        apRefs.push({ tipo: 'arq', nome: f.name, arq: f }); ev.target.value = ''; mostraRefs(); };
+$('#apRefs').onclick = (ev) => { const b = ev.target.closest('.refchip'); if (!b)
+    return; apRefs.splice(+b.dataset.i, 1); mostraRefs(); };
+const AP_PASSOS = ['Estudar as referências', 'Medir quadros, cortes e cores', 'Ouvir o som', 'Escrever o guia do estilo', 'Criar o estilo e 4 exemplos', 'Comparar com as referências e corrigir'];
+function apPasso(i) { $('#apPassos').hidden = false; $('#apPassos').innerHTML = AP_PASSOS.map((p, k) => `<div class="${k < i ? 'ok' : k === i ? 'vez' : 'nao'}">${k < i ? '✓' : k === i ? '…' : '○'} ${p}</div>`).join(''); }
+$('#apGo').onclick = async () => {
+    const b = $('#apGo'), m = $('#apMsg');
+    m.className = 'peq';
+    $('#apRes').innerHTML = '';
+    const arquivos = apRefs.filter(r => r.arq).map(r => r.arq), links = apRefs.filter(r => r.tipo === 'link').map(r => r.nome);
+    b.disabled = true;
+    apPasso(0);
+    try {
+        const sample = await window.usaSample(), lerJSONap = (t) => { const x = String(t || ''), i = Math.min(...['[', '{'].map(c => { const k = x.indexOf(c); return k < 0 ? 1e9 : k; })), j = Math.max(x.lastIndexOf(']'), x.lastIndexOf('}')); if (i >= 1e9 || j < i)
+            return null; try {
+            return JSON.parse(x.slice(i, j + 1));
+        }
+        catch (e) {
+            return null;
+        } };
+        const r = await window.APRENDER.aprende({ arquivos, links, nome: $('#apNome').value.trim(), visual: $('#apVisual').checked, animacao: $('#apAnim').checked, roteiro: $('#apRot').checked, texto: $('#apTexto').value, sample, lerJSON: lerJSONap, capas: capasDoEstilo }, (t) => { apPasso(/Medindo/.test(t) ? 1 : /som/i.test(t) ? 2 : /guia/.test(t) ? 3 : /Criando/.test(t) ? 4 : /Comparando/.test(t) ? 5 : /Pronto/.test(t) ? 6 : 0); m.textContent = t + '...'; });
+        apPasso(6);
+        m.textContent = r.problemas.length ? 'Pronto, com avisos: ' + r.problemas.join('; ') : 'Pronto. O estilo novo está em "Meus estilos".';
+        m.className = 'peq ok';
+        abaEstilo = 'meus';
+        mostraEstilos();
+        const card = cartaoEstilo(window.ESTILOS.lista[r.id], window.ESTILOS.atual().id);
+        card.insertAdjacentHTML('beforeend', '<div class="linha2"><button type="button" class="prim" data-usar>Usar este estilo</button></div>');
+        card.querySelector('[data-usar]').addEventListener('click', (ev) => { ev.stopPropagation(); window.ESTILOS.escolhe(r.id); mostraEstilos(); if (lista && lista.length)
+            atualiza(); $('#estilos').scrollIntoView({ behavior: 'smooth' }); });
+        $('#apRes').appendChild(card);
+    }
+    catch (e) {
+        m.textContent = String(e && e.message || e);
+        m.className = 'peq erro';
+    }
+    b.disabled = false;
+};
 // MODO RÁPIDO: guardado no aparelho; desliga brilho e desfoque de fundo (os efeitos de tela mais pesados)
 {
     const mr = $('#modoRapido');

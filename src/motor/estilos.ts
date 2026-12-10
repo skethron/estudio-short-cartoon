@@ -521,6 +521,59 @@
     pixel: 'NÃO há personagem nem narração: o OBJETO da explicação é o protagonista. Imagem pixelada com poucas cores, painel fixo no topo e faixas de texto em maiúsculas: esse é o visual certo. Não peça para adicionar personagem; julgue se o objeto certo aparece.',
     mapa: 'NÃO há personagem nem cenário 3D: cada cena é um MAPA de papel antigo visto de cima, com país destacado, linha vermelha, data no canto e tarja amarela com número. Não peça personagem nem objeto; julgue só se o mapa mostra os países e o número que a fala cita (isso vem do campo placa: "País > País · ANO").',
   };
+  // ================= ESTILOS APRENDIDOS (botão "Aprender estilo") =================
+  // A IA estuda os vídeos de referência e devolve uma FICHA; a ficha nunca vira código: ela só ajusta um estilo base nosso (cor, câmera, transições,
+  // legenda, ritmo e roteiro), sempre dentro de limites. Assim um estilo aprendido não quebra o motor nem a regra de ser vivo 2D. O palito não muda.
+  const HEX = /^#[0-9a-f]{6}$/i, num = (v: any, a: number, b: number, d: number) => { const x = Number(v); return isFinite(x) ? clamp(x, a, b) : d; };
+  const cor = (v: any, d: string | null) => (typeof v === 'string' && HEX.test(v.trim()) ? v.trim() : d), txt = (v: any, n: number) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
+  const TRANS = ['corte', 'dissolve', 'chicote', 'zoomseco', 'fusao', 'clarao', 'zoom', 'varre'], BASES = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa'], CORPOS = ['palito', 'cinema', 'bloco', 'manequim'];
+  function validaAprendido(j: any) {
+    const p: string[] = []; if (!j || typeof j !== 'object') return { ficha: null, problemas: ['a resposta não é uma ficha de estilo'] };
+    const base = BASES.includes(j.base) ? j.base : (p.push(`base "${j.base}" não existe; usei "cinema"`), 'cinema');
+    const c = j.cor || {}, cm = j.camera || {}, ef = j.efeitos || {}, l = j.legenda || {}, B = ESTILOS[base];
+    let tr = (Array.isArray(j.transicoes) ? j.transicoes : []).filter((t: any) => TRANS.includes(t)).slice(0, 4); if (!tr.length) tr = ['corte'];
+    const ficha = {
+      id: /^eu_[a-z0-9_]{2,40}$/.test(j.id || '') ? j.id : 'eu_' + (norm(j.nome || 'estilo').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 30) || 'estilo'),
+      nome: txt(j.nome, 40) || 'Meu estilo', desc: txt(j.desc, 220), base, corpo: CORPOS.includes(j.corpo) ? j.corpo : (B.corpo === 'caricatura' ? 'cinema' : B.corpo || 'palito'),
+      cor: { contraste: num(c.contraste, .7, 1.5, 1), saturacao: num(c.saturacao, 0, 1.8, 1), brilho: num(c.brilho, .5, 1.4, 1), tinta: cor(c.tinta, null), tintaForca: num(c.tintaForca, 0, .4, .1), grao: num(c.grao, 0, .15, .03), vinheta: num(c.vinheta, 0, .8, .2), faixas: num(c.faixas, 0, .12, 0) },
+      camera: { empurra: num(cm.empurra, 0, .4, .08), giro: num(cm.giro, 0, .3, 0), tremor: num(cm.tremor, 0, .05, .01), baixa: !!cm.baixa },
+      efeitos: { tinta: num(ef.tinta, 0, 1.2, .7), dof: num(ef.dof, 0, 1.5, .4), bloom: num(ef.bloom, 0, 1, .3) },
+      transicoes: tr, cena: num(j.ritmo && j.ritmo.cena, .6, 3, 1.4),
+      legenda: { mostrar: l.mostrar !== false, y: num(l.y, .55, .88, .72), cor: cor(l.cor, '#ffffff')!, contorno: cor(l.contorno, '#000000'), caixa: ['nenhuma', 'pilula', 'faixa'].includes(l.caixa) ? l.caixa : 'nenhuma', corCaixa: cor(l.corCaixa, '#0a0a0c')!, destaque: cor(l.destaque, null), maiusculas: !!l.maiusculas, peso: Math.round(num(l.peso, 500, 900, 800) / 100) * 100, tamanho: Math.round(num(l.tamanho, 44, 90, 66)), palavras: Math.round(num(l.palavras, 1, 6, 3)) },
+      capas: (Array.isArray(j.capas) ? j.capas : []).filter((x: any) => typeof x === 'string' && /^data:image\/(jpeg|png);base64,/.test(x) && x.length < 90000).slice(0, 4),
+      musica: ['leve', 'mis', 'ten'].includes(j.musica) ? j.musica : null, roteiro: txt(j.roteiro, 1400), coord: txt(j.coord, 500), guia: String(j.guia || '').slice(0, 9000), referencias: (Array.isArray(j.referencias) ? j.referencias : []).map((x: any) => txt(x, 300)).slice(0, 8), quando: Date.now()
+    };
+    if (!ficha.roteiro) p.push('a ficha veio sem regras de roteiro'); return { ficha, problemas: p };
+  }
+  function legGenerica(t: string, idade: number, L: any) {
+    let s = L.maiusculas ? t.toUpperCase() : t; x2.save(); x2.font = fonte(L.peso, L.tamanho); x2.textBaseline = 'middle'; const ws = s.split(' '), sp = x2.measureText(' ').width, wd = ws.map(w => x2.measureText(w).width), tot = wd.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+    const k = Math.min(1, 940 / tot) * (.9 + .1 * clamp(idade / 4)), chave = L.destaque ? wd.indexOf(Math.max(...wd)) : -1, h = L.tamanho * 1.45;
+    x2.translate(W / 2, H * L.y); x2.scale(k, k);
+    if (L.caixa === 'pilula') { x2.fillStyle = L.corCaixa; x2.beginPath(); x2.roundRect(-tot / 2 - 34, -h / 2, tot + 68, h, h * .35); x2.fill(); }
+    if (L.caixa === 'faixa') { x2.fillStyle = L.corCaixa; x2.fillRect(-W / k, -h / 2, 2 * W / k, h); }
+    let x = -tot / 2; x2.lineJoin = 'round'; ws.forEach((w, i) => { if (L.contorno && L.caixa === 'nenhuma') { x2.lineWidth = L.tamanho * .16; x2.strokeStyle = L.contorno; x2.strokeText(w, x, 2); } x2.fillStyle = i === chave ? L.destaque : L.cor; x2.fillText(w, x, 2); x += wd[i] + sp; }); x2.restore();
+  }
+  function criaEstilo(F: any): Estilo {
+    const B = ESTILOS[F.base], proprio = F.base !== 'mapa' && F.base !== 'pixel';   // mapa e pixel têm desenho próprio: só a legenda, o ritmo e o roteiro mudam
+    return { id: F.id, nome: F.nome, desc: F.desc || ('Aprendido de ' + (F.referencias.length || 'alguns') + ' vídeo(s) de referência.'), palavras: F.legenda.palavras, musica: F.musica || B.musica, semVoz: B.semVoz,
+      corpo: proprio ? F.corpo : B.corpo, aprendido: true, base: F.base,
+      roteiro: `ESTILO "${F.nome}" (aprendido de vídeos de referência): ${F.roteiro} Cenas de cerca de ${F.cena.toFixed(1)} s.`,
+      transicao: (i: number) => (i === 0 ? 'corte' : F.transicoes[i % F.transicoes.length]),
+      cena: (r: any, s: any, f: number, n: number) => { if (B.cena) B.cena(r, s, f, n); if (!proprio) return; const k = clamp(f / Math.max(1, n)); r.tinta = F.efeitos.tinta; r.dof = F.efeitos.dof; r.bloom = F.efeitos.bloom; r.hand = F.camera.tremor;
+        if (F.camera.baixa) abaixa(r, .7); if (F.camera.empurra) empurra(r, F.camera.empurra * k); if (F.camera.giro) orbita(r, (k - .5) * F.camera.giro); },
+      pos1: (f: number, i: number, k: number) => { if (!proprio) { if (B.pos1) B.pos1(f, i, k); return; } const c = F.cor; filtro(`contrast(${c.contraste}) saturate(${c.saturacao}) brightness(${c.brilho})`); if (c.tinta) tinge(c.tinta, c.tintaForca); if (c.grao) grao(f, c.grao); if (c.vinheta) vinheta(c.vinheta); if (c.faixas) faixas(c.faixas); },
+      pos2: B.pos2, legenda: F.legenda.mostrar ? (t: string, idade: number) => legGenerica(t, idade, F.legenda) : () => { } } as any;
+  }
+  const FICHAS: Record<string, any> = {};
+  function registraAprendido(j: any, opc: { salvar?: boolean } = {}) {
+    const { ficha, problemas } = validaAprendido(j); if (!ficha) return { id: null, problemas };
+    let id = ficha.id; if (BASES.includes(id)) id = ficha.id = 'eu_' + id; FICHAS[id] = ficha; ESTILOS[id] = criaEstilo(ficha); COORD[id] = (COORD[ficha.base] || '') + (ficha.coord ? ' ' + ficha.coord : '');
+    if (opc.salvar !== false) try { localStorage.setItem('ssc_estilos_aprendidos', JSON.stringify(Object.values(FICHAS))); } catch (e) { problemas.push('não consegui guardar o estilo neste aparelho'); }
+    return { id, problemas };
+  }
+  function apagaAprendido(id: string) { if (!FICHAS[id]) return; delete FICHAS[id]; delete ESTILOS[id]; delete COORD[id]; if ((window as any).ESTILO_ID === id) (window as any).ESTILO_ID = 'palito'; try { localStorage.setItem('ssc_estilos_aprendidos', JSON.stringify(Object.values(FICHAS))); } catch (e) { /* nada */ } }
+  try { for (const j of JSON.parse(localStorage.getItem('ssc_estilos_aprendidos') || '[]')) registraAprendido(j, { salvar: false }); } catch (e) { /* nada guardado */ }
+  const CATEGORIA: Record<string, string> = { palito: 'historias', cinema: 'historias', blocos: 'historias', doc3d: 'historias', realista: 'explicativos', pixel: 'explicativos', mapa: 'explicativos' };
   function atual(): Estilo { return ESTILOS[(window as any).ESTILO_ID] || ESTILOS.palito; }
   // material do 3D realista (sem desenho de contorno, com brilho) e volta ao padrão nos outros
   (window as any).__PBR = false;
@@ -534,7 +587,8 @@
     legenda(t: string, idade: number, prog: number | null, f: number) { const E = atual(); if (E.legenda) { E.legenda(t, idade, prog, f); return true; } return false; },
     transicao(i: number, s: any) { return atual().transicao(i, s); }, palavras: () => atual().palavras, semVoz: () => !!atual().semVoz, musica: () => atual().musica || null,
     roteiroCtx: () => `\n\n${atual().roteiro}`, coordCtx: () => { const t = COORD[atual().id]; return t ? `\n- ESTILO DESTE VÍDEO: "${atual().nome}". ${t}` : ''; }, escolhe(id: string) { if (ESTILOS[id]) { (window as any).ESTILO_ID = id; try { localStorage.setItem('ssc_estilo', id); } catch (e) { /* nada */ } } },
-    desenhaBloco, desenhaManequim, caricatura, desenhaCinema
+    desenhaBloco, desenhaManequim, caricatura, desenhaCinema,
+    validaAprendido, registraAprendido, apagaAprendido, ficha: (id: string) => FICHAS[id] || null, aprendidos: () => Object.values(FICHAS), categoria: (id: string) => CATEGORIA[id] || (FICHAS[id] ? 'meus' : 'historias')
   };
   try { const g = localStorage.getItem('ssc_estilo'); (window as any).ESTILO_ID = g && ESTILOS[g] ? g : 'palito'; } catch (e) { (window as any).ESTILO_ID = 'palito'; }
 })();
