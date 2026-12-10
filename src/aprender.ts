@@ -73,7 +73,7 @@
     return await new Promise(ok => c.toBlob(b => ok(b!), 'image/jpeg', .82));
   }
 
-  const ESQUEMA = `{"nome":"nome curto","desc":"uma frase dizendo como o vídeo fica","base":"palito|cinema|blocos|pixel|doc3d|realista|mapa","corpo":"palito|cinema|bloco|manequim",
+  const ESQUEMA = `{"nome":"nome curto","desc":"uma frase dizendo como o vídeo fica","base":"palito|cinema|blocos|pixel|doc3d|realista|mapa","corpo":"palito|cinema|bloco|manequim|render|ps2",
  "cor":{"contraste":0.7-1.5,"saturacao":0-1.8,"brilho":0.5-1.4,"tinta":"#rrggbb ou null (tom puxado na imagem toda)","tintaForca":0-0.4,"grao":0-0.15,"vinheta":0-0.8,"faixas":0-0.12 (faixas pretas de cinema)},
  "camera":{"empurra":0-0.4 (aproxima durante a cena),"giro":0-0.3 (gira em volta),"tremor":0-0.05 (câmera na mão),"baixa":true/false},
  "efeitos":{"tinta":0-1.2 (contorno preto no cenário),"dof":0-1.5 (fundo desfocado),"bloom":0-1 (brilho das luzes)},

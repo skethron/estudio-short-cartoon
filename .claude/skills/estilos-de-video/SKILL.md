@@ -14,12 +14,12 @@ Vieram do material "Vídeos 3D em 7 estilos" (alisonbuilds.com) e foram medidos 
 | mapa | guias/02-guia-documentario.md | `desenhaMapa`, `leCena`, `camMapa` em estilos.ts; contornos em motor/mapa-dados.js |
 | pixel | guias/03-guia-explicativo-pixel.md | `ESTILOS.pixel` (painelTopo, faixa, pixeliza) |
 | blocos | guias/04-guia-historia-de-blocos.md | `desenhaBloco` + `ESTILOS.blocos` |
-| realista | guias/05-guia-3d-realista.md | `ESTILOS.realista` + ambiente/ACES em src/motor/motor3d.ts (`ambiente()`, `window.__PBR`) |
-| doc3d | guias/06-guia-documentario-3d.md | `desenhaManequim` + `ESTILOS.doc3d` |
+| realista | guias/05-guia-3d-realista.md | `desenhaRender` (pessoa 2D pintada com volume, nunca o palito) + `ESTILOS.realista` + ambiente/ACES em src/motor/motor3d.ts (`ambiente()`, `window.__PBR`) |
+| doc3d | guias/06-guia-documentario-3d.md (+ seção "Linha PS2") | `desenhaPS2` + `ps2()` + `etiquetaPS2`/`legPS2` + `ESTILOS.doc3d` |
 | cinema | guias/07-guia-cinema-2d.md | `desenhaCinema` + `ESTILOS.cinema` |
 
 ## Regras do estúdio que valem acima dos guias
-- Todo ser vivo é 2D (boneco de bloco, manequim e o personagem do cinema são desenhos 2D). Cenário e objetos são 3D. Se um guia pedir pessoa 3D, não faça.
+- Todo ser vivo é 2D (boneco de bloco, manequim, polígonos do PS2, pessoa pintada do realista e o personagem do cinema são desenhos 2D). Cenário e objetos são 3D. Se um guia pedir pessoa 3D, não faça.
 - NÃO mexa nas características do boneco palito (desenho, proporção, cabeça, enquadramento) sem o usuário pedir.
 - O coordenador recebe o que é normal em cada estilo (`COORD` em estilos.ts); estilo novo precisa de uma linha lá.
 - Teste: testes/estilos.cjs (folhas em testes/estilos-saida/). Olhe as folhas e passe pelo crítico antes de mostrar.

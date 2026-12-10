@@ -23,7 +23,7 @@ const IDS = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa']
   const pg = await ctx.newPage(), erros = []; pg.on('pageerror', e => erros.push(e.message));
   await pg.goto(URL); await pg.waitForFunction(() => !document.getElementById('carregando') && QUADROS > 0 && window.ESTILOS, null, { timeout: 120000 });
   const lista = await pg.evaluate(() => Object.keys(ESTILOS.lista)); t('os 7 estilos existem', () => assert.deepEqual(IDS.filter(i => !lista.includes(i)), []));
-  const chips = await pg.$$eval('#estilos button', bs => bs.length); t('seletor "Estilo do vídeo" com 7 botões', () => assert.equal(chips, 7));
+  const chips = await pg.$$eval('#estilos .estcard', bs => bs.length); t('seletor "Estilo do vídeo" com 7 cartões', () => assert.equal(chips, 7));
   const res = {};
   for (const id of IDS) { if (process.env.SO && !process.env.SO.split(',').includes(id)) continue;
     const d = await pg.evaluate(async ([id, cenas]) => {

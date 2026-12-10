@@ -135,3 +135,12 @@ Não há legenda acompanhando a fala. O texto na tela é pouco e informativo: lu
 ## 14. O pedido da crítica
 
 Depois da primeira versão, peça a um segundo agente que veja só os quadros (não o código) e liste o que não faz sentido: objetos e membros que se atravessam, mãos que não encostam, figuras flutuando, etiquetas sobre rostos, plano que não combina com a fala. Corrija ponto por ponto e renderize de novo.
+
+
+## Linha PS2 (pedido do dono, dez/2026: substitui o manequim cinza)
+
+O documentário escuro agora segue a linha dos jogos 3D de PlayStation 2 (cena de abertura de jogo), mantendo o roteiro de reconstituição:
+- Imagem: feita em 288x512 e ampliada sem suavizar (serrilhado), cor de 15 bits (5 por canal) com pontilhado ordenado 4x4, linhas de vídeo leves (7%).
+- Cena: neblina cinza fechando o fundo (~15 m), sem profundidade de campo, sem traço de tinta, brilho estourado nas lâmpadas, câmera de jogo (fov 44) que anda devagar e gira pouco.
+- Personagens: 2D de polígonos chapados, 3 faces por parte (luz, meio, sombra), sombra de bolha no chão, rosto de textura simples (olhos e boca em blocos). Nunca pessoa 3D.
+- Texto: local e data batidos à máquina (Courier, com cursor) no alto; legenda branca com sombra dura dentro da faixa preta de baixo; troca de plano por dissolve.

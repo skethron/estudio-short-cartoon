@@ -267,6 +267,309 @@
         pts.slice(1).forEach(p => c.lineTo(p[0], p[1])); c.lineWidth = lw; c.strokeStyle = cor; c.lineCap = 'round'; c.stroke(); };
     const semente = (o) => { const s = String(o.color || '') + (o.hair || '') + (o.style || '') + (o.skin || '') + (o.detail || ''); let h = 7; for (let i = 0; i < s.length; i++)
         h = (h * 31 + s.charCodeAt(i)) >>> 0; return h; };
+    // ================= PERSONAGEM DO 3D REALISTA: pintura 2D com volume (cara de filme de animação em 3D, mas é desenho) =================
+    // Sem contorno; cada parte tem luz de cima à esquerda, sombra suave embaixo à direita e um brilho de borda; proporção mais adulta
+    // (cabeça = 1/5 do corpo), olhos com íris e reflexo, nariz e boca pintados com sombra. Continua 2D (regra do estúdio).
+    const clareia = (h, k) => mistura(h, '#ffffff', k), escurece = (h, k) => mistura(h, '#10121c', k);
+    function volume(c, path, cor, x0, y0, x1, y1, brilho = .22) {
+        const g = c.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, clareia(cor, brilho));
+        g.addColorStop(.45, cor);
+        g.addColorStop(1, escurece(cor, .42));
+        c.beginPath();
+        path();
+        c.fillStyle = g;
+        c.fill();
+        c.save();
+        c.beginPath();
+        path();
+        c.clip();
+        const r = c.createRadialGradient(x0 + (x1 - x0) * .3, y0 + (y1 - y0) * .25, 2, x0 + (x1 - x0) * .3, y0 + (y1 - y0) * .25, Math.hypot(x1 - x0, y1 - y0) * .45);
+        r.addColorStop(0, 'rgba(255,255,255,.16)');
+        r.addColorStop(1, 'rgba(255,255,255,0)');
+        c.fillStyle = r;
+        c.fillRect(x0 - 20, y0 - 20, x1 - x0 + 40, y1 - y0 + 40);
+        c.globalCompositeOperation = 'source-atop';
+        c.beginPath();
+        path();
+        c.lineWidth = 7;
+        c.strokeStyle = 'rgba(255,236,214,.22)';
+        c.translate(-3, -3);
+        c.stroke();
+        c.restore();
+    }
+    function membro(c, pts, r0, r1, cor) {
+        const xs = pts.map(p => p[0]), x0 = Math.min(...xs) - r0, x1 = Math.max(...xs) + r0, lw = r0 + r1;
+        const linha = (dx) => { c.beginPath(); c.moveTo(pts[0][0] + dx, pts[0][1]); pts.slice(1).forEach(p => c.lineTo(p[0] + dx, p[1])); };
+        c.save();
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        const g = c.createLinearGradient(x0, 0, x1, 0);
+        g.addColorStop(0, clareia(cor, .2));
+        g.addColorStop(.5, cor);
+        g.addColorStop(1, escurece(cor, .4));
+        linha(0);
+        c.lineWidth = lw;
+        c.strokeStyle = g;
+        c.stroke();
+        linha(-lw * .2);
+        c.lineWidth = lw * .22;
+        c.strokeStyle = 'rgba(255,240,220,.13)';
+        c.stroke();
+        c.restore();
+    }
+    function desenhaRender(c, o) {
+        c.save();
+        const w = o.walk, K = o.sitK != null ? clamp(o.sitK) : o.sit ? 1 : 0, A = o.walkAmp ?? 1;
+        const fem = !!(o.dress || /longo|coque/.test(o.style || '')), pele = o.skin || '#e9bd98', roupa = o.color || '#3d6fb6', calca = o.calca || mistura(roupa, '#20263a', .6), cab = o.hair || '#4a2c1c';
+        const desce = K * 150, bob = w == null ? 0 : (3 - 3 * Math.cos(2 * w)) * A, br = o.t == null ? 0 : Math.sin(o.t * Math.PI * 2 / 80) * 2;
+        // sombra de contato no chão
+        const gs = c.createRadialGradient(300, 968, 4, 300, 968, 150);
+        gs.addColorStop(0, 'rgba(0,0,0,.28)');
+        gs.addColorStop(1, 'rgba(0,0,0,0)');
+        c.fillStyle = gs;
+        c.beginPath();
+        c.ellipse(300, 968, 150, 22, 0, 0, 7);
+        c.fill();
+        const quad = 610 + desce;
+        for (const [i, x] of [[0, 270], [1, 330]]) {
+            const fase = w == null ? 0 : Math.sin(w + (i ? Math.PI : 0)), pe = [x + (i ? 4 : -4) + fase * 44 * A, 952 - Math.max(0, -fase) * 24 * A * (w == null ? 0 : 1)];
+            const joelho = K > .05 ? [x + (i ? 1 : -1) * 10 + 70 * K, quad + 10] : [(x + pe[0]) / 2 + (w == null ? 0 : 6), 790];
+            const pe2 = K > .05 ? [joelho[0] + 6, Math.max(joelho[1] + 130, pe[1] - 10)] : pe;
+            if (o.dress && K < .3)
+                membro(c, [[x, 760], pe2], 20, 16, pele);
+            else
+                membro(c, [[x, quad], joelho, pe2], 40, 28, calca);
+            volume(c, () => c.ellipse(pe2[0] + 10, pe2[1] + 8, 40, 20, 0, 0, 7), '#3b2f2a', pe2[0] - 30, pe2[1] - 12, pe2[0] + 50, pe2[1] + 28, .3);
+        }
+        c.translate(0, desce * .9 - bob - br * .4);
+        const mao = (h, lado) => {
+            const pal = [lado < 0 ? 226 : 374, 532], alvo = h || [lado < 0 ? 196 : 404, 700], v = [alvo[0] - pal[0], alvo[1] - pal[1]], L = Math.hypot(v[0], v[1]) || 1, k = Math.min(1.3, 270 / L);
+            return [clamp(300 + lado * 92 + v[0] * k, 40, 560), clamp(410 + v[1] * k, 140, 930)];
+        };
+        const braco = (lado, m) => {
+            const ox = 300 + lado * 92, cot = [(ox + m[0]) / 2 + lado * 16, (410 + m[1]) / 2 + 12];
+            membro(c, [[ox, 412], cot, m], 30, 22, roupa);
+            volume(c, () => c.ellipse(m[0], m[1] + 10, 21, 25, 0, 0, 7), pele, m[0] - 21, m[1] - 15, m[0] + 21, m[1] + 35, .3);
+        };
+        const mL = mao(o.armL, -1), mR = mao(o.armR, 1);
+        if (/longo/.test(o.style || '') && !o.back)
+            volume(c, () => { c.moveTo(214, 200); c.quadraticCurveTo(212, 100, 300, 96); c.quadraticCurveTo(388, 100, 386, 200); c.lineTo(392, 470); c.quadraticCurveTo(300, 492, 208, 470); c.closePath(); }, cab, 208, 96, 392, 492);
+        braco(-1, mL);
+        const tronco = () => {
+            if (o.dress) {
+                c.moveTo(222, 396);
+                c.quadraticCurveTo(300, 380, 378, 396);
+                c.quadraticCurveTo(388, 480, 372, 560);
+                c.lineTo(410, 800);
+                c.quadraticCurveTo(300, 820, 190, 800);
+                c.lineTo(228, 560);
+                c.quadraticCurveTo(212, 480, 222, 396);
+                c.closePath();
+            }
+            else {
+                c.moveTo(214, 404);
+                c.quadraticCurveTo(300, 380, 386, 404);
+                c.quadraticCurveTo(396, 520, 378, 636);
+                c.quadraticCurveTo(300, 650, 222, 636);
+                c.quadraticCurveTo(204, 520, 214, 404);
+                c.closePath();
+            }
+        };
+        volume(c, tronco, roupa, 204, 380, 396, 660);
+        if (!o.back) {
+            c.save();
+            c.beginPath();
+            tronco();
+            c.clip();
+            c.fillStyle = 'rgba(0,0,0,.16)';
+            c.beginPath();
+            c.ellipse(300, 404, 46, 22, 0, 0, 7);
+            c.fill();
+            c.restore();
+        } // sombra do pescoço no peito
+        braco(1, mR);
+        if (o.hold)
+            o.hold(c, mR[0], mR[1]);
+        // cabeça
+        c.translate(300, 380);
+        c.rotate(o.tilt || 0);
+        c.translate(-300, -380);
+        const t = (o.turn || 0) * 26;
+        volume(c, () => c.roundRect(276, 318, 48, 80, 18), escurece(pele, .12), 276, 318, 324, 398);
+        const cx = 300 + t * .2, cy = 236, rx = 92, ry = 112;
+        const cabeca = () => { c.moveTo(cx - rx, cy - 10); c.bezierCurveTo(cx - rx, cy - ry * 1.05, cx + rx, cy - ry * 1.05, cx + rx, cy - 10); c.bezierCurveTo(cx + rx, cy + ry * .7, cx + 40, cy + ry, cx, cy + ry); c.bezierCurveTo(cx - 40, cy + ry, cx - rx, cy + ry * .7, cx - rx, cy - 10); c.closePath(); };
+        if (!o.back)
+            for (const d of [-1, 1])
+                volume(c, () => c.ellipse(cx + d * (rx + 2) - t * .25, cy + 14, 16, 26, 0, 0, 7), pele, cx + d * rx - 18, cy - 12, cx + d * rx + 18, cy + 40, .2);
+        volume(c, cabeca, o.back ? cab : pele, cx - rx, cy - ry, cx + rx, cy + ry, .2);
+        if (o.back) {
+            c.restore();
+            return;
+        }
+        const sty = o.style || 'curto';
+        if (sty !== 'careca')
+            volume(c, () => { c.moveTo(cx - rx - 6, cy + 6); c.bezierCurveTo(cx - rx - 12, cy - ry * 1.2, cx + rx + 12, cy - ry * 1.2, cx + rx + 6, cy + 6); c.quadraticCurveTo(cx + rx - 10, cy - 60, cx + 30 + t, cy - 66); c.quadraticCurveTo(cx - 10 + t, cy - 40, cx - 60 + t, cy - 70); c.quadraticCurveTo(cx - rx + 4, cy - 60, cx - rx - 6, cy + 6); c.closePath(); }, cab, cx - rx, cy - ry, cx + rx, cy, .3);
+        // rosto
+        const face = o.face || 'neutro', lid = o.lid ?? 1, susto = /susto|surpres|maravilh|chocad|medo/.test(face), riso = /riso|euforia|contente|sorriso|gargalhada|empolgad|feliz/.test(face), bravo = /bravo|furios|raiva/.test(face), triste = /triste|chor|preocup|sono/.test(face);
+        const ey = cy + 6, fala = o.talk != null && Math.floor(o.talk / 3) % 2;
+        for (const d of [-1, 1]) {
+            const ex = cx + t + d * 36;
+            c.fillStyle = '#f7f3ee';
+            c.beginPath();
+            c.ellipse(ex, ey, 17, 13 * (susto ? 1.3 : 1) * lid, 0, 0, 7);
+            c.fill();
+            c.fillStyle = '#5a3d2a';
+            c.beginPath();
+            c.arc(ex + t * .12, ey + 1, 9.5 * Math.min(1, lid + .3), 0, 7);
+            c.fill();
+            c.fillStyle = '#120c0a';
+            c.beginPath();
+            c.arc(ex + t * .12, ey + 1, 4.6, 0, 7);
+            c.fill();
+            c.fillStyle = 'rgba(255,255,255,.9)';
+            c.beginPath();
+            c.arc(ex + t * .12 - 3.5, ey - 3, 2.6, 0, 7);
+            c.fill();
+            c.fillStyle = escurece(pele, .25);
+            c.beginPath();
+            c.ellipse(ex, ey - 12 * lid, 19, 6, 0, Math.PI, 0);
+            c.fill(); // pálpebra
+            c.strokeStyle = escurece(cab, .1);
+            c.lineWidth = 7;
+            c.lineCap = 'round';
+            c.beginPath();
+            const ty = ey - 30 - (susto ? 8 : 0);
+            c.moveTo(ex - 18, ty + (bravo ? -d * 6 : triste ? d * 6 : 0));
+            c.quadraticCurveTo(ex, ty - 6, ex + 18, ty + (bravo ? d * 6 : triste ? -d * 6 : 0));
+            c.stroke();
+        }
+        c.fillStyle = 'rgba(80,30,20,.16)';
+        c.beginPath();
+        c.ellipse(cx + t + 6, ey + 42, 13, 9, 0, 0, 7);
+        c.fill(); // sombra do nariz
+        c.fillStyle = clareia(pele, .3);
+        c.beginPath();
+        c.ellipse(cx + t - 3, ey + 30, 5, 9, 0, 0, 7);
+        c.fill();
+        for (const d of [-1, 1]) {
+            c.fillStyle = 'rgba(230,110,100,.18)';
+            c.beginPath();
+            c.ellipse(cx + t + d * 52, ey + 40, 18, 11, 0, 0, 7);
+            c.fill();
+        }
+        const my = ey + 70;
+        c.fillStyle = '#6a2a26';
+        if (susto || fala) {
+            c.beginPath();
+            c.ellipse(cx + t, my, 15, susto ? 16 : 10, 0, 0, 7);
+            c.fill();
+        }
+        else if (riso) {
+            c.beginPath();
+            c.moveTo(cx + t - 26, my - 6);
+            c.quadraticCurveTo(cx + t, my + 22, cx + t + 26, my - 6);
+            c.quadraticCurveTo(cx + t, my + 4, cx + t - 26, my - 6);
+            c.fill();
+        }
+        else {
+            c.strokeStyle = '#7a3a32';
+            c.lineWidth = 5;
+            c.lineCap = 'round';
+            c.beginPath();
+            c.moveTo(cx + t - 16, my);
+            c.quadraticCurveTo(cx + t, my + (triste ? -6 : 3), cx + t + 16, my);
+            c.stroke();
+        }
+        c.restore();
+    }
+    // ================= PERSONAGEM DO DOCUMENTÁRIO PS2: polígonos chapados (cara de jogo 3D de PlayStation 2, mas desenhado em 2D) =================
+    // Cada parte é um prisma de poucos lados: face da luz, face do meio e face da sombra, sem contorno e sem degradê. Rosto de textura
+    // simples (olhos e boca em blocos). Continua 2D (regra do estúdio).
+    function poli(c, pts, cor) { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); for (const p of pts.slice(1))
+        c.lineTo(p[0], p[1]); c.closePath(); c.fillStyle = cor; c.fill(); c.lineWidth = 1.2; c.strokeStyle = cor; c.stroke(); }
+    function prisma(c, a, b, ra, rb, cor) {
+        const ang = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2, ca = Math.cos(ang), sa = Math.sin(ang), P = (p, r, k) => [p[0] + ca * r * k, p[1] + sa * r * k];
+        poli(c, [P(a, ra, -1), P(b, rb, -1), P(b, rb, -.25), P(a, ra, -.25)], clareia(cor, .18));
+        poli(c, [P(a, ra, -.25), P(b, rb, -.25), P(b, rb, .45), P(a, ra, .45)], cor);
+        poli(c, [P(a, ra, .45), P(b, rb, .45), P(b, rb, 1), P(a, ra, 1)], escurece(cor, .45));
+        poli(c, [P(b, rb, -1), P(b, rb, 1), [b[0] + (b[0] - a[0]) * .08, b[1] + (b[1] - a[1]) * .08]], escurece(cor, .2)); // ponta fechada
+    }
+    function desenhaPS2(c, o) {
+        c.save();
+        const w = o.walk, K = o.sitK != null ? clamp(o.sitK) : o.sit ? 1 : 0, A = o.walkAmp ?? 1;
+        const pele = o.skin || '#c99c7c', roupa = mistura(o.color || '#4a5a7a', '#3a3f4a', .35), calca = o.calca ? mistura(o.calca, '#2a2d36', .3) : '#2e3340', cab = o.hair || '#2a1e18';
+        const desce = K * 150, bob = w == null ? 0 : (3 - 3 * Math.cos(2 * w)) * A;
+        poli(c, [[190, 972], [410, 972], [370, 952], [230, 952]], 'rgba(0,0,0,.35)'); // sombra chapada (blob de jogo)
+        const quad = 610 + desce;
+        for (const [i, x] of [[0, 268], [1, 332]]) {
+            const fase = w == null ? 0 : Math.sin(w + (i ? Math.PI : 0)), pe = [x + fase * 44 * A, 948 - Math.max(0, -fase) * 22 * A * (w == null ? 0 : 1)];
+            const joelho = K > .05 ? [x + 70 * K, quad + 10] : [(x + pe[0]) / 2, 790], pe2 = K > .05 ? [joelho[0] + 4, Math.max(joelho[1] + 130, pe[1] - 10)] : pe;
+            prisma(c, [x, quad], joelho, 40, 30, calca);
+            prisma(c, joelho, pe2, 30, 24, calca);
+            poli(c, [[pe2[0] - 26, pe2[1] - 6], [pe2[0] + 44, pe2[1] - 2], [pe2[0] + 50, pe2[1] + 20], [pe2[0] - 28, pe2[1] + 20]], '#1d1a1a');
+            poli(c, [[pe2[0] - 26, pe2[1] - 6], [pe2[0] + 44, pe2[1] - 2], [pe2[0] + 30, pe2[1] - 14], [pe2[0] - 18, pe2[1] - 16]], '#3a3434');
+        }
+        c.translate(0, desce * .9 - bob);
+        const mao = (h, lado) => {
+            const pal = [lado < 0 ? 226 : 374, 532], alvo = h || [lado < 0 ? 200 : 400, 700], v = [alvo[0] - pal[0], alvo[1] - pal[1]], L = Math.hypot(v[0], v[1]) || 1, k = Math.min(1.3, 270 / L);
+            return [clamp(300 + lado * 96 + v[0] * k, 40, 560), clamp(414 + v[1] * k, 140, 930)];
+        };
+        const braco = (lado, m) => {
+            const ox = 300 + lado * 96, cot = [(ox + m[0]) / 2 + lado * 14, (414 + m[1]) / 2 + 10];
+            prisma(c, [ox, 414], cot, 32, 26, roupa);
+            prisma(c, cot, m, 26, 20, roupa);
+            poli(c, [[m[0] - 18, m[1] - 4], [m[0] + 18, m[1] - 4], [m[0] + 14, m[1] + 30], [m[0] - 14, m[1] + 30]], pele);
+            poli(c, [[m[0] + 4, m[1] - 4], [m[0] + 18, m[1] - 4], [m[0] + 14, m[1] + 30], [m[0] + 2, m[1] + 30]], escurece(pele, .35));
+        };
+        const mL = mao(o.armL, -1), mR = mao(o.armR, 1);
+        braco(-1, mL);
+        // tronco: 3 faces (peito com luz, meio, lado em sombra) e um cinto
+        poli(c, [[204, 400], [262, 386], [256, 640], [218, 632]], clareia(roupa, .16));
+        poli(c, [[262, 386], [338, 386], [344, 644], [256, 644]], roupa);
+        poli(c, [[338, 386], [396, 400], [382, 632], [344, 644]], escurece(roupa, .45));
+        poli(c, [[218, 616], [382, 616], [380, 648], [220, 648]], '#1f1c1c');
+        braco(1, mR);
+        if (o.hold)
+            o.hold(c, mR[0], mR[1]);
+        c.translate(300, 380);
+        c.rotate(o.tilt || 0);
+        c.translate(-300, -380);
+        const t = (o.turn || 0) * 22, cx = 300 + t * .3;
+        prisma(c, [300, 400], [300, 320], 26, 24, escurece(pele, .1));
+        // cabeça: octógono em 3 faces + queixo
+        const H8 = [[cx - 78, 150], [cx - 40, 118], [cx + 40, 118], [cx + 78, 150], [cx + 82, 250], [cx + 50, 318], [cx - 50, 318], [cx - 82, 250]];
+        if (/longo/.test(o.style || '')) {
+            poli(c, [[cx - 90, 150], [cx - 62, 150], [cx - 66, 300], [cx - 80, 420], [cx - 104, 400]], cab);
+            poli(c, [[cx + 62, 150], [cx + 90, 150], [cx + 104, 400], [cx + 80, 420], [cx + 66, 300]], escurece(cab, .35));
+        }
+        if (o.back) {
+            poli(c, H8, cab);
+            poli(c, [H8[2], H8[3], H8[4], H8[5], [cx + 10, 318], [cx + 10, 118]], escurece(cab, .35));
+            c.restore();
+            return;
+        }
+        poli(c, [H8[0], H8[1], [cx - 20 + t, 118], [cx - 22 + t, 318], H8[6], H8[7]], clareia(pele, .12));
+        poli(c, [[cx - 20 + t, 118], [cx + 36 + t * .6, 118], [cx + 34 + t * .6, 318], [cx - 22 + t, 318]], pele);
+        poli(c, [[cx + 36 + t * .6, 118], H8[2], H8[3], H8[4], H8[5], [cx + 34 + t * .6, 318]], escurece(pele, .4));
+        poli(c, [[cx - 50, 318], [cx + 50, 318], [cx + 26, 336], [cx - 26, 336]], escurece(pele, .5));
+        // cabelo: tampa de polígonos
+        if ((o.style || '') !== 'careca') {
+            poli(c, [[cx - 86, 200], [cx - 84, 140], [cx - 44, 104], [cx + 44, 104], [cx + 84, 140], [cx + 86, 200], [cx + 64, 160], [cx - 64, 160]], cab);
+            poli(c, [[cx + 10, 104], [cx + 44, 104], [cx + 84, 140], [cx + 86, 200], [cx + 64, 160], [cx + 10, 150]], escurece(cab, .35));
+        }
+        // rosto de textura simples
+        const face = o.face || 'neutro', susto = /susto|surpres|chocad|medo/.test(face), fala = o.talk != null && Math.floor(o.talk / 3) % 2, lid = o.lid ?? 1;
+        c.fillStyle = 'rgba(40,20,16,.35)';
+        c.fillRect(cx + t - 58, 180, 116, 12); // sombra da sobrancelha
+        c.fillStyle = '#1a1210';
+        for (const d of [-1, 1])
+            c.fillRect(cx + t + d * 30 - 10, 204 - (susto ? 3 : 0), 20, Math.max(3, (susto ? 14 : 9) * lid));
+        poli(c, [[cx + t - 4, 214], [cx + t + 10, 262], [cx + t - 8, 266]], escurece(pele, .28));
+        c.fillStyle = '#4a2420';
+        c.fillRect(cx + t - 20, 286, 40, susto || fala ? 12 : 5);
+        c.restore();
+    }
     function desenhaCinema(c, o) {
         c.save();
         const w = o.walk, K = o.sitK != null ? clamp(o.sitK) : o.sit ? 1 : 0, A = o.walkAmp ?? 1, sd = semente(o), rs = (k) => R(sd % 997, k);
@@ -579,6 +882,10 @@
             return desenhaBloco(c, o);
         if (E.corpo === 'manequim')
             return desenhaManequim(c, o);
+        if (E.corpo === 'render' && !o.traje && !o.capacete && !o.capMoto)
+            return desenhaRender(c, o);
+        if (E.corpo === 'ps2' && !o.traje && !o.capacete && !o.capMoto)
+            return desenhaPS2(c, o);
         if (E.corpo === 'cinema' && !o.traje && !o.capacete && !o.capMoto)
             return desenhaCinema(c, o); // astronauta e piloto de capacete ficam no desenho de sempre
         _dc(c, o);
@@ -760,6 +1067,70 @@
         x2.font = '700 18px monospace';
         x2.fillText('SEÇÃO', 732, y + 18);
         x2.fillText(`${i + 1}/${n}`, 732, y + 46);
+        x2.restore();
+    }
+    // ================= ACABAMENTO DE JOGO PS2 (documentário escuro) =================
+    // baixa resolução (288x512) ampliada sem suavizar = serrilhado; cor de 15 bits (5 por canal) com pontilhado ordenado; linhas de vídeo leves
+    const P2 = mk(288, 512), p2 = P2.getContext('2d', { willReadFrequently: true });
+    function ps2() {
+        p2.imageSmoothingEnabled = true;
+        p2.drawImage(out, 0, 0, 288, 512);
+        const d = p2.getImageData(0, 0, 288, 512), a = d.data, q = 255 / 31;
+        for (let y = 0; y < 512; y++)
+            for (let x = 0; x < 288; x++) {
+                const i = (y * 288 + x) * 4, b = BAYER[(y & 3) * 4 + (x & 3)] * q * 1.6;
+                a[i] = Math.round(clamp((a[i] + b) / q, 0, 31)) * q;
+                a[i + 1] = Math.round(clamp((a[i + 1] + b) / q, 0, 31)) * q;
+                a[i + 2] = Math.round(clamp((a[i + 2] + b) / q, 0, 31)) * q;
+            }
+        p2.putImageData(d, 0, 0);
+        x2.save();
+        x2.imageSmoothingEnabled = false;
+        x2.globalCompositeOperation = 'copy';
+        x2.drawImage(P2, 0, 0, W, H);
+        x2.restore();
+        x2.save();
+        x2.fillStyle = 'rgba(0,0,0,.07)';
+        for (let y = 0; y < H; y += 4)
+            x2.fillRect(0, y, W, 2);
+        x2.restore();
+    }
+    function etiquetaPS2(txt, idade) {
+        if (!txt)
+            return;
+        const [l1, ...rest] = txt.split(/[,—–-]\s*/), l2 = rest.join(', '), x = W * .07, y = H * .085 + 110, letras = Math.max(0, Math.floor(idade / 1.6));
+        x2.save();
+        x2.textBaseline = 'alphabetic';
+        x2.shadowColor = 'rgba(0,0,0,.9)';
+        x2.shadowOffsetX = 3;
+        x2.shadowOffsetY = 3;
+        x2.shadowBlur = 0;
+        x2.fillStyle = '#e8e4d8';
+        x2.font = `700 ${Math.round(H * .034)}px "Courier New",Courier,monospace`;
+        x2.fillText(l1.toUpperCase().slice(0, letras), x, y);
+        if (l2) {
+            x2.font = `400 ${Math.round(H * .027)}px "Courier New",Courier,monospace`;
+            x2.fillStyle = 'rgba(232,228,216,.85)';
+            x2.fillText(l2.slice(0, Math.max(0, letras - l1.length - 2)), x, y + H * .045);
+        }
+        if (letras < l1.length + l2.length + 2 && Math.floor(idade / 8) % 2 === 0) {
+            x2.fillStyle = '#e8e4d8';
+            x2.fillRect(x + x2.measureText(l1.toUpperCase().slice(0, letras)).width + 6, y - H * .028, H * .016, H * .03);
+        }
+        x2.restore();
+    }
+    function legPS2(t) {
+        x2.save();
+        x2.font = `600 52px Arial,"Helvetica Neue",sans-serif`;
+        x2.textAlign = 'center';
+        x2.textBaseline = 'middle';
+        const k = encaixa(t, 980);
+        x2.translate(W / 2, H * (1 - .085 / 2));
+        x2.scale(k, k);
+        x2.fillStyle = '#000';
+        x2.fillText(t, 3, 3);
+        x2.fillStyle = '#f2f2ee';
+        x2.fillText(t, 0, 0);
         x2.restore();
     }
     // ================= ETIQUETA DE LUGAR E DATA (documentário 3D) =================
@@ -1451,38 +1822,39 @@
                 }
             },
             pos2: () => pixeliza() },
-        doc3d: { id: 'doc3d', nome: 'Documentário 3D escuro', corpo: 'manequim', palavras: 3, musica: 'mis', desc: 'Reconstituição escura e séria: poucos pontos de luz colorida (âmbar e azul), câmera lenta e constante, fundo desfocado, faixas pretas de cinema, manequins cinza sem rosto (2D), etiqueta de lugar e data, sem legenda.',
-            roteiro: 'ESTILO "documentário 3D escuro": reconstituição séria de um fato real, no presente do indicativo, frases curtas e sem adjetivo de enfeite ("Uma casa vira empresa. O grupo cava. O dinheiro sai."). Abre dentro de uma cena, com LUGAR e DATA no campo placa da primeira cena (ex.: "Londres, 1888"). Ordem: lugar e data, quem (em ação), como (detalhe), o momento principal, o resultado com o número mais forte por último. Use pessoas genéricas (sem nome de pessoa real). Cenas de 2 a 6 s, à noite ou em interiores escuros. Só fatos com fonte.',
-            transicao: () => 'corte',
+        doc3d: { id: 'doc3d', nome: 'Documentário escuro (jogo PS2)', corpo: 'ps2', palavras: 3, musica: 'mis', desc: 'Reconstituição séria com cara de cena de jogo 3D de PlayStation 2: imagem em baixa resolução com serrilhado, cor de 15 bits com pontilhado, neblina cinza fechando o fundo, brilho estourado nas luzes, personagens 2D de polígonos chapados, faixas pretas de cutscene, local e data batidos à máquina e legenda branca na faixa de baixo.',
+            roteiro: 'ESTILO "documentário escuro de jogo PS2": reconstituição séria de um fato real, contada como a cena de abertura de um jogo, no presente do indicativo, frases curtas e sem adjetivo de enfeite ("Uma casa vira empresa. O grupo cava. O dinheiro sai."). Abre dentro de uma cena, com LUGAR e DATA no campo placa da primeira cena (ex.: "Londres, 1888"). Ordem: lugar e data, quem (em ação), como (detalhe), o momento principal, o resultado com o número mais forte por último. Use pessoas genéricas (sem nome de pessoa real). Cenas de 2 a 6 s, à noite, na neblina ou em interiores escuros. Só fatos com fonte.',
+            transicao: (i) => i === 0 ? 'corte' : 'dissolve',
             cena: (r, s, f, n) => {
                 const k = clamp(f / Math.max(1, n)), a = r.cam ? r.cam.at : [0, 1, 0];
                 r.signs = []; // a placa vira a etiqueta de lugar e data (não aparece duas vezes)
-                r.sky = ['#020304', '#05080C'];
-                r.fog = '#05080c';
-                r.fogDist = 26;
-                r.amb = '#1d2230';
-                r.sun = '#4a4038';
-                r.sombraSol = .9;
-                r.bloom = .55;
-                r.dof = .9;
-                r.tinta = (r.tinta ?? EFEITOS.tinta) * .2;
-                r.hand = .004;
-                r.vinheta = 'rgba(0,0,0,.75)';
+                r.sky = ['#2a2e33', '#14171b'];
+                r.fog = '#262a2f';
+                r.fogDist = 15;
+                r.amb = '#3a3f4a';
+                r.sun = '#6a6458';
+                r.sombraSol = .75;
+                r.bloom = .5;
+                r.dof = 0;
+                r.tinta = 0;
+                r.borda3d = 0;
+                r.hand = 0;
+                r.vinheta = 'rgba(0,0,0,.55)';
                 r.particles = null;
-                r.rim = { c: '#58CFE4', lado: 1 };
+                r.rim = null;
                 const quente = [a[0] - 1.3, 2.1, a[2] + .4], fria = [a[0] + 1.8, 2.6, a[2] - 2.2];
-                r.lights = [{ p: quente, c: '#FFA24A' }, { p: fria, c: '#58CFE4' }];
-                (r.glows || (r.glows = [])).push({ p: quente, r: .45, c: '#FFA24A' }, { p: fria, r: .35, c: '#58CFE4' });
+                r.lights = [{ p: quente, c: '#FFB060' }, { p: fria, c: '#8fb8d8' }];
+                (r.glows || (r.glows = [])).push({ p: quente, r: .55, c: '#FFB060' }, { p: fria, r: .4, c: '#8fb8d8' });
                 (r.near || (r.near = [])).push({ m: 'sph', p: quente, s: [.16, .16, .16], c: '#ffd9a0', glow: true }, { m: 'cyl', p: [quente[0], quente[1] / 2, quente[2]], s: [.05, quente[1], .05], c: '#202024' });
                 if (r.cam)
-                    r.cam = { ...r.cam, fov: 32 };
-                empurra(r, .16 * k);
-                abaixa(r, .85);
+                    r.cam = { ...r.cam, fov: 44 };
+                empurra(r, .1 * k);
+                orbita(r, (k - .5) * .06);
             },
-            pos1: (f, i) => { filtro(`contrast(1.15) saturate(.92) brightness(${(.78 * clamp(40 / brilhoMedio(), .3, 1)).toFixed(3)})`); grao(f, .06); faixas(.085); const s = CENAS[i]; if (s && s.placa)
-                etiquetaDoc(String(s.placa), f - N[i]); },
-            legenda: () => { } },
-        realista: { id: 'realista', nome: '3D realista (pergunta)', corpo: 'palito', palavras: 4, pbr: true, desc: 'Responde uma pergunta ("e se...?", "quanto...?") com cara de render de estúdio: materiais com brilho, sem contorno, fundo bem desfocado, câmera que nunca para e troca de assunto num chicote, legenda branca pequena a 78% da altura.',
+            pos1: (f, i) => { filtro(`contrast(1.12) saturate(.78) sepia(.12) brightness(${(.9 * clamp(70 / brilhoMedio(), .35, 1.1)).toFixed(3)})`); ps2(); faixas(.085); const s = CENAS[i]; if (s && s.placa)
+                etiquetaPS2(String(s.placa), f - N[i]); },
+            legenda: t => legPS2(t) },
+        realista: { id: 'realista', nome: '3D realista (pergunta)', corpo: 'render', palavras: 4, pbr: true, desc: 'Responde uma pergunta ("e se...?", "quanto...?") com cara de render de estúdio: personagens 2D pintados com volume (luz, sombra suave e olhos com reflexo, proporção adulta), materiais com brilho, sem contorno, fundo bem desfocado, câmera que nunca para e troca de assunto num chicote, legenda branca pequena a 78% da altura.',
             roteiro: 'ESTILO "3D realista que responde uma pergunta": UMA pergunta só ("E se você...", "Quanto pesa...", "O que acontece se..."), respondida com imagem. Começa na ação, sem apresentação. Uma ideia por frase, e cada frase tem um objeto na tela que a mostra. O número principal vai no campo placa da cena em que é falado. Narrador calmo e seco, sem pausa: 20 a 22 palavras a cada 8 s. Cenas de 0,7 a 1,5 s, alternando perto e longe. Diga "cerca de" quando for estimativa; todo número com fonte.',
             transicao: i => i === 0 ? 'corte' : 'chicote', legenda: t => legRealista(t),
             cena: (r, s, f, n) => { const k = clamp(f / Math.max(1, n)); r.tinta = 0; r.borda3d = .12; r.dof = 1.1; r.bloom = .2; r.vinheta = 'rgba(0,0,0,.28)'; r.hand = .01; r.sombraSol = .55; orbita(r, (k - .5) * .12); empurra(r, .1 * k); },
@@ -1497,8 +1869,8 @@
     const COORD = {
         cinema: 'Os personagens são ilustração 2D de traço fino, com cabeça grande, mandíbula larga, nariz grande, bochecha vermelha, barba em tiques e sombra chapada de um lado: esse é o visual certo, não é deformação. Legenda amarela.',
         blocos: 'Os personagens são bonecos de BLOCO (caixas com rosto simples), desenhados em 2D: esse é o visual certo, não é deformação nem objeto 3D. Legenda em pílula preta.',
-        doc3d: 'Imagem escura de propósito, com faixas pretas em cima e embaixo, poucos pontos de luz colorida e etiqueta de lugar e data. Os personagens são MANEQUINS cinza sem rosto, desenhados em 2D: esse é o visual certo, não é deformação. Não há legenda.',
-        realista: 'Materiais com brilho, sem contorno, fundo bem desfocado e grão: esse é o visual certo. Os personagens continuam 2D.',
+        doc3d: 'Visual de jogo 3D de PlayStation 2 de propósito: baixa resolução com serrilhado, pontilhado na cor, neblina cinza, faixas pretas em cima e embaixo, local e data batidos à máquina e legenda branca na faixa de baixo. Os personagens são 2D de polígonos chapados (faces de luz e sombra, rosto simples): esse é o visual certo, não é deformação.',
+        realista: 'Materiais com brilho, sem contorno, fundo bem desfocado e grão: esse é o visual certo. Os personagens são 2D pintados com volume (sem contorno, com luz e sombra suave), não o boneco palito.',
         pixel: 'NÃO há personagem nem narração: o OBJETO da explicação é o protagonista. Imagem pixelada com poucas cores, painel fixo no topo e faixas de texto em maiúsculas: esse é o visual certo. Não peça para adicionar personagem; julgue se o objeto certo aparece.',
         mapa: 'NÃO há personagem nem cenário 3D: cada cena é um MAPA de papel antigo visto de cima, com país destacado, linha vermelha, data no canto e tarja amarela com número. Não peça personagem nem objeto; julgue só se o mapa mostra os países e o número que a fala cita (isso vem do campo placa: "País > País · ANO").',
     };
@@ -1507,7 +1879,7 @@
     // legenda, ritmo e roteiro), sempre dentro de limites. Assim um estilo aprendido não quebra o motor nem a regra de ser vivo 2D. O palito não muda.
     const HEX = /^#[0-9a-f]{6}$/i, num = (v, a, b, d) => { const x = Number(v); return isFinite(x) ? clamp(x, a, b) : d; };
     const cor = (v, d) => (typeof v === 'string' && HEX.test(v.trim()) ? v.trim() : d), txt = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
-    const TRANS = ['corte', 'dissolve', 'chicote', 'zoomseco', 'fusao', 'clarao', 'zoom', 'varre'], BASES = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa'], CORPOS = ['palito', 'cinema', 'bloco', 'manequim'];
+    const TRANS = ['corte', 'dissolve', 'chicote', 'zoomseco', 'fusao', 'clarao', 'zoom', 'varre'], BASES = ['palito', 'cinema', 'blocos', 'pixel', 'doc3d', 'realista', 'mapa'], CORPOS = ['palito', 'cinema', 'bloco', 'manequim', 'render', 'ps2'];
     function validaAprendido(j) {
         const p = [];
         if (!j || typeof j !== 'object')
