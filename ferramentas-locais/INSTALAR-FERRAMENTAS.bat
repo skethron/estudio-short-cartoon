@@ -2,7 +2,7 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 title Instalar ferramentas - Estudio Short Cartoon
-echo Instala: Python 3.11, librosa (batida), whisperx (fala), yt-dlp (baixar links) e ffmpeg (video).
+echo Instala: Python 3.11, librosa (batida), whisperx (fala), yt-dlp (baixar links), edge-tts (voz do Antonio) e ffmpeg (video).
 echo Leva de 10 a 30 minutos e usa uns 4 GB. So precisa rodar uma vez.
 echo.
 where py >nul 2>nul
@@ -17,7 +17,7 @@ if not exist venv\Scripts\python.exe (
 )
 venv\Scripts\python -m pip install --upgrade pip
 echo Instalando librosa, whisperx e yt-dlp (o whisperx traz o torch, demora)...
-venv\Scripts\python -m pip install librosa soundfile yt-dlp whisperx
+venv\Scripts\python -m pip install librosa soundfile yt-dlp whisperx edge-tts
 if errorlevel 1 ( echo Falhou a instalacao das bibliotecas. Veja a mensagem acima. & pause & exit /b 1 )
 if not exist ffmpeg\bin\ffmpeg.exe (
   echo Baixando o ffmpeg...

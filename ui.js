@@ -842,7 +842,7 @@ async function geraPiper(auto) {
     m.className = 'peq';
     $('#msgprev').textContent = 'Etapa 1: gerando a narração. O vídeo e a prévia vêm depois, em cima dela.';
     try {
-        const vozSel = $('#vozModelo').value, ehKokoro = vozSel.startsWith('kokoro');
+        const vozSel = $('#vozModelo').value, ehKokoro = vozSel.startsWith('kokoro') || vozSel === 'antonio';
         const motor = ehKokoro ? (kokoroMod || (kokoroMod = await import('./voz/kokoro.js'))) : (piperMod || (piperMod = await import('./piper/piper-tts.js')));
         await motor.carrega((t) => { m.textContent = t; }, vozSel);
         lista.forEach(c => { if (c.durRot == null)
@@ -2636,7 +2636,7 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
 }
 // timbre (mudança de tom) só existe nas vozes Piper; nas Kokoro ele piora a voz
 {
-    const ajusta = () => { const k = $('#vozModelo').value.startsWith('kokoro'); $('#rotTom').hidden = k; $('#rotEmo').hidden = k; };
+    const ajusta = () => { const k = $('#vozModelo').value.startsWith('kokoro') || $('#vozModelo').value === 'antonio'; $('#rotTom').hidden = k; $('#rotEmo').hidden = k; };
     $('#vozModelo').addEventListener('change', ajusta);
     ajusta();
 }

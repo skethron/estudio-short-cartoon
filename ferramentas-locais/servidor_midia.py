@@ -12,7 +12,7 @@ _whisper = {}; _trava = threading.Lock()
 
 def versoes():
     v = {'python': sys.version.split()[0]}
-    for m in ('librosa', 'whisperx', 'yt_dlp', 'torch'):
+    for m in ('librosa', 'whisperx', 'yt_dlp', 'torch', 'edge_tts'):
         try: v[m] = __import__(m).__version__ if hasattr(__import__(m), '__version__') else 'ok'
         except Exception as e: v[m] = None
     try: v['ffmpeg'] = subprocess.run([FFMPEG, '-version'], capture_output=True, text=True).stdout.split('\n')[0].split(' ')[2]
@@ -59,6 +59,13 @@ def finaliza(p):   # vídeo do navegador -> MP4 H.264 + AAC, volume -14 LUFS, pi
                     '-af', 'loudnorm=I=-14:TP=-1:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ar', '48000', o], check=True)
     return o
 
+def voz_antonio(texto, voz='pt-BR-AntonioNeural', taxa='+0%'):   # voz neural da Microsoft (edge-tts): precisa de internet; só vozes pt-BR
+    import asyncio, edge_tts
+    if not str(voz).startswith('pt-BR-'): raise ValueError('só vozes pt-BR')
+    o = os.path.join(PASTA, 'voz-%d.mp3' % abs(hash((texto, voz, taxa))))
+    if not os.path.isfile(o): asyncio.run(edge_tts.Communicate(texto, voz, rate=taxa).save(o))
+    return open(o, 'rb').read()
+
 def baixa(url):
     import yt_dlp
     if not re.match(r'^https?://', url): raise ValueError('link inválido')
@@ -87,6 +94,8 @@ class Pedido(BaseHTTPRequestHandler):
         u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
         try:
             n = int(self.headers.get('Content-Length') or 0); dados = self.rfile.read(n) if n else b''
+            if u.path == '/voz':
+                j = json.loads(dados or b'{}'); a = voz_antonio(str(j.get('texto', ''))[:1500], j.get('voz', 'pt-BR-AntonioNeural'), j.get('taxa', '+0%')); self._cabec(200, 'audio/mpeg'); self.wfile.write(a); return
             if u.path == '/baixa':
                 p, titulo = baixa(json.loads(dados or b'{}').get('url', '')); return self._json({'arquivo': '/arquivo/' + os.path.basename(p), 'titulo': titulo, **cortes(p), 'batida': batida(p)})
             p = arquivo(dados, q.get('ext', '.bin'))

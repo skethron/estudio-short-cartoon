@@ -18,8 +18,8 @@ window.MOTOR = {
   montado: '',
   quadro(estilo, cenas, f) { const k = estilo + JSON.stringify(cenas); if (this.montado !== k) { ESTILOS.escolhe(estilo); monta(JSON.parse(JSON.stringify(cenas))); this.montado = k; } desenha(f); return QUADROS; },
   // narração com a voz Kokoro (voz/kokoro.js): devolve as amostras e a duração de cada fala
-  async narra(falas, voz, prog) { const k = await import('./voz/kokoro.js'); await k.carrega(prog || (() => {}), voz || 'kokoro-nicola');
-    const r = await k.narraRoteiro(falas, { voz: voz || 'kokoro-nicola' }, prog || (() => {})); return { samples: r.samples, sampleRate: r.sampleRate, durs: r.durs, total: r.total }; },
+  async narra(falas, voz, prog) { const k = await import('./voz/kokoro.js'); await k.carrega(prog || (() => {}), voz || 'antonio');
+    const r = await k.narraRoteiro(falas, { voz: voz || 'antonio' }, prog || (() => {})); return { samples: r.samples, sampleRate: r.sampleRate, durs: r.durs, total: r.total }; },
   // trilha final (narração + música por clima + efeitos, -14 LUFS, pico -1 dBTP): devolve amostras mono 48 kHz
   async trilha(o) { const dur = o.dur, N = [0]; o.cenas.forEach(c => N.push(N[N.length - 1] + Math.round(c.dur * 30)));
     let voz = null; if (o.voz) { voz = new OfflineAudioContext(1, 1, o.voz.sampleRate).createBuffer(1, o.voz.samples.length, o.voz.sampleRate); voz.copyToChannel(o.voz.samples, 0); }

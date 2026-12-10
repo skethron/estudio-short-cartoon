@@ -324,7 +324,7 @@ async function geraPiper(auto: any){cancelaAuto();if(piperOcupado||ocupado()||ge
  const falas=lista.map(c=>c.fala.trim()).filter(Boolean);
  if(!falas.length){m.textContent='Não há falas para narrar. Crie as cenas primeiro.';m.className='peq erro';return;}
  piperOcupado=true;b.disabled=true;para();m.className='peq';$('#msgprev').textContent='Etapa 1: gerando a narração. O vídeo e a prévia vêm depois, em cima dela.';
- try{const vozSel=$('#vozModelo').value,ehKokoro=vozSel.startsWith('kokoro');
+ try{const vozSel=$('#vozModelo').value,ehKokoro=vozSel.startsWith('kokoro')||vozSel==='antonio';
   const motor=ehKokoro?(kokoroMod||(kokoroMod=await import('./voz/kokoro.js' as string))):(piperMod||(piperMod=await import('./piper/piper-tts.js' as string)));
   await motor.carrega((t: any)=>{m.textContent=t;},vozSel);
   lista.forEach(c=>{if(c.durRot==null)c.durRot=Math.min(1.5,Math.max(1,+c.dur||1.2));});const sig0=sigFalas();
@@ -907,4 +907,4 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
 }
 
 // timbre (mudança de tom) só existe nas vozes Piper; nas Kokoro ele piora a voz
-{const ajusta=()=>{const k=$('#vozModelo').value.startsWith('kokoro');$('#rotTom').hidden=k;$('#rotEmo').hidden=k;};$('#vozModelo').addEventListener('change',ajusta);ajusta();}
+{const ajusta=()=>{const k=$('#vozModelo').value.startsWith('kokoro')||$('#vozModelo').value==='antonio';$('#rotTom').hidden=k;$('#rotEmo').hidden=k;};$('#vozModelo').addEventListener('change',ajusta);ajusta();}

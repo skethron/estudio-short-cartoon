@@ -25,7 +25,20 @@ async function baixaModelo(progresso) {
 }
 
 let carregado = null;
-export async function carrega(progresso = () => { }, voz = 'kokoro-nicola') {
+// ---------- Antônio (pt-BR-AntonioNeural, Microsoft) pelas ferramentas do computador (127.0.0.1:8790, edge-tts) ----------
+const LOCAL = 'http://127.0.0.1:8790';
+let antonioOk = null;
+export const antonioDisponivel = () => antonioOk ??= fetch(LOCAL + '/saude', { signal: AbortSignal.timeout(1500) }).then(r => r.json()).then(j => !!(j && j.ok && j.versoes && j.versoes.edge_tts)).catch(() => false);
+async function falaAntonio(texto, sr) {
+  const r = await fetch(LOCAL + '/voz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto, voz: 'pt-BR-AntonioNeural' }) });
+  if (!r.ok) throw new Error('Antônio: ' + ((await r.json().catch(() => ({}))).erro || r.status));
+  const buf = await new AudioContext().decodeAudioData(await r.arrayBuffer()), n = Math.round(buf.duration * sr), off = new OfflineAudioContext(1, n, sr), src = off.createBufferSource();
+  src.buffer = buf; src.connect(off.destination); src.start(); return (await off.startRendering()).getChannelData(0).slice();
+}
+const PADRAO = 'kokoro-alex-santa';   // voz brasileira que fica no aparelho (sem internet) quando o Antônio não está disponível
+export async function carrega(progresso = () => { }, voz = 'antonio') {
+  if (!info) info = await (await fetch(BASE + 'kokoro-vozes.json')).json();
+  if (voz === 'antonio') { if (await antonioDisponivel()) { progresso('Voz do Antônio pronta.'); return; } progresso('O Antônio precisa das ferramentas do computador abertas: usando a voz Alex e Santa.'); voz = PADRAO; }
   if (!carregado) carregado = (async () => {
     progresso('Carregando o motor de voz...');
     ort = await import(PIPER + 'ort.js');
@@ -43,7 +56,7 @@ export async function carrega(progresso = () => { }, voz = 'kokoro-nicola') {
     if (!window.createPiperPhonemize) await new Promise((ok, erro) => { const s = document.createElement('script'); s.src = PIPER + 'phonemize.js'; s.onload = ok; s.onerror = () => erro(new Error('Falha ao carregar o fonemizador')); document.head.appendChild(s); });
   })().catch(e => { carregado = null; throw e; });
   await carregado;
-  if (!estilos[voz]) { const v = info.vozes[voz] || info.vozes['kokoro-nicola'], b = base64(v.dados); estilos[voz] = new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); }
+  if (!estilos[voz]) { const v = info.vozes[voz] || info.vozes[PADRAO], b = base64(v.dados); estilos[voz] = new Float32Array(b.buffer, b.byteOffset, b.byteLength / 4); }
 }
 
 // ---------- texto -> fonemas (espeak-ng pt-br, como no treino do Kokoro) -> números ----------
@@ -74,6 +87,7 @@ async function fonemas(texto) {
 }
 const cache = new Map();
 async function fala(texto, voz, velocidade) {
+  if (voz === 'antonio') { if (await antonioDisponivel()) { try { return await falaAntonio(texto, info.taxa); } catch (e) { console.warn(e); } } voz = PADRAO; if (!sessao) throw new Error('A voz do Antônio precisa das ferramentas do computador abertas (INICIAR-FERRAMENTAS.bat).'); if (!estilos[voz]) await carrega(() => { }, voz); }
   let ids = cache.get(texto);
   if (!ids) { const f = await fonemas(texto); ids = [...f].map(c => info.vocab[c]).filter(x => x != null).slice(0, 508); cache.set(texto, ids); }
   const est = estilos[voz], i = Math.min(ids.length, 509) * 256;
@@ -121,9 +135,9 @@ const CALMO = ['triste', 'sono', 'pensativo', 'desconfiado', 'cansado', 'entedia
 
 // cenas: [{fala, dur, rosto}]; opc: {voz, ritmo, expressiva}. Devolve {samples, sampleRate, durs, palavras, total}
 export async function narraRoteiro(cenas, opc = {}, progresso = () => { }) {
-  const sr = info.taxa, FPS = 30, lead = .05, voz = opc.voz || 'kokoro-nicola';
+  const sr = info.taxa, FPS = 30, lead = .05, voz = opc.voz || 'antonio';
   // o seletor de ritmo do Estúdio foi pensado para o Piper (número maior = mais devagar); aqui vira velocidade do Kokoro
-  const vel0 = 1;   // velocidade natural do Kokoro, igual às amostras aprovadas
+  const vel0 = opc.vel || 1;   // velocidade natural do Kokoro (1), igual às amostras aprovadas; o Estúdio só passa até 1,06 quando o vídeo passaria de 62 s
   const txt = i => (cenas[i].fala || '').trim();
   const grupos = []; let atual = null;
   for (let i = 0; i < cenas.length; i++) {
