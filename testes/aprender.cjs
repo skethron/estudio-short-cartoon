@@ -44,7 +44,7 @@ const HIST = [{ dur: 2, fala: 'Todo mundo da cidade aplaudiu', mundo: 'cidade', 
   t('só link (sem arquivo): explica que o app não baixa e pede o arquivo', () => assert.ok(/não consegue baixar/.test(msgLink), msgLink));
   // ---- aprender de verdade com IA simulada ----
   await pg.evaluate(f => { window.__pedidos = []; let n = 0; window.usaSample = async () => async (p, o) => { window.__pedidos.push({ p, imgs: (o.images || []).length, blob: (o.images || [])[0] instanceof Blob }); n++; return { text: JSON.stringify(n === 1 ? f : { ...f, cor: { ...f.cor, contraste: 1.25 } }) }; }; document.getElementById('apNome').value = 'Teste Neon'; }, FICHA);
-  await pg.setInputFiles('#apArq', arq); await pg.click('#apGo');
+  await pg.setInputFiles('#apArq', arq); await pg.evaluate(() => { document.querySelectorAll('.ia-fundo').forEach(e => { e.hidden = true; }); document.getElementById('apGo').click(); });   // na versão de app a janela de entrar na IA pode cobrir a tela
   await pg.waitForFunction(() => /Pronto/.test(document.getElementById('apMsg').textContent) || document.getElementById('apMsg').className.includes('erro'), null, { timeout: 300000 });
   const res = await pg.evaluate(() => { const f = ESTILOS.ficha('eu_teste_neon'); return { msg: document.getElementById('apMsg').textContent, f, ped: window.__pedidos, cardRes: !!document.querySelector('#apRes .estcard'), meus: document.querySelectorAll('#estilos .estcard').length }; });
   t('aprendeu: estilo "Teste Neon" criado, ' + res.msg.slice(0, 60), () => { assert.ok(res.f, res.msg); assert.equal(res.f.base, 'cinema'); assert.deepEqual(res.f.transicoes, ['chicote', 'corte']); });
