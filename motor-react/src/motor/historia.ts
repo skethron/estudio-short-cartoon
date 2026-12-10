@@ -1,0 +1,80 @@
+// A HISTÓRIA no motor novo: cenas com fala, cenário e gente fazendo uma ação. Os personagens vêm do sistema de personagem
+// do anidoodle (esqueleto, passos que não escorregam, mãos e expressões); cada estilo desenha/pinta o quadro do seu jeito.
+import { Gfx, PENCIL } from '../vendor/anidoodle/core';
+import type { Pose, Scene } from '../vendor/anidoodle/character/types';
+import { camera, type V3 } from '../vendor/anidoodle/character/math3';
+import { renderMarker } from '../vendor/anidoodle/character/render/marker';
+import { planWalk, walkAt } from '../vendor/anidoodle/character/human/walk';
+import { EXPRESSIONS } from '../vendor/anidoodle/character/human/head';
+import { mira } from '../vendor/anidoodle/characters/mira';
+import { MIRA_MARKER } from '../vendor/anidoodle/characters/mira/palettes';
+import * as MP from '../vendor/anidoodle/characters/mira/poses';
+import { theo, THEO_PALETTE } from '../vendor/anidoodle/characters/theo';
+import * as TP from '../vendor/anidoodle/characters/theo/poses';
+import { criaEnv } from './env';
+import { pinta, W, H, type Mundo, type Figura } from './pintura';
+
+export const FPS = 30;
+export type Acao = 'parado' | 'andar' | 'acenar' | 'sentar' | 'agachar' | 'alcancar';
+export type Rosto = 'neutro' | 'contente' | 'riso' | 'surpresa' | 'triste' | 'bravo' | 'pensativo';
+export type Pessoa = { quem: 'mira' | 'theo'; acao: Acao; rosto: Rosto; lado: -1 | 0 | 1 };
+export type Cena = { dur: number; fala: string; mundo: Mundo; gente: Pessoa[] };
+export type Historia = { estilo: string; cenas: Cena[] };
+export const ACOES: Acao[] = ['parado', 'andar', 'acenar', 'sentar', 'agachar', 'alcancar'];
+export const ROSTOS: Rosto[] = ['neutro', 'contente', 'riso', 'surpresa', 'triste', 'bravo', 'pensativo'];
+const EXPR: Record<Rosto, Record<string, number>> = { neutro: {}, contente: EXPRESSIONS.happy, riso: EXPRESSIONS.laughing, surpresa: EXPRESSIONS.surprised, triste: EXPRESSIONS.worried, bravo: EXPRESSIONS.determined, pensativo: EXPRESSIONS.curious };
+
+const PERS = {
+  mira: { ch: mira, pal: MIRA_MARKER, dims: MP.MIRA_DIMS, relaxed: (y: number) => MP.relaxed(y), sentar: (y: number) => ({ p: MP.sitCrate(y), props: MP.crate(y) }), agachar: (y: number) => MP.crouch(y), alcancar: (y: number) => MP.reachUp(y), acenar: (y: number, t: number) => MP.wave(y, t, {}) },
+  theo: { ch: theo, pal: THEO_PALETTE, dims: TP.THEO_DIMS, relaxed: (y: number) => TP.relaxed(y), sentar: (y: number) => ({ p: TP.sit(y), props: TP.stool(y) }), agachar: (y: number) => TP.contra(y), alcancar: (y: number) => TP.reachUp(y), acenar: (y: number) => TP.reachUp(y) },
+};
+const PASSOS = planWalk({ t0: 0, s0: 0, step: 0.4, cycle: 30, n: 40, first: 'L', lateral: 0.065 });
+
+// pose de uma pessoa no quadro local lf da cena (dura n quadros); devolve a pose e quanto ela andou (m) no palco
+function poseDe(p: Pessoa, lf: number, n: number, falando: boolean): { pose: Pose; props: any[]; anda: number } {
+  const P = PERS[p.quem], yaw = p.lado < 0 ? 35 : p.lado > 0 ? -35 : -15; let pose: Pose, props: any[] = [], anda = 0;
+  if (p.acao === 'andar') { const dir: V3 = [p.lado > 0 ? -1 : 1, 0, 0], y = p.lado > 0 ? -90 : 90; const w = walkAt(P.dims, PASSOS, lf, P.relaxed(y), { origin: [0, 0, 0], dir }); pose = w.pose; anda = pose.root[0]; }
+  else if (p.acao === 'sentar') { const s = P.sentar(yaw); pose = s.p; props = s.props; }
+  else if (p.acao === 'acenar') pose = P.acenar(yaw, lf / 30 * Math.PI * 4);
+  else if (p.acao === 'agachar') pose = P.agachar(yaw);
+  else if (p.acao === 'alcancar') pose = P.alcancar(yaw);
+  else { pose = P.relaxed(yaw); const b = Math.sin(lf / 45 * Math.PI * 2); pose = { ...pose, joints: { ...pose.joints, spineBend: (pose.joints.spineBend ?? 0) + 1.2 * b, headTilt: 3 * b } }; }
+  const pisca = lf % 96 < 4 ? Math.sin((lf % 96) / 4 * Math.PI) : 0, boca = falando ? Math.abs(Math.sin(lf * .9)) * .55 : 0;
+  pose = { ...pose, expression: { ...pose.expression, ...EXPR[p.rosto], lidUpper: Math.max(pisca, (EXPR[p.rosto] as any).lidUpper ?? 0), mouthOpen: Math.max(boca, (EXPR[p.rosto] as any).mouthOpen ?? 0) } };
+  return { pose, props, anda };
+}
+
+// a figura de uma pessoa desenhada num quadro transparente (o estilo repinta por cima)
+const FW = 700, FH = 1100, envFig = criaEnv(FW, FH, 1), TELAS: Record<string, HTMLCanvasElement> = {};
+function figuraDe(k: string, p: Pessoa, lf: number, n: number, falando: boolean) {
+  const cv = TELAS[k] ??= Object.assign(document.createElement('canvas'), { width: FW, height: FH }), ctx = cv.getContext('2d')!;
+  const { pose, props, anda } = poseDe(p, lf, n, falando), x0 = p.acao === 'andar' ? anda : 0;
+  const cam = camera([x0, 0.95, 5.4], [x0, 0.88, 0], 2850, FW / 2, FH * 0.52), P = PERS[p.quem];
+  let sc: Scene = P.ch.toScene(pose, cam); if (props.length) sc = TP.withProps(sc, cam, props);
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, FW, FH); renderMarker(new Gfx(ctx, envFig, lf, PENCIL), { ...sc, ground: null }, P.pal); (cv as any).__maps = {};
+  return { cv, anda };
+}
+
+export const quadros = (h: Historia) => h.cenas.reduce((a, c) => a + Math.round(c.dur * FPS), 0);
+export function cenaEm(h: Historia, f: number) { let a = 0; for (let i = 0; i < h.cenas.length; i++) { const n = Math.round(h.cenas[i].dur * FPS); if (f < a + n || i === h.cenas.length - 1) return { i, lf: f - a, n }; a += n; } return { i: 0, lf: 0, n: 1 }; }
+
+// legenda: até 3 palavras por vez, branca com contorno, a 84% da altura (abaixo dos rostos)
+function legenda(ctx: CanvasRenderingContext2D, fala: string, lf: number, n: number) {
+  const pal = fala.split(/\s+/).filter(Boolean); if (!pal.length) return; const grupos: string[] = []; for (let i = 0; i < pal.length; i += 3) grupos.push(pal.slice(i, i + 3).join(' '));
+  const g = grupos[Math.min(grupos.length - 1, Math.floor(lf / Math.max(1, n / grupos.length)))];
+  ctx.save(); ctx.font = '800 76px Montserrat, "Arial Black", Arial, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  const k = Math.min(1, 980 / ctx.measureText(g).width); ctx.translate(W / 2, H * .84); ctx.scale(k, k); ctx.lineWidth = 16; ctx.strokeStyle = '#111'; ctx.strokeText(g, 0, 0); ctx.fillStyle = '#fff'; ctx.fillText(g, 0, 0); ctx.restore();
+}
+
+let ultimo = '';
+const TELA = (() => { let c: HTMLCanvasElement | null = null; return () => c ??= Object.assign(document.createElement('canvas'), { width: W, height: H }); })();
+// desenha o quadro f da história no ctx (1080x1920): o estilo pinta cenário + gente; a câmera empurra devagar; legenda por cima
+export function quadroHistoria(ctx: CanvasRenderingContext2D, h: Historia, f: number) {
+  const { i, lf, n } = cenaEm(h, f), c = h.cenas[i], passo = Math.floor(lf / 2) * 2, varios = c.gente.length > 1;
+  const chave = JSON.stringify([h.estilo, c, i, passo]), t = TELA();
+  if (chave !== ultimo) { ultimo = chave; const figs: Figura[] = c.gente.map((p, k) => { const { cv, anda } = figuraDe(i + ':' + k, p, passo, n, true);
+    const x = p.acao === 'andar' ? (p.lado > 0 ? W - 220 : 220) + anda * 210 : W / 2 + p.lado * 270; return { cv, x: Math.max(150, Math.min(W - 150, x)), h: varios ? 1300 : 1450, pe: 1900 }; });   // quem anda atravessa o palco
+  pinta(t.getContext('2d')!, h.estilo, c.mundo, f - lf + passo, figs); }   // quadro repetido (passo de 2) não é repintado
+  const z = 1 + .05 * (lf / n); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(t, W * (1 - z) / 2, H * (1 - z) / 2, W * z, H * z); ctx.restore();
+  legenda(ctx, c.fala, lf, n);
+}

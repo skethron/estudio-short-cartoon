@@ -28,14 +28,15 @@ const FIG_W = 900, FIG_H = 1200, envFig = criaEnv(FIG_W, FIG_H, 1);
 let figCv: HTMLCanvasElement | null = null, figF = -1;
 function figura(f: number) {
   if (!figCv) { figCv = document.createElement('canvas'); figCv.width = FIG_W; figCv.height = FIG_H; }
-  if (figF === f) return figCv; figF = f;
+  if (figF === f) return figCv; figF = f; (figCv as any).__maps = {};   // o pintor guarda o mapa de cor na imagem: redesenhou, limpa
   const ctx = figCv.getContext('2d')!; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, FIG_W, FIG_H);
   const cam = camera([0.55, 0.82, 4.6], [-0.05, 0.63, 0], 3500, FIG_W / 2, FIG_H * 0.5), cena = mira.toScene(miraAt(f), cam);
   renderMarker(new Gfx(ctx, envFig, f, PENCIL), { ...cena, ground: null }, MIRA_MARKER); return figCv;
 }
 
 // ---- o cenário de cada mundo, em regiões com as CHAVES de cor das paletas do huashu (cada técnica tem a sua cor para cada chave) ----
-function cena(pal: any, mundo: Mundo, t: number, f: number) {
+export type Figura = { cv: CanvasImageSource & { width: number; height: number }; x: number; h: number; pe?: number; flip?: boolean };
+function cena(pal: any, mundo: Mundo, t: number, f: number, figs?: Figura[]) {
   const E = window.ENG, { rect, ell, smooth, ribbon, F, hex, shade, star } = E, S = E.Scene(pal.seed || 11, 'a');
   const c0 = (k: string) => Array.isArray(pal[k]) ? pal[k][0] : pal[k] ?? '#888', c1 = (k: string) => Array.isArray(pal[k]) ? pal[k][1] : pal[k] ?? '#888';
   const lg = (y0: number, y1: number, a: string, b: string) => (g: CanvasRenderingContext2D) => { const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, a); gr.addColorStop(1, b); g.fillStyle = gr; g.fillRect(0, 0, W, H); };
@@ -80,13 +81,14 @@ function cena(pal: any, mundo: Mundo, t: number, f: number) {
     if (mundo === 'campo') for (let i = 0; i < 7; i++) { const x = 90 + i * 150, y = 1500 + (i % 3) * 120; put('stem', ribbon([[x, y], [x + 6, y - 70]], 8), F.dir(-80, .3), { outline: true, ow: .4 }); put('petal', smooth(star(x + 6, y - 80, 14, 26, 9, i), true, 3), F.radial(x + 6, y - 80, .3), { outline: true, ow: .5 }); }
   }
   // a personagem: figura desenhada que entra como região própria e é repintada pela técnica (com o mapa de cor daquela técnica)
-  const ex = window.PINTURA_EXTRA || {}, id = pal.__id, hr = S.sprite(figura(110 + (f % 130)), { x: W / 2, y: 1860, h: 1120, map: ex.HEROMAP?.[id], mapKey: id, region: { w: .6, len: .7, jit: .06 } });   // pincelada do tamanho da técnica também na personagem
-  return { S, hr, keep: ex.KEEP?.[id] || 0 };
+  const ex = window.PINTURA_EXTRA || {}, id = pal.__id, lista = figs ?? [{ cv: figura(110 + (f % 130)), x: W / 2, h: 1120, pe: 1860 }];
+  const hrs = lista.map((g) => S.sprite(g.cv, { x: g.x, y: g.pe ?? 1860, h: g.h, flip: g.flip, map: ex.HEROMAP?.[id], mapKey: id, region: { w: .6, len: .7, jit: .06 } }));   // pincelada do tamanho da técnica também nos personagens
+  return { S, hrs, keep: ex.KEEP?.[id] || 0 };
 }
 
-export function pinta(ctx: CanvasRenderingContext2D, tecnica: string, mundo: Mundo, f: number) {
+export function pinta(ctx: CanvasRenderingContext2D, tecnica: string, mundo: Mundo, f: number, figs?: Figura[]) {
   const { FILM, ENG } = window, pal = { ...FILM.PAL[tecnica], __id: tecnica }, t = Math.floor(f / 2) / 12;   // a técnica pinta 12 vezes por segundo, como no original
-  const { S, hr, keep } = cena(pal, mundo, t, Math.floor(f / 2) * 2);
+  const { S, hrs, keep } = cena(pal, mundo, t, Math.floor(f / 2) * 2, figs);
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, W, H); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
-  FILM.MEDIA[tecnica](ctx, S, t, ENG.probe(S)); if (hr && keep) { ctx.globalAlpha = keep * .6; hr.put(ctx); } ctx.restore();
+  FILM.MEDIA[tecnica](ctx, S, t, ENG.probe(S)); if (keep) { ctx.globalAlpha = keep * .6; hrs.forEach((h: any) => h.put(ctx)); } ctx.restore();
 }
