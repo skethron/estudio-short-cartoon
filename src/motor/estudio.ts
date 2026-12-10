@@ -101,7 +101,9 @@ CHARS.pombo={nome:'Pombo',escala:.9,draw:true,voa:true,o:{}};
 const GC={ult:-9,lum:0,LIMITE:46,CLARO:150,cv:null as any,cx:null as any};
 function brilhoQuadro(){if(!GC.cv){GC.cv=document.createElement('canvas');GC.cv.width=24;GC.cv.height=42;GC.cx=GC.cv.getContext('2d',{willReadFrequently:true});}
  GC.cx.drawImage(out,0,0,24,42);const d=GC.cx.getImageData(0,0,24,42).data;let s=0;for(let i=0;i<d.length;i+=4)s+=.2126*d[i]+.7152*d[i+1]+.0722*d[i+2];return s/(d.length/4);}
-function guardaClarao(f: number){const L=brilhoQuadro();let fim=L;
+// só perto dos cortes (de 1 quadro antes a 12 depois): é lá que o brilho pode saltar, e ler pixels da tela em TODO quadro trava a placa de vídeo
+function pertoDeCorte(f: number){for(let i=0;i<N.length-1;i++)if(f>=N[i]-1&&f<=N[i]+12)return true;return false;}
+function guardaClarao(f: number){if(!pertoDeCorte(f)){GC.ult=-9;return;}const L=brilhoQuadro();let fim=L;
  if(f===GC.ult+1&&L>GC.CLARO&&L-GC.lum>GC.LIMITE){const alvo=GC.lum+GC.LIMITE,a=1-alvo/L;x2.save();x2.globalAlpha=a;x2.fillStyle='#000';x2.fillRect(0,0,W,H);x2.restore();fim=alvo;window.__claroesSegurados=(window.__claroesSegurados||0)+1;}
  GC.ult=f;GC.lum=fim;}
 

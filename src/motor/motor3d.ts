@@ -29,6 +29,8 @@ function caixaRedonda(r=.07,n=4){const g=new T3.BoxGeometry(1,1,1,n,n,n),P=g.att
 const GEO: Record<string, any>={box:caixaRedonda(),cyl:new T3.CylinderGeometry(.5,.5,1,32,1),cone:new T3.CylinderGeometry(.012,.5,1,32,1),
  sph:new T3.SphereGeometry(.5,32,20),roof:roofGeo(),card:(()=>{const g=new T3.PlaneGeometry(1,1);g.translate(0,.5,0);return g;})()};
 GEO.boxReta=new T3.BoxGeometry(1,1,1);
+// versões simples das formas redondas, para peças pequenas ou distantes na tela (menos triângulos, mesma silhueta nessa distância)
+GEO.cylLo=new T3.CylinderGeometry(.5,.5,1,12,1);GEO.coneLo=new T3.CylinderGeometry(.012,.5,1,12,1);GEO.sphLo=new T3.SphereGeometry(.5,14,9);
 // ---------- texturas pintadas por código (multiplicam a cor da peça) ----------
 function pattern(kind: any){const c=mkc(256,256),g=c.getContext('2d')!;g.fillStyle='#fff';g.fillRect(0,0,256,256);
  let s=7;const R=()=>(s=s*16807%2147483647)/2147483647,L=(a: any,b: any,x: any,y: any,w=4,col='rgba(0,0,0,.25)')=>{g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(a,b);g.lineTo(x,y);g.stroke();},
@@ -65,9 +67,9 @@ function toon(cor: any,map: any,tex=''){if(window.__PBR){const fosco=/stone|plan
    'float fr=1.0-clamp(dot(normal,normalize(vViewPosition)),0.0,1.0);outgoingLight+=uBorda*uBordaK*smoothstep(.55,.95,fr)*diffuseColor.rgb;\n#include <opaque_fragment>');};
  m.customProgramCacheKey=()=>'toonBorda';return m;}
 // 'perto' (peças da lista near): ganham do fundo quando estão no mesmo plano, como no motor antigo, em que o chão de perto cobria o fundo
-const MAT: Record<string, any>={},matDe=(o: any,perto: any)=>{const tex=o.tex||'',rep=o.rep==null?'':String(o.rep),key=o.c+'|'+tex+'|'+rep+'|'+(o.glow?1:0)+'|'+(o.brilho||0)+(perto?'|n':'')+(window.__PBR?'|pbr':'');
+const MAT: Record<string, any>={},matDe=(o: any,perto: any,inst=false)=>{const tex=o.tex||'',rep=o.rep==null?'':String(o.rep),cc=inst?'#ffffff':o.c,key=cc+'|'+tex+'|'+rep+'|'+(o.glow?1:0)+'|'+(o.brilho||0)+(perto?'|n':'')+(window.__PBR?'|pbr':'');
  if(MAT[key])return MAT[key];const map=tex?texDe(tex,o.rep):null;
- const m=o.glow?new T3.MeshBasicMaterial({color:o.c,map}):toon(o.c,map,tex);if(o.brilho&&!o.glow)m.emissive=new T3.Color(o.c).multiplyScalar(o.brilho);if(perto){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-8;}return MAT[key]=m;};
+ const m=o.glow?new T3.MeshBasicMaterial({color:cc,map}):toon(cc,map,tex);if(o.brilho&&!o.glow)m.emissive=new T3.Color(o.c).multiplyScalar(o.brilho);if(perto){m.polygonOffset=true;m.polygonOffsetFactor=-2;m.polygonOffsetUnits=-8;}return MAT[key]=m;};
 const TINTA=new T3.MeshBasicMaterial({color:INK3,side:T3.BackSide});
 // ---------- luzes ----------
 const LUZ=new T3.Group(),HEMI=new T3.HemisphereLight(0xffffff,0x444444,1),SOL=new T3.DirectionalLight(0xffffff,1),PONTOS=[0,1,2,3].map(()=>new T3.PointLight(0,0,5.5,1.6));
@@ -75,23 +77,45 @@ SOL.castShadow=true;SOL.shadow.mapSize.set(2048,2048);Object.assign(SOL.shadow.c
 LUZ.add(HEMI,SOL,SOL.target,...PONTOS);
 const DIR_SOL=new T3.Vector3(.45,.77,.45).normalize();
 // ---------- camadas (cada uma com seu conjunto de peças reaproveitadas) ----------
-function camada(){const sc=new T3.Scene(),pool: any[]=[];sc.fog=new T3.Fog(0,8,60);return{sc,pool,n:0};}
+function camada(){const sc=new T3.Scene(),pool: any[]=[];sc.fog=new T3.Fog(0,8,60);return{sc,pool,n:0,tot:0,lotes:new Map<string,any>()};}
 const CAM={main:camada(),over:camada(),front:camada()},CAM3=new T3.PerspectiveCamera(40,W/H,.1,200);
 function peca(L: any){let it=L.pool[L.n];if(!it){const m=new T3.Mesh(GEO.box,TINTA),h=new T3.Mesh(GEO.box,TINTA);m.matrixAutoUpdate=h.matrixAutoUpdate=false;h.renderOrder=-1;
   L.sc.add(m,h);it=L.pool[L.n]={m,h};}L.n++;return it;}
 const _e=new T3.Euler(0,0,0,'YZX'),_q=new T3.Quaternion(),_p=new T3.Vector3(),_s=new T3.Vector3();
 function poe(mesh: any,o: any,k: any){_e.set(0,o.ry||0,o.rz||0,'YZX');_q.setFromEuler(_e);_p.set(o.p[0],o.p[1],o.p[2]);_s.set(o.s[0]+k,o.s[1]+k,o.s[2]+k);mesh.matrix.compose(_p,_q,_s);mesh.matrixWorldNeedsUpdate=true;}
-function solid(L: any,o: any,cam: any,perto: any){const it=peca(L),[x,y,z]=o.p,geo=o.m&&GEO[o.m]?GEO[o.m]:(o.m==='box'||!o.m)?GEO.box:GEO.box,
- fina=Math.min(o.s[0],o.s[1],o.s[2])<.035,g=(geo===GEO.box&&fina)?GEO.boxReta:geo,
- k=o.ink??Math.min(.085,.0044*Math.hypot(x-cam.pos[0],y-cam.pos[1],z-cam.pos[2]));
- it.m.geometry=g;it.m.material=matDe(o,perto);it.m.visible=true;poe(it.m,o,0);
- it.m.castShadow=o.sombra??(!o.glow&&!fina&&o.s[1]<12&&Math.abs(z-cam.at[2])<20&&Math.abs(x-cam.at[0])<14);it.m.receiveShadow=!o.glow;
- if(k>0){it.h.geometry=g;it.h.visible=true;poe(it.h,o,k);}else it.h.visible=false;it.h.castShadow=false;}
+// ---------- LOTES (instancing): peças com a mesma forma e o mesmo material são desenhadas numa chamada só (a cor vem de cada instância) ----------
+// Antes cada peça era 2 malhas (peça + contorno): uma cena de cidade fazia mais de 1.000 chamadas por quadro. Agora faz algumas dezenas.
+const CORES3=new Map<string,any>(),_M=new T3.Matrix4(),FRUSTO=new T3.Frustum(),_PV=new T3.Matrix4(),_ESF=new T3.Sphere();let LOD_K=1;
+const cor3=(h: string)=>{let c=CORES3.get(h);if(!c){c=new T3.Color(h);CORES3.set(h,c);}return c;};
+function lote(L: any,key: string,geo: any,mat: any,cast: boolean,recv: boolean,ordem: number,comCor: boolean){let b=L.lotes.get(key);
+ if(!b){b={n:0,cap:0,mesh:null,comCor};L.lotes.set(key,b);}
+ if(b.n>=b.cap){const cap=Math.max(64,b.cap*2),im=new T3.InstancedMesh(geo,mat,cap),old=b.mesh;im.instanceMatrix.setUsage(T3.DynamicDrawUsage);
+  if(comCor){im.instanceColor=new T3.InstancedBufferAttribute(new Float32Array(cap*3),3);im.instanceColor.setUsage(T3.DynamicDrawUsage);}
+  im.frustumCulled=false;im.castShadow=cast;im.receiveShadow=recv;im.renderOrder=ordem;im.matrixAutoUpdate=false;
+  if(old){im.instanceMatrix.array.set((old.instanceMatrix.array as Float32Array).subarray(0,b.n*16));if(comCor)(im.instanceColor!.array as Float32Array).set((old.instanceColor!.array as Float32Array).subarray(0,b.n*3));L.sc.remove(old);old.dispose();}
+  L.sc.add(im);b.mesh=im;b.cap=cap;}
+ return b;}
+function poeLote(b: any,o: any,k: number){const i=b.n++;_e.set(0,o.ry||0,o.rz||0,'YZX');_q.setFromEuler(_e);_p.set(o.p[0],o.p[1],o.p[2]);_s.set(o.s[0]+k,o.s[1]+k,o.s[2]+k);_M.compose(_p,_q,_s);_M.toArray(b.mesh.instanceMatrix.array,i*16);return i;}
+const LOD_PX=34,LOD_DE: Record<string, string>={cyl:'cylLo',cone:'coneLo',sph:'sphLo',box:'boxReta'};
+function solid(L: any,o: any,cam: any,perto: any){const [x,y,z]=o.p;L.tot++;
+ let nome=o.m&&GEO[o.m]?o.m:'box';const fina=Math.min(o.s[0],o.s[1],o.s[2])<.035;if(nome==='box'&&fina)nome='boxReta';
+ const dist=Math.hypot(x-cam.pos[0],y-cam.pos[1],z-cam.pos[2]),pxr=Math.max(o.s[0],o.s[1],o.s[2])*.5/Math.max(.2,dist)*LOD_K;
+ if(pxr<LOD_PX&&LOD_DE[nome])nome=LOD_DE[nome];   // pequena ou longe: forma simples
+ const g=GEO[nome],k=o.ink??Math.min(.085,.0044*dist),cast=!!(o.sombra??(!o.glow&&!fina&&o.s[1]<12&&Math.abs(z-cam.at[2])<20&&Math.abs(x-cam.at[0])<14)),recv=!o.glow;
+ if(o.brilho&&!o.glow){   // brilho próprio (emissivo por cor): fora do lote
+  const it=peca(L);it.m.geometry=g;it.m.material=matDe(o,perto);it.m.visible=true;poe(it.m,o,0);it.m.castShadow=cast;it.m.receiveShadow=recv;
+  if(k>0){it.h.geometry=g;it.h.visible=true;poe(it.h,o,k);}else it.h.visible=false;it.h.castShadow=false;return;}
+ // peça que não projeta sombra e está fora do quadro: nem entra no lote (o three.js fazia isso sozinho antes; lote não tem esse descarte)
+ _ESF.center.set(x,y,z);_ESF.radius=.5*Math.hypot(o.s[0],o.s[1],o.s[2])+k+.02+(cast?5:0);if(!FRUSTO.intersectsSphere(_ESF))return;   // quem projeta sombra fica numa faixa de 5 m em volta do quadro
+ const mat=matDe(o,perto,true),b=lote(L,'P|'+g.uuid+'|'+mat.uuid+'|'+(cast?1:0)+(recv?1:0),g,mat,cast,recv,0,true),i=poeLote(b,o,0),c=cor3(o.c),ca=b.mesh.instanceColor.array as Float32Array;
+ ca[i*3]=c.r;ca[i*3+1]=c.g;ca[i*3+2]=c.b;
+ if(k>0){const h=lote(L,'H|'+g.uuid,g,TINTA,false,false,-1,false);poeLote(h,o,k);}}
 const signTex=new Map(),signMat=(img: any)=>{let m=signTex.get(img);if(!m){const t=new T3.CanvasTexture(img);t.colorSpace=T3.SRGBColorSpace;t.anisotropy=4;
  m=new T3.MeshBasicMaterial({map:t,transparent:true,alphaTest:.05,side:T3.DoubleSide});signTex.set(img,m);}return m;};
-function sign(L: any,s: any){const it=peca(L);it.m.geometry=GEO.card;it.m.material=signMat(s.img);it.m.visible=true;it.m.castShadow=false;it.m.receiveShadow=false;
+function sign(L: any,s: any){L.tot++;const it=peca(L);it.m.geometry=GEO.card;it.m.material=signMat(s.img);it.m.visible=true;it.m.castShadow=false;it.m.receiveShadow=false;
  poe(it.m,{p:s.p,s:[s.w,s.h,1],ry:s.ry||0},0);it.h.visible=false;}
-function fecha(L: any){for(let i=L.n;i<L.pool.length;i++){L.pool[i].m.visible=false;L.pool[i].h.visible=false;}}
+function fecha(L: any){for(let i=L.n;i<L.pool.length;i++){L.pool[i].m.visible=false;L.pool[i].h.visible=false;}
+ for(const b of L.lotes.values()){if(!b.mesh)continue;b.mesh.count=b.n;b.mesh.visible=b.n>0;if(b.n){b.mesh.instanceMatrix.needsUpdate=true;if(b.comCor)b.mesh.instanceColor.needsUpdate=true;}}}
 
 // ---------- pós-processamento na GPU: contorno de tinta pela profundidade + desfoque de profundidade (DOF) ----------
 // EFEITOS: liga/desliga e intensidade (a cena pode trocar: S.dof, S.tinta)
@@ -198,12 +222,12 @@ function renderScene(S: any){const f=S.f||0;const pbr=!!window.__PBR;R3.toneMapp
  for(const k in TEXSRC)if(k.startsWith('water|'))TEXSRC[k].offset.set(f*.0035,Math.sin(f/40)*.02);
  const fogC=new T3.Color(S.fog||S.sky[1]),fd=S.fogDist||48;
  // foco na distância do ponto que a câmera olha (onde ficam os personagens); fundo desfoca, perto fica nítido
- const foco=Math.hypot(cam.at[0]-cam.pos[0],cam.at[1]-cam.pos[1],cam.at[2]-cam.pos[2]),tin=S.tinta??EFEITOS.tinta,dof=S.dof??EFEITOS.dof;
- const desenhaCamada=(L: any,listas: any,blur: any,comLuz: any)=>{L.n=0;L.sc.environment=pbr?ambiente():null;L.sc.environmentIntensity=.55;L.sc.fog.color.copy(fogC);L.sc.fog.near=8;L.sc.fog.far=8+fd*1.15;
+ const foco=Math.hypot(cam.at[0]-cam.pos[0],cam.at[1]-cam.pos[1],cam.at[2]-cam.pos[2]),tin=S.tinta??EFEITOS.tinta,rapido=!!window.MODO_RAPIDO,dof=rapido?0:(S.dof??EFEITOS.dof),blm=rapido?0:(S.bloom??EFEITOS.bloom);   // modo rápido: sem desfoque de fundo e sem brilho (os dois passes mais pesados da imagem)
+ const desenhaCamada=(L: any,listas: any,blur: any,comLuz: any)=>{L.n=0;L.tot=0;for(const b of L.lotes.values())b.n=0;LOD_K=H/2/Math.tan((cam.fov||40)*Math.PI/360);_PV.multiplyMatrices(CAM3.projectionMatrix,CAM3.matrixWorldInverse);FRUSTO.setFromProjectionMatrix(_PV);L.sc.environment=pbr?ambiente():null;L.sc.environmentIntensity=.55;L.sc.fog.color.copy(fogC);L.sc.fog.near=8;L.sc.fog.far=8+fd*1.15;
   if(comLuz)L.sc.add(LUZ);for(const [lista,perto] of listas)for(const o of lista||[])o.img?sign(L,o):solid(L,o,cam,perto);fecha(L);
-  R3.setClearColor(0,0);R3.clear();if(!L.n)return;
-  if(L===CAM.main&&(tin>0||dof>0||(S.bloom??EFEITOS.bloom)>0)){R3.setRenderTarget(POS.rt);R3.setClearColor(0,0);R3.clear();R3.render(L.sc,CAM3);R3.setRenderTarget(null);
-   const u=POS.mat.uniforms;u.foco.value=foco;u.near.value=CAM3.near;u.abert.value=dof;u.raio.value=EFEITOS.raio;u.tinta.value=tin;u.bloom.value=S.bloom??EFEITOS.bloom;u.cine.value=pbr?1:0;u.expo.value=1;R3.render(POS.cena,POS.cam);}
+  R3.setClearColor(0,0);R3.clear();if(!L.tot)return;
+  if(L===CAM.main&&(tin>0||dof>0||blm>0)){R3.setRenderTarget(POS.rt);R3.setClearColor(0,0);R3.clear();R3.render(L.sc,CAM3);R3.setRenderTarget(null);
+   const u=POS.mat.uniforms;u.foco.value=foco;u.near.value=CAM3.near;u.abert.value=dof;u.raio.value=EFEITOS.raio;u.tinta.value=tin;u.bloom.value=blm;u.cine.value=pbr?1:0;u.expo.value=1;R3.render(POS.cena,POS.cam);}
   else R3.render(L.sc,CAM3);
   x2.filter=blur?`blur(${blur}px)`:'none';x2.drawImage(glc,0,0);x2.filter='none';};
  const signs=(S.signs||[]);

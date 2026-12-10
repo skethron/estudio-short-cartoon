@@ -66,6 +66,7 @@ header{position:relative}.assist{float:right;display:flex;flex-direction:column;
 <div class="linha2"><button id="criarVideo" class="prim grande">Criar vídeo</button><button id="sorteiaTema2" type="button">Sortear tema</button></div>
 <div class="linha2"><button id="ideias10" type="button" class="grande">Me dê 10 ideias</button></div><div id="ideias" class="ideias" hidden></div><p id="msgIdeias" class="peq" role="status"></p><div id="extIdeias" class="externo" hidden><b>10 ideias pelo <span class="extNome">ChatGPT</span></b><ol class="peq"><li>Toque em <b>Copiar pedido</b> e cole no <span class="extNome">ChatGPT</span>.</li><li>Copie a resposta inteira, cole abaixo e toque em <b>Mostrar ideias</b>.</li></ol><button id="extIdCopia" type="button" class="grande">Copiar pedido</button><textarea id="extIdResp" rows="4" placeholder="Cole aqui a resposta"></textarea><button id="extIdOk" type="button" class="prim grande">Mostrar ideias</button><p id="extIdMsg" class="peq" role="status"></p></div>
 <label class="chk"><input id="revisarSB" type="checkbox" checked> Mostrar o storyboard para eu aprovar antes de gravar</label>
+<label class="chk"><input id="modoRapido" type="checkbox"> Modo rápido (sem brilho e sem desfoque de fundo: a prévia e a gravação ficam mais leves)</label>
 <div id="pipe" hidden><div class="trilho" role="progressbar" aria-labelledby="pipeEtapa" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="pipeBar"></div></div>
 <div class="pipe-txt"><span id="pipeEtapa" role="status">Começando...</span><b id="pipePct">0%</b></div>
 <ol class="etapas" id="etapas"><li data-e="historia">História</li><li data-e="cenas">Cenas</li><li data-e="arte">Arte</li><li data-e="coord">Revisão</li><li data-e="story">Storyboard</li><li data-e="voz">Voz</li><li data-e="video">Vídeo</li></ol>
@@ -107,7 +108,7 @@ header{position:relative}.assist{float:right;display:flex;flex-direction:column;
 </details>
 </details>
 </main>
-<script src="ia.js?v=1796858898"></script>
+<script src="ia.js?v=1796862767"></script>
 <script src="ponte-cliente.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>
 <script type="module">
@@ -117,7 +118,7 @@ window.THREE = T; window.dispatchEvent(new Event('three-pronto'));
 </script>
 <script>
 {const L=['motor/movimento.js','motor/motor3d.js','motor/personagem.js','motor/pecas.js','motor/trilha.js','motor/estudio.js','elenco.js','bichos.js','animais.js','animais2.js','motor/rostos.js','veiculos.js','mundo3d.js','mundo-espaco.js','mar.js','objetos.js','vistas.js','motor/pecas-extra.js','motor/acoes.js','validacao.js','conformidade.js','motor/direcao.js','motor/fisica.js','motor/cenas-extra.js','motor/corpo.js','motor/espaco.js','cenografo.js','motor/mapa-dados.js','motor/estilos.js','ui.js','biblioteca.js'];
- const vai=()=>{const ult=L.length-1;L.forEach((src,i)=>{const e=document.createElement('script');e.src=src+'?v=1796858898';e.async=false;if(i===ult)e.onload=()=>{const c=document.getElementById('carregando');if(c)c.remove();const ce=document.getElementById('cerebro'),ini=document.getElementById('gera').closest('section');if(ce&&ini)ini.after(ce);};document.body.appendChild(e);});};
+ const vai=()=>{const ult=L.length-1;L.forEach((src,i)=>{const e=document.createElement('script');e.src=src+'?v=1796862767';e.async=false;if(i===ult)e.onload=()=>{const c=document.getElementById('carregando');if(c)c.remove();const ce=document.getElementById('cerebro'),ini=document.getElementById('gera').closest('section');if(ce&&ini)ini.after(ce);};document.body.appendChild(e);});};
  if(window.THREE)vai();else{addEventListener('three-pronto',vai,{once:true});setTimeout(()=>{if(!window.THREE){const c=document.getElementById('carregando');if(c)c.textContent='Não consegui carregar o three.js da internet. Verifique a conexão e recarregue a página.';}},20000);}}
 </script>
 </body></html>

@@ -49,9 +49,8 @@ function atualiza(redesenha=true){window.__mp4Ok=false;
  agendaTrilha();$('#seek').max=QUADROS-1;const tx=lista.map(c=>c.fala.trim()).filter(Boolean).join(' ');$('#roteiro').textContent=tx||'(sem falas)';const np=tx?tx.split(/\s+/).length:0;$('#palavras').textContent=np+' palavras, '+(np?(np/(QUADROS/30)).toFixed(1).replace('.',','):'0')+' por segundo.';salva();if(redesenha)mostra(Math.min(atualQ,QUADROS-1));agendaPrevia();agendaPiperAuto();}
 let atualQ=0;
 function mostra(f: any){atualQ=f;try{desenha(f);}catch(e){console.error(e);}$('#seek').value=f;$('#tempo').textContent=(f/30).toFixed(1).replace('.',',')+' / '+(QUADROS/30).toFixed(1).replace('.',',')+' s';}
-function lista_html(){
- $('#cenas').innerHTML=lista.map((c,i)=>`<details class="cena" data-i="${i}"${i===atual?' open':''}><summary><b>${i+1}</b><span class="fala">${esc(c.fala)||'(sem fala)'}</span><span class="d">${(+c.dur).toFixed(1).replace('.',',')} s</span></summary>
- <div class="g">
+// O editor de cada cena (8 seletores com 130+ opções) só é montado quando a cena é aberta: antes eram 25 cenas × ~180 elementos refeitos a cada mudança.
+function corpoCena(c: any){return `<div class="g">
  <label class="w2">Fala (legenda)<input data-k="fala" value="${esc(c.fala)}"></label>
  <label>Duração (s)<input data-k="dur" type="number" min="1" max="1.5" step="0.1" value="${c.dur}"></label>
  <label>Cenário<select data-k="mundo">${opt(MUNDOS,c.mundo)}</select></label>
@@ -63,11 +62,14 @@ function lista_html(){
  <label>Movimento<select data-k="mov">${opt(MOVS,c.mov||'')}</select></label>
  <label class="w2">Objeto na cena<input data-k="obj" value="${esc(c.obj||'')}" placeholder="ex.: bola, bolo, mochila (se não existir, o estúdio cria)"></label>
  <label class="w2">Placa no cenário<input data-k="placa" value="${esc(c.placa)}" placeholder="ex.: ROMA, 52 a.C."></label>
- </div><div class="acoes"><button data-a="ver">Ver esta cena</button><button data-a="dup">Duplicar</button><button data-a="sobe">Subir</button><button data-a="desce">Descer</button><button data-a="del" class="perigo">Apagar</button></div></details>`).join('');}
+ </div><div class="acoes"><button data-a="ver">Ver esta cena</button><button data-a="dup">Duplicar</button><button data-a="sobe">Subir</button><button data-a="desce">Descer</button><button data-a="del" class="perigo">Apagar</button></div>`;}
+function lista_html(){
+ $('#cenas').innerHTML=lista.map((c,i)=>`<details class="cena" data-i="${i}"${i===atual?' open data-pronto="1"':''}><summary><b>${i+1}</b><span class="fala">${esc(c.fala)||'(sem fala)'}</span><span class="d">${(+c.dur).toFixed(1).replace('.',',')} s</span></summary>${i===atual?corpoCena(c):''}</details>`).join('');}
+$('#cenas').addEventListener('toggle',(e: any)=>{const d=e.target;if(!d||!d.classList||!d.classList.contains('cena')||!d.open||d.dataset.pronto)return;d.dataset.pronto='1';d.insertAdjacentHTML('beforeend',corpoCena(lista[+d.dataset.i]));},true);
 $('#cenas').addEventListener('input',(e: any)=>{const d=e.target.closest('.cena');if(!d||!e.target.dataset.k)return;const c=lista[+d.dataset.i];c[e.target.dataset.k]=e.target.value;
  if(e.target.dataset.k==='fala')d.querySelector('.fala').textContent=c.fala||'(sem fala)';
  if(e.target.dataset.k==='dur')d.querySelector('.d').textContent=(+c.dur).toFixed(1).replace('.',',')+' s';
- atualiza(false);mostra(N[+d.dataset.i]+Math.round((N[+d.dataset.i+1]-N[+d.dataset.i])/2));});
+ atualiza(false);const iC=+d.dataset.i;clearTimeout((window as any).__mostraT);(window as any).__mostraT=setTimeout(()=>mostra(N[iC]+Math.round((N[iC+1]-N[iC])/2)),160);});   // um quadro só quando para de digitar (antes: um quadro inteiro por tecla)
 $('#cenas').addEventListener('click',(e: any)=>{const b=e.target.closest('button[data-a]');if(!b)return;const d=b.closest('.cena'),i=+d.dataset.i,a=b.dataset.a;
  if(a==='ver'){mostra(N[i]+Math.round((N[i+1]-N[i])/2));window.scrollTo({top:0,behavior:'smooth'});return;}
  if(a==='dup')lista.splice(i+1,0,{...lista[i]});if(a==='del'&&lista.length>1)lista.splice(i,1);
@@ -384,6 +386,8 @@ mostraFormatos();
 function mostraEstilos(){const D=$('#estilos');if(!D||!window.ESTILOS)return;D.innerHTML='';const E=window.ESTILOS,at=E.atual().id;Object.values(E.lista).forEach((e: any)=>{const b=document.createElement('button');b.type='button';b.textContent=e.nome;b.className=e.id===at?'on':'';b.setAttribute('aria-pressed',String(e.id===at));
   b.onclick=()=>{E.escolhe(e.id);mostraEstilos();if(typeof CENAS!=='undefined'&&CENAS.length)try{(window as any).redesenha?.();}catch(x){}};D.appendChild(b);});$('#estiloDesc').textContent=E.atual().desc;}
 mostraEstilos();
+// MODO RÁPIDO: guardado no aparelho; desliga brilho e desfoque de fundo (os efeitos de tela mais pesados)
+{const mr=$('#modoRapido') as HTMLInputElement;if(mr){try{mr.checked=localStorage.getItem('ssc_rapido')==='1';}catch(e){}window.MODO_RAPIDO=mr.checked;mr.onchange=()=>{window.MODO_RAPIDO=mr.checked;try{localStorage.setItem('ssc_rapido',mr.checked?'1':'0');}catch(e){}window.__mp4Ok=false;if(typeof atualiza==='function'&&lista&&lista.length)atualiza();};}}
 Object.keys(TEMAS).forEach((c,i)=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.dataset.c=c;b.onclick=()=>mostraTemas(c);$('#catTemas').appendChild(b);});mostraTemas(Object.keys(TEMAS)[0]);
 $('#sorteiaTema').onclick=()=>{const todos=Object.values(TEMAS).flat();$('#tema').value=limpaTema(todos[Math.floor(Math.random()*todos.length)]);$('#msgia').textContent='Tema sorteado. Toque em Criar vídeo.';$('#msgia').className='peq ok';window.scrollTo({top:0,behavior:'smooth'});};
 $('#serieOn').onchange=()=>{SERIE.on=$('#serieOn').checked;serieSalva();serieMostra();};

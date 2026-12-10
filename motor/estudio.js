@@ -235,7 +235,15 @@ function brilhoQuadro() {
         s += .2126 * d[i] + .7152 * d[i + 1] + .0722 * d[i + 2];
     return s / (d.length / 4);
 }
+// só perto dos cortes (de 1 quadro antes a 12 depois): é lá que o brilho pode saltar, e ler pixels da tela em TODO quadro trava a placa de vídeo
+function pertoDeCorte(f) { for (let i = 0; i < N.length - 1; i++)
+    if (f >= N[i] - 1 && f <= N[i] + 12)
+        return true; return false; }
 function guardaClarao(f) {
+    if (!pertoDeCorte(f)) {
+        GC.ult = -9;
+        return;
+    }
     const L = brilhoQuadro();
     let fim = L;
     if (f === GC.ult + 1 && L > GC.CLARO && L - GC.lum > GC.LIMITE) {
