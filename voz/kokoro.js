@@ -35,10 +35,10 @@ async function falaAntonio(texto, sr) {
   const buf = await new AudioContext().decodeAudioData(await r.arrayBuffer()), n = Math.round(buf.duration * sr), off = new OfflineAudioContext(1, n, sr), src = off.createBufferSource();
   src.buffer = buf; src.connect(off.destination); src.start(); return (await off.startRendering()).getChannelData(0).slice();
 }
-const PADRAO = 'kokoro-alex-santa';   // voz brasileira que fica no aparelho (sem internet) quando o Antônio não está disponível
+const PADRAO = 'kokoro-nicola';   // voz que fica no aparelho (sem internet), a que já vinha como padrão, quando o Antônio não está disponível
 export async function carrega(progresso = () => { }, voz = 'antonio') {
   if (!info) info = await (await fetch(BASE + 'kokoro-vozes.json')).json();
-  if (voz === 'antonio') { if (await antonioDisponivel()) { progresso('Voz do Antônio pronta.'); return; } progresso('O Antônio precisa das ferramentas do computador abertas: usando a voz Alex e Santa.'); voz = PADRAO; }
+  if (voz === 'antonio') { if (await antonioDisponivel()) { progresso('Voz do Antônio pronta.'); return; } progresso('O Antônio precisa das ferramentas do computador abertas (INICIAR-FERRAMENTAS.bat): usando a voz Nicola, que fica no aparelho.'); voz = PADRAO; }
   if (!carregado) carregado = (async () => {
     progresso('Carregando o motor de voz...');
     ort = await import(PIPER + 'ort.js');
