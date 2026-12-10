@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ACOES, ROSTOS, quadroHistoria, quadros, FPS, type Historia as H, type Cena } from '../motor/historia';
 import { TECNICAS, MUNDOS, carregaPintor, W, H as HH } from '../motor/pintura';
 import { exporta } from '../motor/exporta';
+import { narra, trilha, wav, type Som } from '../motor/audio';
+import { criaRoteiro } from '../motor/roteiro';
 
 const EXEMPLO: H = { estilo: 'vg', cenas: [
   { dur: 3, fala: 'Mira saiu cedo para o campo', mundo: 'campo', gente: [{ quem: 'mira', acao: 'andar', rosto: 'contente', lado: -1 }] },
@@ -13,17 +15,29 @@ const sel = (v: string, ops: readonly string[], on: (v: string) => void) => <sel
 
 export function Historia() {
   const [ok, setOk] = useState(false), [h, setH] = useState<H>(() => { try { return JSON.parse(localStorage.getItem('motor_historia') || '') as H; } catch { return EXEMPLO; } });
+  const [tema, setTema] = useState(''), [voz, setVoz] = useState<Som | null>(null), [som, setSom] = useState<Som | null>(null), [musica, setMusica] = useState(true), [efeitos, setEfeitos] = useState(true), [ocupado, setOcupado] = useState(''), audio = useRef<HTMLAudioElement | null>(null);
   const [f, setF] = useState(0), [toca, setToca] = useState(false), [msg, setMsg] = useState(''), [video, setVideo] = useState(''), ref = useRef<HTMLCanvasElement>(null), cancela = useRef(false);
   useEffect(() => { carregaPintor().then(() => setOk(true)); }, []);
   useEffect(() => { localStorage.setItem('motor_historia', JSON.stringify(h)); }, [h]);
   const total = quadros(h);
   useEffect(() => { if (!ok) return; const c = Object.assign(document.createElement('canvas'), { width: W, height: HH }); quadroHistoria(c.getContext('2d')!, h, Math.min(f, total - 1)); ref.current!.getContext('2d')!.drawImage(c, 0, 0, 360, 640); }, [ok, h, f, total]);
-  useEffect(() => { if (!toca) return; let vivo = true; const passo = () => { if (!vivo) return; setF((x) => (x + 2) % total); setTimeout(passo, 60); }; passo(); return () => { vivo = false; }; }, [toca, total]);
+  useEffect(() => { if (!toca) { audio.current?.pause(); return; } let vivo = true; const a = audio.current; if (a) { a.currentTime = f / FPS; a.play().catch(() => {}); }
+    const passo = () => { if (!vivo) return; setF((x) => a && !a.paused ? Math.min(total - 1, Math.round(a.currentTime * FPS)) : (x + 2) % total); setTimeout(passo, 60); }; passo(); return () => { vivo = false; a?.pause(); }; }, [toca, total]);
+  useEffect(() => { if (!som) { audio.current = null; return; } const a = new Audio(URL.createObjectURL(wav(som))); audio.current = a; return () => { a.pause(); URL.revokeObjectURL(a.src); }; }, [som]);
+  useEffect(() => { setSom(null); }, [h]);   // mudou a história: a trilha precisa ser refeita
+  const fazTrilha = async (hh: H, v: Som | null) => { setOcupado('Montando a trilha (música e efeitos, -14 LUFS)…'); try { setSom(await trilha(hh, v, musica, efeitos)); setOcupado(''); } catch (e) { setOcupado('Não consegui montar a trilha: ' + e); } };
+  const roteiro = async () => { if (!tema.trim()) { setMsg('Escreva o tema.'); return; } try { const r = await criaRoteiro(tema, h.estilo, setOcupado); setH(r.h); setVoz(null); setF(0); setOcupado(r.avisos.length ? 'Ajustes: ' + r.avisos.join('; ') : 'Roteiro pronto' + (r.titulo ? ': ' + r.titulo : '.')); } catch (e) { setOcupado(String(e)); } };
+  const narrar = async () => { try { const r = await narra(h, 'kokoro-nicola', setOcupado); setH(r.h); setVoz(r.voz); await fazTrilha(r.h, r.voz); setOcupado('Narração pronta: cada cena dura o tempo da sua fala.'); } catch (e) { setOcupado('Não consegui narrar: ' + e); } };
   const muda = (i: number, c: Partial<Cena>) => setH({ ...h, cenas: h.cenas.map((x, k) => k === i ? { ...x, ...c } : x) });
-  const baixa = async () => { cancela.current = false; setVideo(''); try { const b = await exporta(h, (k, m) => setMsg(`${Math.round(k * 100)}% · ${m}`), () => cancela.current); setVideo(URL.createObjectURL(b)); setMsg('Pronto.'); } catch (e) { setMsg(String(e)); } };
+  const baixa = async () => { cancela.current = false; setVideo(''); try { let s2 = som; if (!s2 && (voz || musica || efeitos)) { setMsg('Montando a trilha…'); s2 = await trilha(h, voz, musica, efeitos); setSom(s2); } const b = await exporta(h, (k, m) => setMsg(`${Math.round(k * 100)}% · ${m}`), () => cancela.current, s2); setVideo(URL.createObjectURL(b)); setMsg('Pronto.'); } catch (e) { setMsg(String(e)); } };
   if (!ok) return <p>Carregando o pintor…</p>;
   return <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) 380px', gap: 16, alignItems: 'start' }}>
     <section>
+      <div style={{ display: 'flex', gap: 6, marginBottom: 8 }}><input value={tema} onChange={(e) => setTema(e.target.value)} placeholder="Tema do Short (ex.: a menina que perdeu o guarda-chuva)" style={{ flex: 1 }} aria-label="Tema" /><button onClick={roteiro}>Criar roteiro com IA</button></div>
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 8, alignItems: 'center' }}><button onClick={narrar}>Narrar com a voz Kokoro</button>
+        <label><input type="checkbox" checked={musica} onChange={(e) => setMusica(e.target.checked)} /> música</label> <label><input type="checkbox" checked={efeitos} onChange={(e) => setEfeitos(e.target.checked)} /> efeitos</label>
+        <button onClick={() => fazTrilha(h, voz)}>Montar trilha</button> <small>{voz ? 'com narração' : 'sem narração'}{som ? ' · trilha pronta' : ''}</small></div>
+      {ocupado && <p role="status" style={{ color: '#555' }}>{ocupado}</p>}
       <label>Estilo: {sel(h.estilo, TECNICAS.map((t) => t.id), (v) => setH({ ...h, estilo: v }))} <small>{TECNICAS.find((t) => t.id === h.estilo)?.nome}</small></label>
       {h.cenas.map((c, i) => <fieldset key={i} style={{ margin: '10px 0', borderRadius: 8 }}>
         <legend>Cena {i + 1} · {c.dur}s</legend>
