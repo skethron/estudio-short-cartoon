@@ -9,10 +9,7 @@
      "nota": "linha-chave entalhada, blocos de cor chapada, bokashi no céu",
      "estilo": "mao:woodcut",
      "imgs": [
-      "exemplos/novos/mao-woodcut-1.jpg",
-      "exemplos/novos/mao-woodcut-2.jpg",
-      "exemplos/novos/mao-woodcut-3.jpg",
-      "exemplos/novos/mao-woodcut-4.jpg"
+      "exemplos/novos/mao-woodcut.jpg"
      ]
     },
     {
@@ -21,10 +18,7 @@
      "nota": "tudo montado com peças, pinos e peças redondas",
      "estilo": "mao:brick",
      "imgs": [
-      "exemplos/novos/mao-brick-1.jpg",
-      "exemplos/novos/mao-brick-2.jpg",
-      "exemplos/novos/mao-brick-3.jpg",
-      "exemplos/novos/mao-brick-4.jpg"
+      "exemplos/novos/mao-brick.jpg"
      ]
     },
     {
@@ -33,10 +27,7 @@
      "nota": "sprite com rampas de cor e contorno, sem suavização",
      "estilo": "mao:pixel",
      "imgs": [
-      "exemplos/novos/mao-pixel-1.jpg",
-      "exemplos/novos/mao-pixel-2.jpg",
-      "exemplos/novos/mao-pixel-3.jpg",
-      "exemplos/novos/mao-pixel-4.jpg"
+      "exemplos/novos/mao-pixel.jpg"
      ]
     },
     {
@@ -45,10 +36,7 @@
      "nota": "tudo raspado da tinta preta com a ponta",
      "estilo": "mao:scratch",
      "imgs": [
-      "exemplos/novos/mao-scratch-1.jpg",
-      "exemplos/novos/mao-scratch-2.jpg",
-      "exemplos/novos/mao-scratch-3.jpg",
-      "exemplos/novos/mao-scratch-4.jpg"
+      "exemplos/novos/mao-scratch.jpg"
      ]
     },
     {
@@ -57,10 +45,7 @@
      "nota": "hachura diagonal, sombra em hachura cruzada",
      "estilo": "mao:pencil",
      "imgs": [
-      "exemplos/novos/mao-pencil-1.jpg",
-      "exemplos/novos/mao-pencil-2.jpg",
-      "exemplos/novos/mao-pencil-3.jpg",
-      "exemplos/novos/mao-pencil-4.jpg"
+      "exemplos/novos/mao-pencil.jpg"
      ]
     },
     {
@@ -69,10 +54,7 @@
      "nota": "pincel de tinta em cinco diluições, selo vermelho",
      "estilo": "mao:sumi",
      "imgs": [
-      "exemplos/novos/mao-sumi-1.jpg",
-      "exemplos/novos/mao-sumi-2.jpg",
-      "exemplos/novos/mao-sumi-3.jpg",
-      "exemplos/novos/mao-sumi-4.jpg"
+      "exemplos/novos/mao-sumi.jpg"
      ]
     },
     {
@@ -81,10 +63,7 @@
      "nota": "cor chapada, sombra dura, contorno que engrossa",
      "estilo": "mao:marker",
      "imgs": [
-      "exemplos/novos/mao-marker-1.jpg",
-      "exemplos/novos/mao-marker-2.jpg",
-      "exemplos/novos/mao-marker-3.jpg",
-      "exemplos/novos/mao-marker-4.jpg"
+      "exemplos/novos/mao-marker.jpg"
      ]
     },
     {
@@ -93,10 +72,7 @@
      "nota": "tambores de tinta sobrepostos, retícula, papel",
      "estilo": "mao:riso",
      "imgs": [
-      "exemplos/novos/mao-riso-1.jpg",
-      "exemplos/novos/mao-riso-2.jpg",
-      "exemplos/novos/mao-riso-3.jpg",
-      "exemplos/novos/mao-riso-4.jpg"
+      "exemplos/novos/mao-riso.jpg"
      ]
     },
     {
@@ -105,10 +81,7 @@
      "nota": "grafite e aquarela, papel prensado a frio",
      "estilo": "mao:storybook",
      "imgs": [
-      "exemplos/novos/mao-storybook-1.jpg",
-      "exemplos/novos/mao-storybook-2.jpg",
-      "exemplos/novos/mao-storybook-3.jpg",
-      "exemplos/novos/mao-storybook-4.jpg"
+      "exemplos/novos/mao-storybook.jpg"
      ]
     }
    ]
@@ -122,10 +95,7 @@
      "nota": "cabeça enorme, olhos de torta, braços de mangueira, luvas brancas, filme riscado em cinza",
      "estilo": "boneco:mangueira",
      "imgs": [
-      "exemplos/novos/boneco-mangueira-1.jpg",
-      "exemplos/novos/boneco-mangueira-2.jpg",
-      "exemplos/novos/boneco-mangueira-3.jpg",
-      "exemplos/novos/boneco-mangueira-4.jpg"
+      "exemplos/novos/boneco-mangueira.jpg"
      ]
     },
     {
@@ -134,10 +104,7 @@
      "nota": "figura sem rosto, traço grosso preto, cor chapada, linhas de movimento, fundo vibrante",
      "estilo": "boneco:haring",
      "imgs": [
-      "exemplos/novos/boneco-haring-1.jpg",
-      "exemplos/novos/boneco-haring-2.jpg",
-      "exemplos/novos/boneco-haring-3.jpg",
-      "exemplos/novos/boneco-haring-4.jpg"
+      "exemplos/novos/boneco-haring.jpg"
      ]
     }
    ]
@@ -151,10 +118,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "cave",
      "imgs": [
-      "exemplos/novos/cave-1.jpg",
-      "exemplos/novos/cave-2.jpg",
-      "exemplos/novos/cave-3.jpg",
-      "exemplos/novos/cave-4.jpg"
+      "exemplos/novos/cave.jpg"
      ]
     },
     {
@@ -163,10 +127,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "egypt",
      "imgs": [
-      "exemplos/novos/egypt-1.jpg",
-      "exemplos/novos/egypt-2.jpg",
-      "exemplos/novos/egypt-3.jpg",
-      "exemplos/novos/egypt-4.jpg"
+      "exemplos/novos/egypt.jpg"
      ]
     },
     {
@@ -175,10 +136,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "greek",
      "imgs": [
-      "exemplos/novos/greek-1.jpg",
-      "exemplos/novos/greek-2.jpg",
-      "exemplos/novos/greek-3.jpg",
-      "exemplos/novos/greek-4.jpg"
+      "exemplos/novos/greek.jpg"
      ]
     },
     {
@@ -187,10 +145,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "mosaic",
      "imgs": [
-      "exemplos/novos/mosaic-1.jpg",
-      "exemplos/novos/mosaic-2.jpg",
-      "exemplos/novos/mosaic-3.jpg",
-      "exemplos/novos/mosaic-4.jpg"
+      "exemplos/novos/mosaic.jpg"
      ]
     },
     {
@@ -199,10 +154,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "ink",
      "imgs": [
-      "exemplos/novos/ink-1.jpg",
-      "exemplos/novos/ink-2.jpg",
-      "exemplos/novos/ink-3.jpg",
-      "exemplos/novos/ink-4.jpg"
+      "exemplos/novos/ink.jpg"
      ]
     },
     {
@@ -211,10 +163,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "glass",
      "imgs": [
-      "exemplos/novos/glass-1.jpg",
-      "exemplos/novos/glass-2.jpg",
-      "exemplos/novos/glass-3.jpg",
-      "exemplos/novos/glass-4.jpg"
+      "exemplos/novos/glass.jpg"
      ]
     },
     {
@@ -223,10 +172,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "ren",
      "imgs": [
-      "exemplos/novos/ren-1.jpg",
-      "exemplos/novos/ren-2.jpg",
-      "exemplos/novos/ren-3.jpg",
-      "exemplos/novos/ren-4.jpg"
+      "exemplos/novos/ren.jpg"
      ]
     },
     {
@@ -235,10 +181,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "ukiyo",
      "imgs": [
-      "exemplos/novos/ukiyo-1.jpg",
-      "exemplos/novos/ukiyo-2.jpg",
-      "exemplos/novos/ukiyo-3.jpg",
-      "exemplos/novos/ukiyo-4.jpg"
+      "exemplos/novos/ukiyo.jpg"
      ]
     },
     {
@@ -247,10 +190,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "imp",
      "imgs": [
-      "exemplos/novos/imp-1.jpg",
-      "exemplos/novos/imp-2.jpg",
-      "exemplos/novos/imp-3.jpg",
-      "exemplos/novos/imp-4.jpg"
+      "exemplos/novos/imp.jpg"
      ]
     },
     {
@@ -259,10 +199,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "point",
      "imgs": [
-      "exemplos/novos/point-1.jpg",
-      "exemplos/novos/point-2.jpg",
-      "exemplos/novos/point-3.jpg",
-      "exemplos/novos/point-4.jpg"
+      "exemplos/novos/point.jpg"
      ]
     },
     {
@@ -271,10 +208,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "vg",
      "imgs": [
-      "exemplos/novos/vg-1.jpg",
-      "exemplos/novos/vg-2.jpg",
-      "exemplos/novos/vg-3.jpg",
-      "exemplos/novos/vg-4.jpg"
+      "exemplos/novos/vg.jpg"
      ]
     },
     {
@@ -283,10 +217,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "cub",
      "imgs": [
-      "exemplos/novos/cub-1.jpg",
-      "exemplos/novos/cub-2.jpg",
-      "exemplos/novos/cub-3.jpg",
-      "exemplos/novos/cub-4.jpg"
+      "exemplos/novos/cub.jpg"
      ]
     },
     {
@@ -295,10 +226,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "mond",
      "imgs": [
-      "exemplos/novos/mond-1.jpg",
-      "exemplos/novos/mond-2.jpg",
-      "exemplos/novos/mond-3.jpg",
-      "exemplos/novos/mond-4.jpg"
+      "exemplos/novos/mond.jpg"
      ]
     },
     {
@@ -307,10 +235,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "cut",
      "imgs": [
-      "exemplos/novos/cut-1.jpg",
-      "exemplos/novos/cut-2.jpg",
-      "exemplos/novos/cut-3.jpg",
-      "exemplos/novos/cut-4.jpg"
+      "exemplos/novos/cut.jpg"
      ]
     },
     {
@@ -319,10 +244,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "pop",
      "imgs": [
-      "exemplos/novos/pop-1.jpg",
-      "exemplos/novos/pop-2.jpg",
-      "exemplos/novos/pop-3.jpg",
-      "exemplos/novos/pop-4.jpg"
+      "exemplos/novos/pop.jpg"
      ]
     },
     {
@@ -331,10 +253,7 @@
      "nota": "o pintor do huashu pinta o cenário e os personagens pincelada por pincelada",
      "estilo": "pixel",
      "imgs": [
-      "exemplos/novos/pixel-1.jpg",
-      "exemplos/novos/pixel-2.jpg",
-      "exemplos/novos/pixel-3.jpg",
-      "exemplos/novos/pixel-4.jpg"
+      "exemplos/novos/pixel.jpg"
      ]
     }
    ]
@@ -348,10 +267,7 @@
      "nota": "blocos de cor, boneco geométrico, entrada elástica, sombra longa",
      "estilo": "cartela:flat",
      "imgs": [
-      "exemplos/novos/cartela-flat-1.jpg",
-      "exemplos/novos/cartela-flat-2.jpg",
-      "exemplos/novos/cartela-flat-3.jpg",
-      "exemplos/novos/cartela-flat-4.jpg"
+      "exemplos/novos/cartela-flat.jpg"
      ]
     },
     {
@@ -360,10 +276,7 @@
      "nota": "um traço só que cresce, muito vazio, texto fino monoespaçado",
      "estilo": "cartela:linha",
      "imgs": [
-      "exemplos/novos/cartela-linha-1.jpg",
-      "exemplos/novos/cartela-linha-2.jpg",
-      "exemplos/novos/cartela-linha-3.jpg",
-      "exemplos/novos/cartela-linha-4.jpg"
+      "exemplos/novos/cartela-linha.jpg"
      ]
     },
     {
@@ -372,10 +285,7 @@
      "nota": "grade 2:1, prismas de 3 tons que crescem",
      "estilo": "cartela:iso",
      "imgs": [
-      "exemplos/novos/cartela-iso-1.jpg",
-      "exemplos/novos/cartela-iso-2.jpg",
-      "exemplos/novos/cartela-iso-3.jpg",
-      "exemplos/novos/cartela-iso-4.jpg"
+      "exemplos/novos/cartela-iso.jpg"
      ]
     },
     {
@@ -384,10 +294,7 @@
      "nota": "esferas pastel em onda, sombra suave, foco raso",
      "estilo": "cartela:render3d",
      "imgs": [
-      "exemplos/novos/cartela-render3d-1.jpg",
-      "exemplos/novos/cartela-render3d-2.jpg",
-      "exemplos/novos/cartela-render3d-3.jpg",
-      "exemplos/novos/cartela-render3d-4.jpg"
+      "exemplos/novos/cartela-render3d.jpg"
      ]
     },
     {
@@ -396,10 +303,7 @@
      "nota": "linha treme a 12/s, papel com fibra, rastro, faíscas",
      "estilo": "cartela:cel",
      "imgs": [
-      "exemplos/novos/cartela-cel-1.jpg",
-      "exemplos/novos/cartela-cel-2.jpg",
-      "exemplos/novos/cartela-cel-3.jpg",
-      "exemplos/novos/cartela-cel-4.jpg"
+      "exemplos/novos/cartela-cel.jpg"
      ]
     },
     {
@@ -408,10 +312,7 @@
      "nota": "recortes com borda branca, meio-tom, jornal, stop-motion, letras de resgate",
      "estilo": "cartela:colagem",
      "imgs": [
-      "exemplos/novos/cartela-colagem-1.jpg",
-      "exemplos/novos/cartela-colagem-2.jpg",
-      "exemplos/novos/cartela-colagem-3.jpg",
-      "exemplos/novos/cartela-colagem-4.jpg"
+      "exemplos/novos/cartela-colagem.jpg"
      ]
     },
     {
@@ -420,10 +321,7 @@
      "nota": "bolhas que se fundem, frente ondulada, título que emerge",
      "estilo": "cartela:liquido",
      "imgs": [
-      "exemplos/novos/cartela-liquido-1.jpg",
-      "exemplos/novos/cartela-liquido-2.jpg",
-      "exemplos/novos/cartela-liquido-3.jpg",
-      "exemplos/novos/cartela-liquido-4.jpg"
+      "exemplos/novos/cartela-liquido.jpg"
      ]
     },
     {
@@ -432,10 +330,7 @@
      "nota": "uma forma vira outra sem pulo, com aperto e esticada",
      "estilo": "cartela:morph",
      "imgs": [
-      "exemplos/novos/cartela-morph-1.jpg",
-      "exemplos/novos/cartela-morph-2.jpg",
-      "exemplos/novos/cartela-morph-3.jpg",
-      "exemplos/novos/cartela-morph-4.jpg"
+      "exemplos/novos/cartela-morph.jpg"
      ]
     },
     {
@@ -444,10 +339,7 @@
      "nota": "vermelho, amarelo, azul e preto na grade, giros de 90° na batida",
      "estilo": "cartela:bauhaus",
      "imgs": [
-      "exemplos/novos/cartela-bauhaus-1.jpg",
-      "exemplos/novos/cartela-bauhaus-2.jpg",
-      "exemplos/novos/cartela-bauhaus-3.jpg",
-      "exemplos/novos/cartela-bauhaus-4.jpg"
+      "exemplos/novos/cartela-bauhaus.jpg"
      ]
     },
     {
@@ -456,10 +348,7 @@
      "nota": "sol listrado, grade em perspectiva, título cromado, RGB separado",
      "estilo": "cartela:synthwave",
      "imgs": [
-      "exemplos/novos/cartela-synthwave-1.jpg",
-      "exemplos/novos/cartela-synthwave-2.jpg",
-      "exemplos/novos/cartela-synthwave-3.jpg",
-      "exemplos/novos/cartela-synthwave-4.jpg"
+      "exemplos/novos/cartela-synthwave.jpg"
      ]
     },
     {
@@ -468,10 +357,7 @@
      "nota": "manchas de cor à deriva e cartão de vidro fosco",
      "estilo": "cartela:vidro",
      "imgs": [
-      "exemplos/novos/cartela-vidro-1.jpg",
-      "exemplos/novos/cartela-vidro-2.jpg",
-      "exemplos/novos/cartela-vidro-3.jpg",
-      "exemplos/novos/cartela-vidro-4.jpg"
+      "exemplos/novos/cartela-vidro.jpg"
      ]
     },
     {
@@ -480,10 +366,7 @@
      "nota": "letra gorda em 3 camadas, pop elástico, enfeites à mão",
      "estilo": "cartela:hanazi",
      "imgs": [
-      "exemplos/novos/cartela-hanazi-1.jpg",
-      "exemplos/novos/cartela-hanazi-2.jpg",
-      "exemplos/novos/cartela-hanazi-3.jpg",
-      "exemplos/novos/cartela-hanazi-4.jpg"
+      "exemplos/novos/cartela-hanazi.jpg"
      ]
     },
     {
@@ -492,10 +375,7 @@
      "nota": "ícones com borda branca, gráfico de barras, câmera que passeia",
      "estilo": "cartela:sticker",
      "imgs": [
-      "exemplos/novos/cartela-sticker-1.jpg",
-      "exemplos/novos/cartela-sticker-2.jpg",
-      "exemplos/novos/cartela-sticker-3.jpg",
-      "exemplos/novos/cartela-sticker-4.jpg"
+      "exemplos/novos/cartela-sticker.jpg"
      ]
     },
     {
@@ -504,10 +384,7 @@
      "nota": "pixels grandes, paleta limitada, herói a 8 quadros/s, CRT",
      "estilo": "cartela:pixel",
      "imgs": [
-      "exemplos/novos/cartela-pixel-1.jpg",
-      "exemplos/novos/cartela-pixel-2.jpg",
-      "exemplos/novos/cartela-pixel-3.jpg",
-      "exemplos/novos/cartela-pixel-4.jpg"
+      "exemplos/novos/cartela-pixel.jpg"
      ]
     },
     {
@@ -516,10 +393,7 @@
      "nota": "caixa de mira que trava, radar, grade hexagonal, texto digitado",
      "estilo": "cartela:hud",
      "imgs": [
-      "exemplos/novos/cartela-hud-1.jpg",
-      "exemplos/novos/cartela-hud-2.jpg",
-      "exemplos/novos/cartela-hud-3.jpg",
-      "exemplos/novos/cartela-hud-4.jpg"
+      "exemplos/novos/cartela-hud.jpg"
      ]
     }
    ]

@@ -20,7 +20,8 @@ const HIST = [
   for (const grp of itens) { const lg = []; for (const it of grp.l) { const imgs = [];
     if (!so || so.includes(it.id)) { const r = await pg.evaluate(async ([id, hist]) => { const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const g = c.getContext('2d'), p = document.createElement('canvas'); p.width = 270; p.height = 480; const pg = p.getContext('2d'), out = [];
         for (let k = 0; k < 4; k++) { if (id.startsWith('cartela:')) __MOTOR.desenhaCartela(g, id.slice(8), .7 + k * .7, 'Mira e o campo', 'Uma história curta'); else { const h = { estilo: id, cenas: hist }; __MOTOR.quadroHistoria(g, h, 45 + k * 90); } pg.drawImage(c, 0, 0, 270, 480); out.push(p.toDataURL('image/jpeg', .8)); } return out; }, [it.id, HIST]);
-      r.forEach((d, k) => { const nome = it.id.replace(/[:]/g, '-') + '-' + (k + 1) + '.jpg'; fs.writeFileSync(path.join(DEST, nome), Buffer.from(d.split(',')[1], 'base64')); imgs.push('exemplos/novos/' + nome); }); console.log(it.id); }
-    else for (let k = 1; k <= 4; k++) imgs.push('exemplos/novos/' + it.id.replace(/[:]/g, '-') + '-' + k + '.jpg');
+      const faixa = await pg.evaluate(async (ds) => { const ims = await Promise.all(ds.map(d => new Promise(ok => { const i = new Image(); i.onload = () => ok(i); i.src = d; }))); const c = document.createElement('canvas'); c.width = 270 * 4; c.height = 480; const g = c.getContext('2d'); ims.forEach((i, k) => g.drawImage(i, k * 270, 0)); return c.toDataURL('image/jpeg', .8); }, r);   // uma faixa com os 4 quadros (o artefato aceita no máximo 512 arquivos)
+      const nome = it.id.replace(/[:]/g, '-') + '.jpg'; fs.writeFileSync(path.join(DEST, nome), Buffer.from(faixa.split(',')[1], 'base64')); imgs.push('exemplos/novos/' + nome); console.log(it.id); }
+    else imgs.push('exemplos/novos/' + it.id.replace(/[:]/g, '-') + '.jpg');
     lg.push({ ...it, estilo: it.id, imgs }); } saida.push({ grupo: grp.g, itens: lg }); }
   const jf = path.join(RAIZ, 'exemplos', 'novos.json'); fs.writeFileSync(jf, JSON.stringify({ grupos: saida }, null, 1)); console.log('erros', JSON.stringify(erros.slice(0, 3))); await b.close(); srv.close(); })();
