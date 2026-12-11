@@ -15,6 +15,7 @@ import { criaEnv } from './env';
 import { pinta, W, H, type Mundo, type Figura } from './pintura';
 import { quadroMao } from './maos';
 import { quadroBoneco } from './bonecos';
+import { quadroGuia } from './guias';
 import { quadroLivre, FICHAS, type Ficha } from './livre';
 import { desenhaCartela } from './cartelas';
 import { imagemDe } from './imagem';
@@ -94,6 +95,7 @@ function quadroCena(ctx: CanvasRenderingContext2D, h: Historia, f: number) {
   const { i, lf, n } = cenaEm(h, f), c0 = h.cenas[i], c: Cena = { ...c0, gente: c0.gente.map((p) => p.ator ? { ...p, look: lookDe(h.elenco, p.ator) } : p) }, passo = Math.floor(lf / 2) * 2, varios = c.gente.length > 1;
   if (h.estilo === 'zelva') { quadroZelva(ctx, h, c, lf, n); acabamento(ctx, h, c, lf, n); return; }
   if (c.cartela && desenhaCartela(ctx, c.cartela, lf / FPS, c.fala, c.sub || '')) return;   // cartela do mg-styles: ela mesma desenha o título
+  if (h.estilo.startsWith('guia:')) { quadroGuia(ctx, h.estilo.slice(5), h, f); desenhaElementos(ctx, c.elementos, lf, n); return; }   // o motor antigo já desenha a própria legenda, câmera e transição do guia
   if (h.estilo.startsWith('livre:')) { const f = [...FICHAS, ...(h.estilos ?? [])].find((x) => 'livre:' + x.id === h.estilo) ?? FICHAS[0], t = TELA(), g = t.getContext('2d')!, k = JSON.stringify([h.estilo, f, c, i, passo]); if (k !== ultimoMao) { quadroLivre(g, f, c, c.mundo, passo, n); ultimoMao = k; }
     poeCamera(ctx, t, c.mov, lf, n); desenhaObjetosDaCena(ctx, h.estilo, c.objetos, h.objetos, c.gente.length > 1 || c.gente.some((g) => move(g.acao))); acabamento(ctx, h, c, lf, n); return; }
   if (h.estilo.startsWith('boneco:')) { const t = TELA(), g = t.getContext('2d')!, k = JSON.stringify([h.estilo, c, i, passo]); if (k !== ultimoMao) { quadroBoneco(g, h.estilo.slice(7), c, c.mundo, passo, n); ultimoMao = k; }

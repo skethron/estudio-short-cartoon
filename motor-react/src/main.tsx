@@ -13,5 +13,6 @@ import { OBJETOS, criaObjetoIA } from './motor/objetos';
 import { criaAtorIA } from './motor/elenco';
 import { criaEstiloIA, FICHAS } from './motor/livre';
 import { ESTILOS_LEGENDA } from './motor/camadas';
-(window as any).__MOTOR = { ESTILOS_LEGENDA, criaEstiloIA, FICHAS, OBJETOS, criaObjetoIA, criaAtorIA, carregaPintor, pinta, TECNICAS, quadroHistoria, quadros, exporta, geraCena, MAOS, BONECOS, CARTELAS, desenhaCartela, carregaFontes, narra, trilha, criaRoteiro, lerRoteiro };   // para os testes
+import { carregaGuias } from './motor/guias';
+(window as any).__MOTOR = { carregaGuias, ESTILOS_LEGENDA, criaEstiloIA, FICHAS, OBJETOS, criaObjetoIA, criaAtorIA, carregaPintor, pinta, TECNICAS, quadroHistoria, quadros, exporta, geraCena, MAOS, BONECOS, CARTELAS, desenhaCartela, carregaFontes, narra, trilha, criaRoteiro, lerRoteiro };   // para os testes
 createRoot(document.getElementById('raiz')!).render(<App />);

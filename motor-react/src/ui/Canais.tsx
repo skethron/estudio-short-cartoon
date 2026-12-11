@@ -3,7 +3,7 @@ import { canais, gravaCanais, novoCanal, salvaPadrao, modela, type Canal, type P
 import { LINGUAS } from '../motor/roteiro';
 import { VOZES } from '../motor/audio';
 import { ESTILOS_LEGENDA } from '../motor/camadas';
-import { TODOS } from './miniaturas';
+import { TODOS, ITENS_GUIAS } from './miniaturas';
 import { FICHAS } from '../motor/livre';
 
 const CAMPOS: [keyof PadraoCanal, string, string][] = [['narrador', 'Narrador', 'quem conta e de que jeito (ex.: narrador calmo em terceira pessoa)'], ['tom', 'Tom', 'ex.: investigativo, sem sensacionalismo'], ['comoAvanca', 'Como o vídeo avança', 'ex.: cada cena fecha com uma pergunta'], ['comoTermina', 'Como o vídeo termina', 'ex.: responde a pergunta e deixa uma frase curta']];
@@ -31,7 +31,7 @@ export function Canais({ ativo, setAtivo, aplica }: { ativo: string; setAtivo: (
       <div className="linha" style={{ marginTop: 8 }}>
         <label className="rot">Idioma <select value={p.lingua} onChange={(e) => set('lingua', e.target.value)}>{LINGUAS.map((l) => <option key={l}>{l}</option>)}</select></label>
         <label className="rot">Voz <select value={p.voz} onChange={(e) => set('voz', e.target.value)}>{VOZES.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}</select></label>
-        <label className="rot">Estilo do desenho <select value={p.estilo} onChange={(e) => set('estilo', e.target.value)}>{[...TODOS.map((t) => [t.id, t.nome]), ...FICHAS.map((f) => ['livre:' + f.id, f.nome])].map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
+        <label className="rot">Estilo do desenho <select value={p.estilo} onChange={(e) => set('estilo', e.target.value)}>{[...TODOS.map((t) => [t.id, t.nome]), ...ITENS_GUIAS.map((t) => [t.id, t.nome]), ...FICHAS.map((f) => ['livre:' + f.id, f.nome])].map(([id, n]) => <option key={id} value={id}>{n}</option>)}</select></label>
         <label className="rot">Legenda <select value={p.legenda.estilo} onChange={(e) => set('legenda', { ...p.legenda, estilo: e.target.value })}>{ESTILOS_LEGENDA.map((e) => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>
         <label className="rot">Duração <select value={p.dur} onChange={(e) => set('dur', +e.target.value)}>{[30, 45, 60, 90, 120].map((d) => <option key={d} value={d}>{d} s</option>)}</select></label>
         <label className="rot"><input type="checkbox" checked={p.musica} onChange={(e) => set('musica', e.target.checked)} /> música</label><label className="rot"><input type="checkbox" checked={p.efeitos} onChange={(e) => set('efeitos', e.target.checked)} /> efeitos</label></div>

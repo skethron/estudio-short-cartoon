@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACOES, ROSTOS, paraImg, quadroHistoria, audioDe, FPS, type Historia as H, type Cena } from '../motor/historia';
 import { MUNDOS, carregaPintor, W, H as HH } from '../motor/pintura';
-import { GRUPOS, TODOS, posMini, COLS } from './miniaturas';
+import { GRUPOS, TODOS, ITENS_GUIAS, posMini, COLS } from './miniaturas';
+import { carregaGuias } from '../motor/guias';
 import { exportaEmSegundoPlano } from '../motor/exportaTarefa';
 import { tarefa } from '../motor/tarefas';
 import { Previa } from './Previa';
@@ -26,7 +27,7 @@ const NOMES_QUEM: Record<string, string> = { mira: 'Mira (menina)', theo: 'Theo 
 const NOMES_LADO: Record<string, string> = { '-1': 'esquerda', '0': 'centro', '1': 'direita' };
 const ROWS = Math.ceil(TODOS.length / COLS);
 const campo = (rot: string, ops: readonly string[], nomes: Record<string, string>, v: string, on: (v: string) => void) => <label>{rot}<select value={v} onChange={(e) => on(e.target.value)}>{ops.map((o) => <option key={o} value={o}>{nomes[o] ?? o}</option>)}</select></label>;
-const Mini = ({ id }: { id: string }) => { const p = posMini(id); const k = TODOS.findIndex((x) => x.id === id), col = k % COLS, lin = Math.floor(k / COLS);
+const Mini = ({ id, capa }: { id: string; capa?: string }) => { if (capa) return <span className="mini" style={{ backgroundImage: `url(${capa})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />; const p = posMini(id); const k = TODOS.findIndex((x) => x.id === id), col = k % COLS, lin = Math.floor(k / COLS);
   return <span className="mini" style={p ? { backgroundImage: 'url(miniaturas.jpg)', backgroundSize: `${COLS * 100}% ${ROWS * 100}%`, backgroundPosition: `${col / (COLS - 1) * 100}% ${lin / (ROWS - 1) * 100}%` } : undefined} />; };
 
 function MiniLivre({ h, f }: { h: H; f: Ficha }) {
@@ -52,7 +53,7 @@ export function Historia({ h, setH, ctx }: { h: H; setH: (h: H) => void; ctx: Ct
   const mudaP = (i: number, k: number, c: Record<string, unknown>) => muda(i, { gente: h.cenas[i].gente.map((x, j) => j === k ? { ...x, ...c } as any : x) });
   const baixa = () => { exportaEmSegundoPlano(h, voz, som, setSom, ctx.titulo); setOcupado('Exportando em segundo plano: você pode continuar editando. O aviso aparece no topo.'); };
   if (!ok) return <p>Carregando o pintor e as fontes…</p>;
-  const atual = TODOS.find((x) => x.id === h.estilo) ?? (h.estilo.startsWith('livre:') ? (() => { const f = [...FICHAS, ...(h.estilos ?? [])].find((x) => 'livre:' + x.id === h.estilo); return f ? { id: h.estilo, nome: f.nome, nota: f.nota } : undefined; })() : undefined), elenco = h.elenco ?? [];
+  const atual = TODOS.find((x) => x.id === h.estilo) ?? ITENS_GUIAS.find((x) => x.id === h.estilo) ?? (h.estilo.startsWith('livre:') ? (() => { const f = [...FICHAS, ...(h.estilos ?? [])].find((x) => 'livre:' + x.id === h.estilo); return f ? { id: h.estilo, nome: f.nome, nota: f.nota } : undefined; })() : undefined), elenco = h.elenco ?? [];
   const setElenco = (l: Ator[]) => setH({ ...h, elenco: l });
   const novoAtor = (a: Omit<Ator, 'id'>) => setElenco([...elenco, { ...a, id: 'p' + Date.now().toString(36) }]);
   const criados = h.objetos ?? [], todosObj = [...OBJETOS, ...criados];
@@ -71,6 +72,8 @@ export function Historia({ h, setH, ctx }: { h: H; setH: (h: H) => void; ctx: Ct
       <div className="passo"><h2><i>2</i> Escolha o estilo do desenho</h2>
         <p className="dica">Cada estilo desenha a cena inteira do seu jeito: traço, forma, cor e movimento. Clique para trocar; o vídeo ao lado muda na hora.</p>
         {GRUPOS.map((g) => <div key={g.titulo}><div className="estgrp">{g.titulo}</div><div className="estgrade">{g.itens.map((x) => <button key={x.id} className={'est' + (h.estilo === x.id ? ' on' : '')} onClick={() => setH({ ...h, estilo: x.id })} aria-pressed={h.estilo === x.id} title={x.nota}><Mini id={x.id} /><small>{x.nome}</small></button>)}</div></div>)}
+        <div className="estgrp">Estilos do estúdio principal (os 7 guias: cenário 3D, personagem 2D, câmera e legenda próprias)</div>
+        <div className="estgrade">{ITENS_GUIAS.map((x) => <button key={x.id} className={'est' + (h.estilo === x.id ? ' on' : '')} onClick={() => { void carregaGuias(); setH({ ...h, estilo: x.id }); }} aria-pressed={h.estilo === x.id} title={x.nota}><Mini id={x.id} capa={x.capa} /><small>{x.nome.replace(/ em cenário 3D| 2D/g, '')}</small></button>)}</div>
         <div className="estgrp">Estilos livres (descritos por ficha; a IA cria novos)</div>
         <div className="estgrade">{livres.map((f) => <button key={f.id} className={'est' + (h.estilo === 'livre:' + f.id ? ' on' : '')} onClick={() => setH({ ...h, estilo: 'livre:' + f.id })} aria-pressed={h.estilo === 'livre:' + f.id} title={f.nota}><MiniLivre h={h} f={f} /><small>{f.nome}</small></button>)}</div>
         <div className="linha" style={{ marginTop: 10 }}><input value={descEst} onChange={(e) => setDescEst(e.target.value)} placeholder="Descreva um estilo novo: ex. gravura de cordel vermelha" style={{ flex: 1, minWidth: 200 }} aria-label="Descrição do estilo" /><button className="pri" onClick={criaEst}>Criar estilo com IA</button>

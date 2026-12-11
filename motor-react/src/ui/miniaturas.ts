@@ -9,6 +9,7 @@ export const GRUPOS: { titulo: string; itens: ItemEstilo[] }[] = [
   { titulo: 'Mãos do anidoodle (traço e forma próprios)', itens: MAOS.map((m) => ({ id: 'mao:' + m.id, nome: m.nome, nota: m.nome + ': ' + m.nota })) },
   { titulo: 'Pintura do huashu (16 técnicas)', itens: TECNICAS.map((t) => ({ id: t.id, nome: t.nome.replace(/ \(.*/, ''), nota: t.nome + ': a cena inteira pintada pincelada por pincelada nessa técnica.' })) },
 ];
+export { ITENS_GUIAS } from '../motor/guias';
 export const TODOS: ItemEstilo[] = GRUPOS.flatMap((g) => g.itens);
 export const COLS = 7, CW = 180, CH = 320;
 /** posição da miniatura na folha `miniaturas.jpg` (7 colunas de 180×320) */

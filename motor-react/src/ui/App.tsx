@@ -28,7 +28,7 @@ function QuadroAnidoodle({ e, f }: { e: Estilo; f: number }) {
 function QuadroHuashu({ id, t }: { id: string; t: number }) {
   const ref = useRef<HTMLCanvasElement>(null), [erro, setErro] = useState('');
   useEffect(() => { const c = ref.current!, ctx = c.getContext('2d')!; try { ctx.setTransform(1, 0, 0, 1, 0, 0); desenhaHuashu(id, ctx, t); } catch (err) { setErro(String(err)); } }, [id, t]);
-  return <div><canvas ref={ref} width={1920} height={1080} style={{ width: '100%', borderRadius: 10, background: '#222' }} />{erro && <small style={{ color: '#b00' }}>{erro.slice(0, 120)}</small>}</div>;
+  return <div><canvas ref={ref} width={1920} height={1080} style={{ width: '100%', borderRadius: 10, background: '#222' }} />{erro && <small style={{ color: '#ff8a8a' }}>{erro.slice(0, 120)}</small>}</div>;
 }
 
 type Aba = 'cartelas' | 'guias' | 'pintura' | 'huashu' | 'anidoodle';

@@ -10,22 +10,22 @@ const naFila = <T,>(fn: () => Promise<T>) => (fila = fila.then(fn, fn)) as Promi
 function Capa({ e, k, ativo, onClick }: { e: EstiloGuia; k: number; ativo: boolean; onClick: () => void }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => { naFila(() => quadroLegado(e.id, [e.exemplos[k]], 30, ref.current!.getContext('2d')!)); }, [e, k]);
-  return <button onClick={onClick} style={{ padding: 0, border: ativo ? '3px solid #b8531a' : '1px solid #ccc', borderRadius: 8, overflow: 'hidden', background: '#000' }} aria-label={'Exemplo ' + e.rotulos[k]}>
-    <canvas ref={ref} width={135} height={240} style={{ width: '100%', display: 'block' }} /><small style={{ display: 'block', background: '#fff', padding: 2 }}>{e.rotulos[k]}</small></button>;
+  return <button onClick={onClick} style={{ padding: 0, border: ativo ? '3px solid var(--cor)' : '1px solid var(--borda)', borderRadius: 8, overflow: 'hidden', background: '#000' }} aria-label={'Exemplo ' + e.rotulos[k]}>
+    <canvas ref={ref} width={135} height={240} style={{ width: '100%', display: 'block' }} /><small style={{ display: 'block', background: 'var(--card)', color: 'var(--tx)', padding: 2 }}>{e.rotulos[k]}</small></button>;
 }
 function Cartao({ e }: { e: EstiloGuia }) {
   const [k, setK] = useState(0), [toca, setToca] = useState(false), ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => { if (!toca) return; let vivo = true, f = 0;
     const passo = async () => { if (!vivo) return; const total = await naFila(() => quadroLegado(e.id, [e.exemplos[k]], f, ref.current!.getContext('2d')!)); f = (f + 2) % Math.max(2, total); setTimeout(passo, 40); };
     passo(); return () => { vivo = false; }; }, [toca, k, e]);
-  return <article style={{ border: '1px solid #ddd', borderRadius: 12, padding: 12, background: '#fff' }}>
+  return <article style={{ border: '1px solid var(--borda)', borderRadius: 12, padding: 12, background: 'var(--card)' }}>
     <h3 style={{ margin: '0 0 4px' }}>{e.nome}</h3>
-    <p style={{ margin: '0 0 6px', color: '#444', fontSize: 14 }}>{e.frase}</p>
-    {e.nota && <p style={{ margin: '0 0 6px', color: '#b8531a', fontSize: 13 }}>{e.nota}</p>}
+    <p style={{ margin: '0 0 6px', color: 'var(--tx)', fontSize: 14 }}>{e.frase}</p>
+    {e.nota && <p style={{ margin: '0 0 6px', color: 'var(--cor)', fontSize: 13 }}>{e.nota}</p>}
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 6 }}>{e.exemplos.map((_, i) => <Capa key={i} e={e} k={i} ativo={i === k} onClick={() => { setK(i); setToca(true); }} />)}</div>
     <div style={{ marginTop: 8, display: toca ? 'block' : 'none' }}><canvas ref={ref} width={360} height={640} style={{ width: '100%', maxWidth: 360, borderRadius: 8, background: '#000' }} />
       <button onClick={() => setToca(false)}>Parar</button></div>
-    <small style={{ color: '#777' }}>Guia: {e.guia}.md</small>
+    <small style={{ color: 'var(--mudo)' }}>Guia: {e.guia}.md</small>
   </article>;
 }
 export function Guias() {
