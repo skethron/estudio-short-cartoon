@@ -16,6 +16,7 @@ import { renderRiso } from '../vendor/anidoodle/character/render/riso';
 import { renderStorybook } from '../vendor/anidoodle/character/render/storybook';
 import { mira } from '../vendor/anidoodle/characters/mira';
 import { theo } from '../vendor/anidoodle/characters/theo';
+import { recolore } from './elenco';
 import { MIRA_BRICK, MIRA_MARKER, MIRA_PENCIL, MIRA_PIXEL, MIRA_RISO, MIRA_SCRATCH, MIRA_STORYBOOK, MIRA_SUMI, MIRA_WOODCUT } from '../vendor/anidoodle/characters/mira/palettes';
 import { criaEnv } from './env';
 import { W, H, type Mundo } from './pintura';
@@ -72,7 +73,7 @@ function cenario(ctx: Ctx, mao: string, mundo: Mundo, hz: number, tinta: string,
 const TINTA: Record<string, [string, string]> = { woodcut: ['#1f1b18', '#7d8a73'], brick: ['#2a2a2a', '#3f9a4a'], pixel: ['#16103a', '#3f9a4a'], scratch: ['#f2efe6', '#d9d9d0'], pencil: ['#4a4440', '#7fae6a'], sumi: ['#2a2622', '#8a9a8a'], marker: ['#140c18', '#2faa5a'], riso: ['#26308a', '#2fae9a'], storybook: ['#5a4a40', '#7fae6a'] };
 
 export function quadroMao(ctx: Ctx, mao: string, c: Cena, mundo: Mundo, lf: number, n: number, f: number) {
-  const env = criaEnv(W, H, 1), { sc, horizonte: hz } = cenas(c, lf, n), g = new Gfx(ctx, env, f, PENCIL), P = (p: any) => paleta(p);
+  const env = criaEnv(W, H, 1), { sc, horizonte: hz } = cenas(c, lf, n), g = new Gfx(ctx, env, f, PENCIL), lm = c.gente.find((p) => p.quem === 'mira' && p.look)?.look, lt = c.gente.find((p) => p.quem === 'theo' && p.look)?.look, P = (p: any) => recolore(recolore(paleta(p), 'mira', lm), 'theo', lt, 't:');
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
   const [tinta, folha] = TINTA[mao] ?? ['#222', '#7a9'];
   const fundo = (cor: string) => { ctx.fillStyle = cor; ctx.fillRect(0, 0, W, H); };

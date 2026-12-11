@@ -17,13 +17,14 @@ import { quadroMao } from './maos';
 import { quadroBoneco } from './bonecos';
 import { desenhaCartela } from './cartelas';
 import { imagemDe } from './imagem';
+import { recolore, lookDe, type Ator, type Look } from './elenco';
 
 export const FPS = 30;
 export type Acao = 'parado' | 'andar' | 'acenar' | 'sentar' | 'agachar' | 'alcancar';
 export type Rosto = 'neutro' | 'contente' | 'riso' | 'surpresa' | 'triste' | 'bravo' | 'pensativo';
-export type Pessoa = { quem: 'mira' | 'theo'; acao: Acao; rosto: Rosto; lado: -1 | 0 | 1 };
+export type Pessoa = { quem: 'mira' | 'theo'; acao: Acao; rosto: Rosto; lado: -1 | 0 | 1; ator?: string; look?: Look };   // ator: id do personagem novo em Historia.elenco
 export type Cena = { dur: number; fala: string; mundo: Mundo; gente: Pessoa[]; cartela?: string; sub?: string };   // cartela: id de CARTELAS (a fala vira o título)
-export type Historia = { estilo: string; cenas: Cena[] };
+export type Historia = { estilo: string; cenas: Cena[]; elenco?: Ator[] };
 export const ACOES: Acao[] = ['parado', 'andar', 'acenar', 'sentar', 'agachar', 'alcancar'];
 export const ROSTOS: Rosto[] = ['neutro', 'contente', 'riso', 'surpresa', 'triste', 'bravo', 'pensativo'];
 const EXPR: Record<Rosto, Record<string, number>> = { neutro: {}, contente: EXPRESSIONS.happy, riso: EXPRESSIONS.laughing, surpresa: EXPRESSIONS.surprised, triste: EXPRESSIONS.worried, bravo: EXPRESSIONS.determined, pensativo: EXPRESSIONS.curious };
@@ -55,7 +56,7 @@ function figuraDe(k: string, p: Pessoa, lf: number, n: number, falando: boolean)
   const { pose, props, anda } = poseDe(p, lf, n, falando), x0 = p.acao === 'andar' ? anda : 0;
   const cam = camera([x0, 0.95, 5.4], [x0, 0.88, 0], 2850, FW / 2, FH * 0.52), P = PERS[p.quem];
   let sc: Scene = P.ch.toScene(pose, cam); if (props.length) sc = TP.withProps(sc, cam, props);
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, FW, FH); renderMarker(new Gfx(ctx, envFig, lf, PENCIL), { ...sc, ground: null }, P.pal); (cv as any).__maps = {};
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, FW, FH); renderMarker(new Gfx(ctx, envFig, lf, PENCIL), { ...sc, ground: null }, recolore(P.pal, p.quem, p.look)); (cv as any).__maps = {};
   return { cv, anda };
 }
 
@@ -82,7 +83,7 @@ let ultimo = '', ultimoMao = '';
 const TELA = (() => { let c: HTMLCanvasElement | null = null; return () => c ??= Object.assign(document.createElement('canvas'), { width: W, height: H }); })();
 // desenha o quadro f da história no ctx (1080x1920): o estilo pinta cenário + gente; a câmera empurra devagar; legenda por cima
 export function quadroHistoria(ctx: CanvasRenderingContext2D, h: Historia, f: number) {
-  const { i, lf, n } = cenaEm(h, f), c = h.cenas[i], passo = Math.floor(lf / 2) * 2, varios = c.gente.length > 1;
+  const { i, lf, n } = cenaEm(h, f), c0 = h.cenas[i], c: Cena = { ...c0, gente: c0.gente.map((p) => p.ator ? { ...p, look: lookDe(h.elenco, p.ator) } : p) }, passo = Math.floor(lf / 2) * 2, varios = c.gente.length > 1;
   if (h.estilo === 'zelva') { quadroZelva(ctx, c, lf, n); legenda(ctx, c.fala, lf, n); return; }
   if (c.cartela && desenhaCartela(ctx, c.cartela, lf / FPS, c.fala, c.sub || '')) return;   // cartela do mg-styles: ela mesma desenha o título
   if (h.estilo.startsWith('boneco:')) { const t = TELA(), g = t.getContext('2d')!, k = JSON.stringify([h.estilo, c, i, passo]); if (k !== ultimoMao) { quadroBoneco(g, h.estilo.slice(7), c, c.mundo, passo, n); ultimoMao = k; }

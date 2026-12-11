@@ -17,7 +17,7 @@ export const BONECOS = [
 ];
 const R = (i: number, k = 0) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 type P2 = [number, number];
-type Fig = { j: Record<string, P2>; head: number; quem: 'mira' | 'theo'; falando: boolean; acao: string; sentado: boolean };
+type Fig = { look?: { roupa: string }; j: Record<string, P2>; head: number; quem: 'mira' | 'theo'; falando: boolean; acao: string; sentado: boolean };
 
 function figuras(c: Cena, lf: number, n: number): Fig[] {
   const lens = 4130, cy = 1207;
@@ -25,7 +25,7 @@ function figuras(c: Cena, lf: number, n: number): Fig[] {
     const cam = camera([x0, 0.95, 5.4], [x0, 0.88, 0], lens, Math.max(170, Math.min(W - 170, cx)), cy), rig = rigFor(p.quem === 'mira' ? MIRA_SPEC : THEO_SPEC, pose), j: Record<string, P2> = {};
     for (const [k, v] of Object.entries(rig.joints)) { const q = project(cam, v as V3); j[k] = [q.x, q.y]; }
     const hd = Math.hypot(j.crown[0] - j.head[0], j.crown[1] - j.head[1]);
-    return { j, head: hd, quem: p.quem, falando: true, acao: p.acao, sentado: p.acao === 'sentar' };
+    return { look: p.look, j, head: hd, quem: p.quem, falando: true, acao: p.acao, sentado: p.acao === 'sentar' };
   });
 }
 const arco = (a: P2, b: P2, dobra: number): P2 => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [(a[0] + b[0]) / 2 - dy / l * dobra, (a[1] + b[1]) / 2 + dx / l * dobra]; };
@@ -130,7 +130,7 @@ function haring(c: Ctx, cena: Cena, mundo: Mundo, lf: number, n: number) {
   coracao(W - 170, 860, 1.5);
   const cores = [HC.red, HC.blue, HC.green, HC.pink];
   figuras(cena, q8, n).forEach((fg, i) => {
-    const cor = cores[(i + (fg.quem === 'theo' ? 1 : 0)) % 4], j = fg.j, s = fg.head / 76, quica = hbounce(t, i * .25) * 22, base = Math.max(j.ankleL[1], j.ankleR[1]), cx0 = j.pelvis[0];
+    const cor = fg.look?.roupa ?? cores[(i + (fg.quem === 'theo' ? 1 : 0)) % 4], j = fg.j, s = fg.head / 76, quica = hbounce(t, i * .25) * 22, base = Math.max(j.ankleL[1], j.ankleR[1]), cx0 = j.pelvis[0];
     c.save(); c.translate(0, -quica); const sq = 1 + .05 * hbounce(t, i * .25 + .5); c.translate(cx0, base); c.scale(1 / sq, sq); c.translate(-cx0, -base);
     const nk = j.neck, pe = j.pelvis, hc: P2 = [(j.head[0] + j.crown[0]) / 2, (j.head[1] + j.crown[1]) / 2];
     const partes: Path2D[] = [limb(nk, pe, 64 * s, 54 * s), circ(hc[0], hc[1], 38 * s)];

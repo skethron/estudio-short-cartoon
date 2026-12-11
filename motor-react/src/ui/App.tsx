@@ -4,7 +4,9 @@ import { criaEnv } from '../motor/env';
 import { HUASHU, carregaHuashu, desenhaHuashu } from '../motor/huashu';
 import { Guias } from './Guias';
 import { Pintura } from './Pintura';
-import { Historia } from './Historia';
+import { Historia, EXEMPLO } from './Historia';
+import type { Historia as H } from '../motor/historia';
+import './estilo.css';
 import { Cartelas } from './Cartelas';
 
 const TW = 900, TH = 1200;
@@ -20,33 +22,49 @@ function QuadroHuashu({ id, t }: { id: string; t: number }) {
   return <div><canvas ref={ref} width={1920} height={1080} style={{ width: '100%', borderRadius: 10, background: '#222' }} />{erro && <small style={{ color: '#b00' }}>{erro.slice(0, 120)}</small>}</div>;
 }
 
+type Aba = 'cartelas' | 'guias' | 'pintura' | 'huashu' | 'anidoodle';
+const SUBS: { id: Aba; nome: string; nota: string }[] = [
+  { id: 'cartelas', nome: 'Cartelas de título (15)', nota: 'Telas de abertura/capítulo. Clique em “Usar” para colocar uma no começo da sua história.' },
+  { id: 'pintura', nome: 'Pintura animada (16)', nota: 'A mesma cena pintada em 16 técnicas. “Usar” escolhe a técnica para a sua história.' },
+  { id: 'guias', nome: '7 guias de vídeo', nota: 'Os 7 estilos dos guias (palito, mapa, pixel, blocos, realista, 3D escuro, cinema). Só para ver aqui; para usar na história, vá no estúdio principal, em “Estilo do vídeo”.' },
+  { id: 'huashu', nome: `Cenas do huashu (${HUASHU.length})`, nota: 'Cenas prontas do repositório huashu-art-motion. Só para ver; não entram na sua história.' },
+  { id: 'anidoodle', nome: `Mãos do anidoodle (${ESTILOS.length})`, nota: 'Os estilos de desenho do anidoodle. Só para ver; 9 deles já aparecem como “Mãos” no passo 2 da história.' },
+];
+const inicial = (): H => { let base: H; try { base = JSON.parse(localStorage.getItem('motor_historia') || '') as H; } catch { base = EXEMPLO; }
+  const q = new URLSearchParams(location.search), est = q.get('estilo'), car = q.get('cartela');   // vindo do cartão "Estilo do vídeo" do estúdio
+  if (est) base = { ...base, estilo: est }; if (car && !base.cenas.some((c) => c.cartela === car)) base = { ...base, cenas: [{ dur: 3, fala: 'Título da história', mundo: 'campo', gente: [{ quem: 'mira', acao: 'parado', rosto: 'neutro', lado: 0 }], cartela: car }, ...base.cenas] }; return base; };
+
 export function App() {
-  const [aba, setAba] = useState<'historia' | 'cartelas' | 'guias' | 'pintura' | 'huashu' | 'anidoodle'>('historia'), [f, setF] = useState(0), [toca, setToca] = useState(true), [hs, setHs] = useState(false), [pag, setPag] = useState(0);
-  useEffect(() => { if (aba !== 'huashu' || hs) return; carregaHuashu().then(() => setHs(true)).catch((e) => console.error(e)); }, [aba, hs]);
-  useEffect(() => { if (!toca) return; let id = 0; const t0 = performance.now(); const loop = (t: number) => { setF(Math.floor((t - t0) / (1000 / 12))); id = requestAnimationFrame(loop); }; id = requestAnimationFrame(loop); return () => cancelAnimationFrame(id); }, [toca]);
-  const POR = 6, lista = HUASHU.slice(pag * POR, pag * POR + POR);
+  const [tela, setTela] = useState<'criar' | 'galeria'>('criar'), [aba, setAba] = useState<Aba>('cartelas'), [f, setF] = useState(0), [toca, setToca] = useState(true), [hs, setHs] = useState(false), [pag, setPag] = useState(0), [h, setH] = useState<H>(inicial), [aviso, setAviso] = useState('');
+  useEffect(() => { if (tela !== 'galeria' || aba !== 'huashu' || hs) return; carregaHuashu().then(() => setHs(true)).catch((e) => console.error(e)); }, [tela, aba, hs]);
+  useEffect(() => { if (!toca || tela !== 'galeria' || (aba !== 'huashu' && aba !== 'anidoodle')) return; let id = 0; const t0 = performance.now(); const loop = (t: number) => { setF(Math.floor((t - t0) / (1000 / 12))); id = requestAnimationFrame(loop); }; id = requestAnimationFrame(loop); return () => cancelAnimationFrame(id); }, [toca, tela, aba]);
+  const usaEstilo = (id: string) => { setH({ ...h, estilo: id }); setTela('criar'); setAviso(''); window.scrollTo(0, 0); };
+  const usaCartela = (id: string) => { setH({ ...h, cenas: [{ dur: 3, fala: 'Título da história', mundo: 'campo', gente: [{ quem: 'mira', acao: 'parado', rosto: 'neutro', lado: 0 }], cartela: id }, ...h.cenas.filter((c) => !c.cartela || c.cartela !== id)] }); setTela('criar'); window.scrollTo(0, 0); };
+  const POR = 6, lista = HUASHU.slice(pag * POR, pag * POR + POR), sub = SUBS.find((x) => x.id === aba)!;
   return (
-    <main style={{ fontFamily: 'system-ui, sans-serif', padding: 16, maxWidth: 1100, margin: '0 auto' }}>
-      <h1 style={{ fontSize: 22 }}>Motor novo — estilos com o desenho original de cada repositório</h1>
-      <nav style={{ display: 'flex', gap: 8, margin: '8px 0' }}>
-        <button onClick={() => setAba('historia')} style={{ fontWeight: aba === 'historia' ? 700 : 400 }}>História</button>
-        <button onClick={() => setAba('cartelas')} style={{ fontWeight: aba === 'cartelas' ? 700 : 400 }}>Cartelas (15)</button>
-        <button onClick={() => setAba('guias')} style={{ fontWeight: aba === 'guias' ? 700 : 400 }}>7 guias</button>
-        <button onClick={() => setAba('pintura')} style={{ fontWeight: aba === 'pintura' ? 700 : 400 }}>Nossa cena pintada (16)</button>
-        <button onClick={() => setAba('huashu')} style={{ fontWeight: aba === 'huashu' ? 700 : 400 }}>huashu ({HUASHU.length})</button>
-        <button onClick={() => setAba('anidoodle')} style={{ fontWeight: aba === 'anidoodle' ? 700 : 400 }}>anidoodle ({ESTILOS.length})</button>
-        <button onClick={() => setToca(!toca)}>{toca ? 'Pausar' : 'Tocar'}</button>
+    <main>
+      <h1>Estúdio Short Cartoon · Motor novo</h1>
+      <p className="sub">Crie um Short em pé (1080×1920) em 6 passos. Cada estilo desenha a cena inteira do seu jeito.</p>
+      <nav className="abas" aria-label="Seções">
+        <button className={tela === 'criar' ? 'on' : ''} onClick={() => setTela('criar')}>Criar história</button>
+        <button className={tela === 'galeria' ? 'on' : ''} onClick={() => setTela('galeria')}>Galeria de estilos</button>
       </nav>
-      {aba === 'historia' && <Historia />}
-      {aba === 'cartelas' && <Cartelas />}
-      {aba === 'guias' && <Guias />}
-      {aba === 'pintura' && <Pintura />}
-      {aba === 'anidoodle' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 14 }}>
-        {ESTILOS.map((e) => <figure key={e.id} style={{ margin: 0 }}><QuadroAnidoodle e={e} f={f % DURACAO} /><figcaption><b>{e.nome}</b><br /><small>{e.nota}</small></figcaption></figure>)}</div>}
-      {aba === 'huashu' && (!hs ? <p>Carregando o motor do huashu…</p> : <>
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>{Array.from({ length: Math.ceil(HUASHU.length / POR) }, (_, i) => <button key={i} onClick={() => setPag(i)} style={{ fontWeight: pag === i ? 700 : 400 }}>{i + 1}</button>)}</div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))', gap: 14 }}>
-          {lista.map((e) => <figure key={e.id} style={{ margin: 0 }}><QuadroHuashu id={e.id} t={(f / 12) % 6} /><figcaption><b>{e.nome}</b> <small>· {e.epoca}</small></figcaption></figure>)}</div></>)}
+      {tela === 'criar' && <Historia h={h} setH={setH} />}
+      {tela === 'galeria' && <>
+        <div className="chips" role="tablist">{SUBS.map((x) => <button key={x.id} role="tab" aria-selected={aba === x.id} className={aba === x.id ? 'on' : ''} onClick={() => setAba(x.id)}>{x.nome}</button>)}
+          {(aba === 'huashu' || aba === 'anidoodle') && <button onClick={() => setToca(!toca)}>{toca ? '⏸ Pausar animação' : '▶ Animar'}</button>}</div>
+        <p className="nota">{sub.nota}</p>
+        {aba === 'cartelas' && <Cartelas onUsa={usaCartela} />}
+        {aba === 'guias' && <Guias />}
+        {aba === 'pintura' && <Pintura onUsa={usaEstilo} />}
+        {aba === 'anidoodle' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 14 }}>
+          {ESTILOS.map((e) => <figure key={e.id}><QuadroAnidoodle e={e} f={f % DURACAO} /><figcaption><b>{e.nome}</b><br /><small>{e.nota}</small></figcaption></figure>)}</div>}
+        {aba === 'huashu' && (!hs ? <p>Carregando as cenas do huashu…</p> : <>
+          <div className="chips">Página: {Array.from({ length: Math.ceil(HUASHU.length / POR) }, (_, i) => <button key={i} className={pag === i ? 'on' : ''} onClick={() => setPag(i)}>{i + 1}</button>)}</div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(320px,1fr))', gap: 14 }}>
+            {lista.map((e) => <figure key={e.id}><QuadroHuashu id={e.id} t={(f / 12) % 6} /><figcaption><b>{e.nome}</b> <small>· {e.epoca}</small></figcaption></figure>)}</div></>)}
+      </>}
+      {aviso && <p role="status">{aviso}</p>}
     </main>
   );
 }
