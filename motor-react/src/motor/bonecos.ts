@@ -8,7 +8,7 @@ import { camera, project, type V3 } from '../vendor/anidoodle/character/math3';
 import { rigFor } from '../vendor/anidoodle/character/human/figure';
 import { MIRA_SPEC } from '../vendor/anidoodle/characters/mira';
 import { THEO_SPEC } from '../vendor/anidoodle/characters/theo';
-import { poseDe, type Cena } from './historia';
+import { poseDe, move, type Cena } from './historia';
 import { W, H, type Mundo } from './pintura';
 
 export const BONECOS = [
@@ -21,7 +21,7 @@ type Fig = { look?: { roupa: string }; j: Record<string, P2>; head: number; quem
 
 function figuras(c: Cena, lf: number, n: number): Fig[] {
   const lens = 4130, cy = 1207;
-  return c.gente.map((p) => { const { pose, anda } = poseDe(p, lf, n, true), x0 = p.acao === 'andar' ? anda : 0, cx = p.acao === 'andar' ? (p.lado > 0 ? W - 220 : 220) + anda * 210 : W / 2 + p.lado * (c.gente.length > 1 ? 250 : 0);
+  return c.gente.map((p) => { const { pose, anda } = poseDe(p, lf, n, true), x0 = move(p.acao) ? anda : 0, cx = move(p.acao) ? (p.lado > 0 ? W - 220 : 220) + anda * 210 : W / 2 + p.lado * (c.gente.length > 1 ? 250 : 0);
     const cam = camera([x0, 0.95, 5.4], [x0, 0.88, 0], lens, Math.max(170, Math.min(W - 170, cx)), cy), rig = rigFor(p.quem === 'mira' ? MIRA_SPEC : THEO_SPEC, pose), j: Record<string, P2> = {};
     for (const [k, v] of Object.entries(rig.joints)) { const q = project(cam, v as V3); j[k] = [q.x, q.y]; }
     const hd = Math.hypot(j.crown[0] - j.head[0], j.crown[1] - j.head[1]);

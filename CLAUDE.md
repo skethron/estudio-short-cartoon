@@ -77,3 +77,9 @@
 O MCP GTAI-1/flow-mcp roda só no PC (controla um Chrome local; não funciona na nuvem).
 Conectar: `ferramentas-locais/CONECTAR-FLOW.bat` (compila, `claude mcp add --scope user flow`, login Google).
 Depois, em sessão nova no PC, usar o prompt de cada cena (`promptZelva`) + `novo/zelva/folha.jpg` como referência.
+
+## O que o motor novo CRIA (não só usa o que existe)
+- Personagens novos (`motor/elenco.ts`): corpo-base Mira ou Theo + cores (pele, cabelo, roupa, calça, sapato); a IA cria a partir de descrição; as cores entram na paleta de cada estilo (`recolore`). Dois corpos iguais na mesma cena usam o visual do primeiro.
+- Objetos (`motor/objetos.ts`): 16 prontos + a IA desenha outros (lista de formas em caixa 100×100). São desenhados por cima do quadro, nas laterais ou no céu, com o tratamento do estilo; com 2 pessoas ou alguém andando/correndo só aparecem os do céu (o objeto de chão taparia a pessoa).
+- Ações novas (`historia.ts` poseDe): correr, pular, apontar, dançar. Pular não dobra os joelhos no ar (limite do esqueleto usado).
+- Miniaturas do passo 2: `node testes/gera-miniaturas.cjs` (mudou um estilo → gere de novo). Teste do que a IA cria: `node testes/novo-criacao.cjs`.

@@ -20,7 +20,7 @@ import { recolore } from './elenco';
 import { MIRA_BRICK, MIRA_MARKER, MIRA_PENCIL, MIRA_PIXEL, MIRA_RISO, MIRA_SCRATCH, MIRA_STORYBOOK, MIRA_SUMI, MIRA_WOODCUT } from '../vendor/anidoodle/characters/mira/palettes';
 import { criaEnv } from './env';
 import { W, H, type Mundo } from './pintura';
-import { poseDe, type Cena } from './historia';
+import { poseDe, move, type Cena } from './historia';
 
 export const MAOS: { id: string; nome: string; nota: string }[] = [
   { id: 'woodcut', nome: 'Xilogravura ukiyo-e', nota: 'linha-chave entalhada, blocos de cor chapada, bokashi no céu' },
@@ -50,7 +50,7 @@ const junta = (l: Quem[]): Scene => { const base = l[0].cena;   // a Mira fica c
 
 function cenas(c: Cena, lf: number, n: number): { sc: Scene; horizonte: number } {
   const lens = 4130, cy = 1207, lista: Quem[] = c.gente.map((p, k) => {
-    const { pose, props, anda } = poseDe(p, lf, n, true), x0 = p.acao === 'andar' ? anda : 0, cx = p.acao === 'andar' ? (p.lado > 0 ? W - 220 : 220) + anda * 210 : W / 2 + p.lado * (c.gente.length > 1 ? 250 : 0);
+    const { pose, props, anda } = poseDe(p, lf, n, true), x0 = move(p.acao) ? anda : 0, cx = move(p.acao) ? (p.lado > 0 ? W - 220 : 220) + anda * 210 : W / 2 + p.lado * (c.gente.length > 1 ? 250 : 0);
     const cam = camera([x0, 0.95, 5.4], [x0, 0.88, 0], lens, Math.max(160, Math.min(W - 160, cx)), cy), ch = p.quem === 'mira' ? mira : theo;
     return { quem: p.quem, cena: ch.toScene(pose, cam) };   // (os adereços do banquinho/caixote entram pelo próprio personagem na pose)
   });

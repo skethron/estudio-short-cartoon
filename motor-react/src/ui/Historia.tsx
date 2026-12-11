@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACOES, ROSTOS, quadroHistoria, quadros, FPS, type Historia as H, type Cena } from '../motor/historia';
+import { ACOES, ROSTOS, paraImg, quadroHistoria, quadros, FPS, type Historia as H, type Cena } from '../motor/historia';
 import { MUNDOS, carregaPintor, W, H as HH } from '../motor/pintura';
 import { GRUPOS, TODOS, posMini, COLS } from './miniaturas';
 import { exporta } from '../motor/exporta';
 import { CARTELAS, carregaFontes } from '../motor/cartelas';
 import { narra, trilha, wav, type Som } from '../motor/audio';
 import { criaRoteiro } from '../motor/roteiro';
+import { OBJETOS, criaObjetoIA, type Objeto } from '../motor/objetos';
 import { MODELOS, PADRAO, criaAtorIA, descLook, type Ator, type Look } from '../motor/elenco';
 import { PROVS, chaves, guardaChave, folhaZelva, geraCena, temImagem, type Prov } from '../motor/imagem';
 
@@ -15,7 +16,7 @@ export const EXEMPLO: H = { estilo: 'vg', cenas: [
   { dur: 3, fala: 'Na cidade, a noite caiu', mundo: 'noite', gente: [{ quem: 'theo', acao: 'parado', rosto: 'pensativo', lado: 0 }] },
   { dur: 3, fala: 'E os dois voltaram juntos', mundo: 'cidade', gente: [{ quem: 'mira', acao: 'parado', rosto: 'contente', lado: -1 }, { quem: 'theo', acao: 'acenar', rosto: 'contente', lado: 1 }] },
 ] };
-const NOMES_ACAO: Record<string, string> = { parado: 'parado', andar: 'andando', acenar: 'acenando', sentar: 'sentado', agachar: 'agachado', alcancar: 'alcançando' };
+const NOMES_ACAO: Record<string, string> = { parado: 'parado', andar: 'andando', correr: 'correndo', pular: 'pulando', apontar: 'apontando', dancar: 'dançando', acenar: 'acenando', sentar: 'sentado', agachar: 'agachado', alcancar: 'alcançando' };
 const NOMES_ROSTO: Record<string, string> = { neutro: 'neutro', contente: 'contente', riso: 'rindo', surpresa: 'surpreso', triste: 'triste', bravo: 'bravo', pensativo: 'pensativo' };
 const NOMES_MUNDO: Record<string, string> = { campo: 'Campo', cidade: 'Cidade', praia: 'Praia', interior: 'Dentro de casa', noite: 'Noite' };
 const NOMES_QUEM: Record<string, string> = { mira: 'Mira (menina)', theo: 'Theo (menino)' };
@@ -26,7 +27,7 @@ const Mini = ({ id }: { id: string }) => { const p = posMini(id); const k = TODO
   return <span className="mini" style={p ? { backgroundImage: 'url(miniaturas.jpg)', backgroundSize: `${COLS * 100}% ${ROWS * 100}%`, backgroundPosition: `${col / (COLS - 1) * 100}% ${lin / (ROWS - 1) * 100}%` } : undefined} />; };
 
 export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
-  const [ok, setOk] = useState(false), [descAtor, setDescAtor] = useState('');
+  const [ok, setOk] = useState(false), [descAtor, setDescAtor] = useState(''), [descObj, setDescObj] = useState('');
   const [tema, setTema] = useState(''), [voz, setVoz] = useState<Som | null>(null), [quemFala, setQuemFala] = useState('antonio'), [som, setSom] = useState<Som | null>(null), [musica, setMusica] = useState(true), [efeitos, setEfeitos] = useState(true), [ocupado, setOcupado] = useState(''), audio = useRef<HTMLAudioElement | null>(null);
   const [provImg, setProvImg] = useState<Prov>('gemini'), [chaveImg, setChaveImg] = useState(''), [, forca] = useState(0);
   const [f, setF] = useState(0), [toca, setToca] = useState(false), [msg, setMsg] = useState(''), [video, setVideo] = useState(''), ref = useRef<HTMLCanvasElement>(null), cancela = useRef(false);
@@ -40,9 +41,9 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
   useEffect(() => { setSom(null); }, [h]);   // mudou a história: a trilha precisa ser refeita
   const fazTrilha = async (hh: H, v: Som | null) => { setOcupado('Montando a trilha (música e efeitos, -14 LUFS)…'); try { setSom(await trilha(hh, v, musica, efeitos)); setOcupado('Trilha pronta.'); } catch (e) { setOcupado('Não consegui montar a trilha: ' + e); } };
   const geraImagens = async (soFaltam: boolean) => { const ch = chaveImg.trim() || chaves()[provImg] || ''; if (!ch) { setOcupado('Cole a chave de ' + PROVS.find((x) => x.id === provImg)!.nome + ' (ou conecte a IA no estúdio).'); return; } if (chaveImg.trim()) guardaChave(provImg, chaveImg);
-    try { const folha = await folhaZelva().catch(() => null); let k = 0; for (const c of h.cenas) { k++; if (c.cartela) continue; const ci = { fala: c.fala, mundo: c.mundo, gente: c.gente.map((g) => { const a = h.elenco?.find((x) => x.id === g.ator); return { quem: g.quem, acao: g.acao, rosto: g.rosto, desc: a ? descLook(a) : undefined }; }) }; if (soFaltam && temImagem(ci)) continue; setOcupado(`Gerando a imagem da cena ${k} de ${h.cenas.length}…`); await geraCena(provImg, ch, ci, folha); forca((x) => x + 1); }
+    try { const folha = await folhaZelva().catch(() => null); let k = 0; for (const c of h.cenas) { k++; if (c.cartela) continue; const ci = paraImg(h, c); if (soFaltam && temImagem(ci)) continue; setOcupado(`Gerando a imagem da cena ${k} de ${h.cenas.length}…`); await geraCena(provImg, ch, ci, folha); forca((x) => x + 1); }
       setOcupado('Imagens prontas. Toque em Tocar ou Baixar o vídeo.'); setF((x) => x + 1); } catch (e) { setOcupado(String(e)); } };
-  const roteiro = async () => { if (!tema.trim()) { setOcupado('Escreva o tema do Short primeiro.'); return; } try { const r = await criaRoteiro(tema, h.estilo, setOcupado, h.elenco); setH({ ...r.h, elenco: h.elenco }); setVoz(null); setF(0); setOcupado(r.avisos.length ? 'Ajustes: ' + r.avisos.join('; ') : 'Roteiro pronto' + (r.titulo ? ': ' + r.titulo : '.') + ' Confira as cenas no passo 4.'); } catch (e) { setOcupado(String(e) + ' (sem IA conectada? Monte as cenas à mão no passo 4.)'); } };
+  const roteiro = async () => { if (!tema.trim()) { setOcupado('Escreva o tema do Short primeiro.'); return; } try { const r = await criaRoteiro(tema, h.estilo, setOcupado, h.elenco, h.objetos); setH({ ...r.h, elenco: h.elenco, objetos: h.objetos }); setVoz(null); setF(0); setOcupado(r.avisos.length ? 'Ajustes: ' + r.avisos.join('; ') : 'Roteiro pronto' + (r.titulo ? ': ' + r.titulo : '.') + ' Confira as cenas no passo 4.'); } catch (e) { setOcupado(String(e) + ' (sem IA conectada? Monte as cenas à mão no passo 4.)'); } };
   const narrar = async () => { try { const r = await narra(h, quemFala, setOcupado); setH(r.h); setVoz(r.voz); await fazTrilha(r.h, r.voz); setOcupado('Narração pronta: cada cena dura o tempo da sua fala.'); } catch (e) { setOcupado('Não consegui narrar: ' + e); } };
   const muda = (i: number, c: Partial<Cena>) => setH({ ...h, cenas: h.cenas.map((x, k) => k === i ? { ...x, ...c } : x) });
   const mudaP = (i: number, k: number, c: Record<string, unknown>) => muda(i, { gente: h.cenas[i].gente.map((x, j) => j === k ? { ...x, ...c } as any : x) });
@@ -51,6 +52,9 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
   const atual = TODOS.find((x) => x.id === h.estilo), elenco = h.elenco ?? [];
   const setElenco = (l: Ator[]) => setH({ ...h, elenco: l });
   const novoAtor = (a: Omit<Ator, 'id'>) => setElenco([...elenco, { ...a, id: 'p' + Date.now().toString(36) }]);
+  const criados = h.objetos ?? [], todosObj = [...OBJETOS, ...criados];
+  const criaObj = async () => { if (!descObj.trim()) { setOcupado('Descreva o objeto (ex.: uma padaria de esquina, um farol).'); return; } try { setOcupado('A IA está desenhando o objeto…'); const o = await criaObjetoIA(descObj); setH({ ...h, objetos: [...criados, { ...o, id: 'o' + Date.now().toString(36) }] }); setDescObj(''); setOcupado('Objeto criado. Escolha-o em “Objetos” nas cenas.'); } catch (e) { setOcupado(String(e)); } };
+  const mudaObjs = (i: number, l: { ref: string; lado: -1 | 1 }[]) => muda(i, { objetos: l.length ? l : undefined });
   const mudaAtor = (id: string, c: Partial<Ator>) => setElenco(elenco.map((a) => a.id === id ? { ...a, ...c } : a));
   const criaIA = async () => { if (!descAtor.trim()) { setOcupado('Descreva o personagem (ex.: vovó de cabelo branco e vestido roxo).'); return; } try { setOcupado('A IA está criando o personagem…'); novoAtor(await criaAtorIA(descAtor)); setOcupado('Personagem criado. Escolha-o em “Quem” nas cenas.'); } catch (e) { setOcupado(String(e)); } };
   const nova = (extra: Partial<Cena> = {}): Cena => ({ dur: 3, fala: 'Nova cena', mundo: 'campo', gente: [{ quem: 'mira', acao: 'parado', rosto: 'neutro', lado: 0 }], ...extra });
@@ -70,7 +74,7 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
           <div className="linha" style={{ marginTop: 8 }}><button className="pri" onClick={() => geraImagens(true)}>Gerar as imagens que faltam</button> <button onClick={() => geraImagens(false)}>Gerar todas de novo</button></div></fieldset>}
       </div>
 
-      <div className="passo"><h2><i>3</i> Seus personagens</h2>
+      <div className="passo"><h2><i>3</i> Seus personagens e objetos</h2>
         <p className="dica">Além da Mira e do Theo, crie personagens novos: descreva para a IA, escolha um modelo pronto ou ajuste as cores. As cores valem em quase todos os estilos (nos de tinta preta e branca só mudam os tons).</p>
         <div className="linha"><input value={descAtor} onChange={(e) => setDescAtor(e.target.value)} placeholder="Ex.: vovó de cabelo branco e vestido roxo" style={{ flex: 1, minWidth: 200 }} aria-label="Descrição do personagem" /><button className="pri" onClick={criaIA}>Criar com IA</button>
           <select value="" onChange={(e) => { const m = MODELOS[+e.target.value]; if (m) novoAtor({ nome: m.nome, base: m.base, look: m.look }); }} aria-label="Modelo pronto"><option value="">Modelo pronto…</option>{MODELOS.map((m, k) => <option key={m.nome} value={k}>{m.nome}</option>)}</select>
@@ -80,6 +84,9 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
             <label>Corpo<select value={a.base} onChange={(e) => mudaAtor(a.id, { base: e.target.value as 'mira' | 'theo' })}><option value="mira">Mira (menina/moça)</option><option value="theo">Theo (adulto)</option></select></label>
             {(['pele', 'cabelo', 'roupa', 'calca', 'sapato'] as (keyof Look)[]).map((k) => <label key={k}>{k === 'calca' ? 'calça' : k}<input type="color" value={a.look[k]} onChange={(e) => mudaAtor(a.id, { look: { ...a.look, [k]: e.target.value } })} style={{ width: 46, height: 32, padding: 0 }} /></label>)}</div></div>)}
         {!elenco.length && <p className="nota">Nenhum personagem novo ainda.</p>}
+        <p className="dica" style={{ marginTop: 12 }}>Objetos e construções: há {OBJETOS.length} prontos (casa, padaria, farol, carro, balão, lua…). A IA desenha outros a partir da sua descrição. Eles aparecem nas laterais ou no céu da cena; com duas pessoas ou alguém andando/correndo, só objetos do céu.</p>
+        <div className="linha"><input value={descObj} onChange={(e) => setDescObj(e.target.value)} placeholder="Ex.: uma sorveteria com toldo listrado" style={{ flex: 1, minWidth: 200 }} aria-label="Descrição do objeto" /><button className="pri" onClick={criaObj}>Criar objeto com IA</button></div>
+        {criados.map((o) => <span key={o.id} className="nota" style={{ marginRight: 10 }}>● {o.nome} <button onClick={() => setH({ ...h, objetos: criados.filter((x) => x.id !== o.id), cenas: h.cenas.map((c) => ({ ...c, objetos: c.objetos?.filter((x) => x.ref !== o.id) })) })} title="Excluir objeto">×</button></span>)}
       </div>
 
       <div className="passo"><h2><i>4</i> Monte as cenas</h2>
@@ -98,6 +105,9 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
             {campo('Expressão', ROSTOS, NOMES_ROSTO, p.rosto, (v) => mudaP(i, k, { rosto: v }))}
             {campo('Posição', ['-1', '0', '1'], NOMES_LADO, String(p.lado), (v) => mudaP(i, k, { lado: +v }))}
             <button onClick={() => muda(i, { gente: c.gente.filter((_, j) => j !== k) })} disabled={c.gente.length < 2} title="Tirar esta pessoa">Tirar</button></div>)}
+          {!c.cartela && <div className="pess">{(c.objetos ?? []).some((x) => todosObj.find((o) => o.id === x.ref)?.slot === 'chao') && (c.gente.length > 1 || c.gente.some((g) => ['andar', 'correr'].includes(g.acao))) && <small className="nota" style={{ width: '100%' }}>Com duas pessoas ou alguém andando, os objetos de chão não aparecem (só os do céu).</small>}{(c.objetos ?? []).map((x, k) => <span key={k} className="linha"><label>Objeto<select value={x.ref} onChange={(e) => mudaObjs(i, (c.objetos ?? []).map((y, j) => j === k ? { ...y, ref: e.target.value } : y))}>{todosObj.map((o) => <option key={o.id} value={o.id}>{o.nome}{o.slot === 'ceu' ? ' (céu)' : ''}</option>)}</select></label>
+            <label>Lado<select value={x.lado} onChange={(e) => mudaObjs(i, (c.objetos ?? []).map((y, j) => j === k ? { ...y, lado: +e.target.value as -1 } : y))}><option value={-1}>esquerda</option><option value={1}>direita</option></select></label><button onClick={() => mudaObjs(i, (c.objetos ?? []).filter((_, j) => j !== k))}>Tirar</button></span>)}
+            {(c.objetos ?? []).length < 2 && <button onClick={() => mudaObjs(i, [...(c.objetos ?? []), { ref: 'casa', lado: (c.objetos ?? []).some((y) => y.lado === -1) ? 1 : -1 }])}>+ Objeto</button>}</div>}
           {!c.cartela && c.gente.length < 2 && <button style={{ marginTop: 8 }} onClick={() => muda(i, { gente: [...c.gente, { quem: c.gente[0]?.quem === 'mira' ? 'theo' : 'mira', acao: 'parado', rosto: 'neutro', lado: c.gente[0]?.lado === 1 ? -1 : 1 }] })}>+ Adicionar pessoa</button>}
         </div>)}
         <div className="linha"><button className="pri" onClick={() => setH({ ...h, cenas: [...h.cenas, nova()] })}>+ Nova cena</button>

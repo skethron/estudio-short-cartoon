@@ -16,9 +16,9 @@ export const guardaChave = (p: Prov, chave: string) => { const k = ler('ssc_img'
 // bloco de estilo e proibição da skill (escritos a partir da folha de quadros aprovados)
 export const ESTILO_ZELVA = 'Flat 2D hand-drawn illustration: thick continuous black ink outlines on every character, hand and object; flat color fills with one hard-edged shadow tone; pink or peach skin with flat round rosy cheeks; large outlined eyes; hair as solid flat masses with a few ink strands; clothing texture drawn as short ink strokes and hatching; painted background with real depth, soft depth of field and warm golden backlight; fire, smoke, breath, snow and tears drawn as simple flat graphic shapes. Match the attached style sheet exactly.';
 export const PROIBE_ZELVA = 'Not a 3D render, no CGI, no clay or plastic look, no realistic skin texture, no realistic fire or smoke simulation. No text, no subtitles, no logo.';
-export type CenaImg = { fala: string; mundo: string; gente: { quem: string; acao: string; rosto: string; desc?: string }[] };
+export type CenaImg = { fala: string; mundo: string; gente: { quem: string; acao: string; rosto: string; desc?: string }[]; cenario?: string[] };
 const LUGAR: Record<string, string> = { campo: 'an open countryside meadow with trees and hills', cidade: 'a city street with tall buildings', praia: 'a beach with sea and sand', interior: 'a cozy room interior with a window', noite: 'a dark night with a lit moon and stars' };
-export const promptZelva = (c: CenaImg) => `Vertical 9:16 frame of a short animated story. ${ESTILO_ZELVA}\nScene: ${c.fala}\nSetting: ${LUGAR[c.mundo] ?? c.mundo}.\nCharacters: ${c.gente.map((g) => `${g.desc ?? (g.quem === 'theo' || g.quem === 'beto' || g.quem === 'vovo' ? 'a man' : 'a woman')} (${g.acao}, ${g.rosto} expression)`).join(' and ')}. Choose the strongest shot for the emotion (close-up of a face, a hand or object detail, or a wide view). One smooth continuous camera move is implied.\n${PROIBE_ZELVA}`;
+export const promptZelva = (c: CenaImg) => `Vertical 9:16 frame of a short animated story. ${ESTILO_ZELVA}\nScene: ${c.fala}\nSetting: ${LUGAR[c.mundo] ?? c.mundo}${c.cenario?.length ? ', with ' + c.cenario.join(' and ') : ''}.\nCharacters: ${c.gente.map((g) => `${g.desc ?? (g.quem === 'theo' || g.quem === 'beto' || g.quem === 'vovo' ? 'a man' : 'a woman')} (${g.acao}, ${g.rosto} expression)`).join(' and ')}. Choose the strongest shot for the emotion (close-up of a face, a hand or object detail, or a wide view). One smooth continuous camera move is implied.\n${PROIBE_ZELVA}`;
 
 const b64 = (b: Blob) => new Promise<string>((ok) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(b); });
 const doB64 = (s: string, tipo = 'image/png') => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: tipo }); };
@@ -43,7 +43,7 @@ export async function geraImagem(prov: Prov, chave: string, prompt: string, refs
 
 // imagens geradas, por cena (ficam na memória; "Gerar de novo" troca)
 const IMGS = new Map<string, HTMLImageElement>();
-export const chaveCena = (c: CenaImg) => JSON.stringify([c.fala, c.mundo, c.gente.map((g) => [g.quem, g.acao, g.rosto, g.desc ?? ''])]);
+export const chaveCena = (c: CenaImg) => JSON.stringify([c.fala, c.mundo, c.gente.map((g) => [g.quem, g.acao, g.rosto, g.desc ?? '']), c.cenario ?? []]);
 export const temImagem = (c: CenaImg) => IMGS.has(chaveCena(c));
 export const imagemDe = (c: CenaImg) => IMGS.get(chaveCena(c));
 export async function geraCena(prov: Prov, chave: string, c: CenaImg, folha: Blob | null) {
