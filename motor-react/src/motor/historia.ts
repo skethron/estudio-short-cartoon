@@ -16,6 +16,7 @@ import { pinta, W, H, type Mundo, type Figura } from './pintura';
 import { quadroMao } from './maos';
 import { quadroBoneco } from './bonecos';
 import { desenhaCartela } from './cartelas';
+import { imagemDe } from './imagem';
 
 export const FPS = 30;
 export type Acao = 'parado' | 'andar' | 'acenar' | 'sentar' | 'agachar' | 'alcancar';
@@ -69,11 +70,20 @@ function legenda(ctx: CanvasRenderingContext2D, fala: string, lf: number, n: num
   const k = Math.min(1, 980 / ctx.measureText(g).width); ctx.translate(W / 2, H * .84); ctx.scale(k, k); ctx.lineWidth = 16; ctx.strokeStyle = '#111'; ctx.strokeText(g, 0, 0); ctx.fillStyle = '#fff'; ctx.fillText(g, 0, 0); ctx.restore();
 }
 
+// ZELVA: a cena é uma ilustração gerada por IA de imagem (Gemini/ChatGPT) com a folha de estilo; aqui ela é animada com uma câmera lenta
+// (avanço e leve deslocamento, um movimento contínuo só) e uma vinheta quente de contraluz
+function quadroZelva(ctx: CanvasRenderingContext2D, c: Cena, lf: number, n: number) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#1a1220'; ctx.fillRect(0, 0, W, H); const im = imagemDe(c);
+  if (!im) { ctx.fillStyle = '#e8d8c0'; ctx.font = '700 54px Arial'; ctx.textAlign = 'center'; ctx.fillText('Gere a imagem desta cena', W / 2, H / 2 - 30); ctx.font = '400 40px Arial'; ctx.fillText('(painel do Zelva)', W / 2, H / 2 + 40); ctx.restore(); return; }
+  const u = lf / Math.max(1, n), z = 1.06 + .1 * u, sc = Math.max(W / im.width, H / im.height) * z, dw = im.width * sc, dh = im.height * sc, dx = (W - dw) / 2 + (u - .5) * 60, dy = (H - dh) / 2 - (u - .5) * 40; ctx.drawImage(im, dx, dy, dw, dh);
+  const v = ctx.createRadialGradient(W / 2, H / 2, H * .35, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(30,10,30,.4)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H); ctx.restore();
+}
 let ultimo = '', ultimoMao = '';
 const TELA = (() => { let c: HTMLCanvasElement | null = null; return () => c ??= Object.assign(document.createElement('canvas'), { width: W, height: H }); })();
 // desenha o quadro f da história no ctx (1080x1920): o estilo pinta cenário + gente; a câmera empurra devagar; legenda por cima
 export function quadroHistoria(ctx: CanvasRenderingContext2D, h: Historia, f: number) {
   const { i, lf, n } = cenaEm(h, f), c = h.cenas[i], passo = Math.floor(lf / 2) * 2, varios = c.gente.length > 1;
+  if (h.estilo === 'zelva') { quadroZelva(ctx, c, lf, n); legenda(ctx, c.fala, lf, n); return; }
   if (c.cartela && desenhaCartela(ctx, c.cartela, lf / FPS, c.fala, c.sub || '')) return;   // cartela do mg-styles: ela mesma desenha o título
   if (h.estilo.startsWith('boneco:')) { const t = TELA(), g = t.getContext('2d')!, k = JSON.stringify([h.estilo, c, i, passo]); if (k !== ultimoMao) { quadroBoneco(g, h.estilo.slice(7), c, c.mundo, passo, n); ultimoMao = k; }
     const z = 1 + .05 * (lf / n); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(t, W * (1 - z) / 2, H * (1 - z) / 2, W * z, H * z); ctx.restore(); legenda(ctx, c.fala, lf, n); return; }

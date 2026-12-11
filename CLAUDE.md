@@ -67,3 +67,8 @@
 - `servidor_midia.py` (127.0.0.1:8790): librosa (/batida), whisperx (/transcreve), ffmpeg (/cortes, /finaliza a -14 LUFS), yt-dlp (/baixa link), /analisa (tudo junto). Windows: INSTALAR-FERRAMENTAS.bat (uma vez) e INICIAR-FERRAMENTAS.bat.
 - O "Aprender estilo" usa quando estão abertas (`APRENDER.ferramentas()`): links viram arquivos, a fala é escrita sozinha. Testes bloqueiam a porta 8790 (aparelho sem ferramentas).
 - Motor novo em React: `motor-react/` (publicado em `novo/`); 7 guias como módulos em `motor-react/src/estilos/guias/`, desenhados por `motor-legado.html`.
+
+## Motor novo (React) e "Estilo do vídeo"
+- `motor-react/` (Vite + React + TS) é publicado em `novo/`. Estilos: 7 guias (via `motor-legado.html`), 16 técnicas de pintura do huashu (`pintura.ts`), 9 mãos do anidoodle (`maos.ts`), mangueira e Haring (`bonecos.ts`, portados de huashu 33 e 31), 15 cartelas do mg-styles (`cartelas.ts`), Zelva por IA de imagem (`imagem.ts`: Gemini gemini-2.5-flash-image e ChatGPT gpt-image-1 com a folha de `novo/zelva/folha.jpg`; Flow só pelo MCP no Claude).
+- O cartão "Estilo do vídeo" do estúdio atual tem a aba "Motor novo", alimentada por `exemplos/novos.json` + `exemplos/novos/*.jpg` (gerados por `testes/gera-novos.cjs`; rode de novo ao mexer num estilo). Os botões abrem `novo/index.html?estilo=<id>` ou `?cartela=<id>`.
+- Mangueira e Haring devem seguir o código original do huashu (cápsulas + contorno de união no Haring; pescoço, olho de torta e luvas na mangueira). Conferir com os quadros antes de publicar.

@@ -1114,6 +1114,18 @@ function cartaoEstilo(e, at) {
         d.querySelectorAll('canvas').forEach((cv, k) => { const im = new Image(); im.onload = () => cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height); im.src = ficha.capas[k]; });
     return d;
 }
+// estilos do motor novo (React, pasta novo/): cada um tem 4 miniaturas e um botão que abre o motor novo já com o estilo escolhido
+let NOVOS = null;
+function mostraNovos(D) {
+    D.innerHTML = '<p class="peq">Carregando os estilos do motor novo…</p>';
+    const pinta = (j) => {
+        D.innerHTML = j.grupos.map((g) => `<div class="nvgrp">${esc(g.grupo)}</div>` + g.itens.map((it) => `<div class="estcard"><h4>${esc(it.nome)}</h4><p class="peq">${esc(it.nota || '')}</p><div class="nvgrid">${(it.imgs || []).map((u) => `<img src="${esc(u)}" loading="lazy" alt="">`).join('')}</div><a class="nvuse" href="novo/index.html?${it.estilo.startsWith('cartela:') ? 'cartela=' + encodeURIComponent(it.estilo.slice(8)) : 'estilo=' + encodeURIComponent(it.estilo)}" target="_blank" rel="noopener">${it.estilo.startsWith('cartela:') ? 'Usar como cartela' : 'Usar este estilo'} no motor novo</a></div>`).join('')).join('')
+            + `<div class="nvgrp">Ilustração por IA de imagem</div><div class="estcard"><h4>Zelva</h4><p class="peq">Cada cena vira uma ilustração a traço de nanquim, cor chapada e luz dourada, gerada por Gemini ou ChatGPT com a folha de estilo do Zelva como referência, e depois animada. Precisa de chave com geração de imagem.</p><div class="nvgrid"><img src="novo/zelva/folha.jpg" alt="Folha de estilo do Zelva" style="grid-column:span 4"></div><a class="nvuse" href="novo/index.html?estilo=zelva" target="_blank" rel="noopener">Usar este estilo no motor novo</a></div>`;
+    };
+    if (NOVOS)
+        return pinta(NOVOS);
+    fetch('exemplos/novos.json').then(r => r.json()).then(j => { NOVOS = j; pinta(j); }).catch(() => { D.innerHTML = '<p class="peq">Não consegui carregar os estilos do motor novo.</p>'; });
+}
 function mostraEstilos() {
     const D = $('#estilos');
     if (!D || !window.ESTILOS)
@@ -1121,6 +1133,10 @@ function mostraEstilos() {
     const E = window.ESTILOS, at = E.atual().id;
     D.innerHTML = '';
     document.querySelectorAll('#estAbas button').forEach((b) => b.classList.toggle('on', b.dataset.aba === abaEstilo));
+    if (abaEstilo === 'novo') {
+        mostraNovos(D);
+        return;
+    }
     const L = Object.values(E.lista).filter((e) => abaEstilo === 'todos' || E.categoria(e.id) === abaEstilo);
     if (!L.length)
         D.innerHTML = '<p class="peq">Nenhum estilo aqui ainda. Toque em "Aprender um estilo novo".</p>';

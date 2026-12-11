@@ -30,35 +30,72 @@ function figuras(c: Cena, lf: number, n: number): Fig[] {
 }
 const arco = (a: P2, b: P2, dobra: number): P2 => { const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1; return [(a[0] + b[0]) / 2 - dy / l * dobra, (a[1] + b[1]) / 2 + dx / l * dobra]; };
 
-// ================= MANGUEIRA =================
-const INK = '#16130f', PAPEL = '#efe7d2';
+// peças copiadas do huashu (MIT): cápsula de membro, elipse/círculo como Path2D, olho de torta, mangueira (contorno + miolo), luva de 4 dedos
+const TAU = Math.PI * 2;
+const limb = (A: P2, B: P2, wA: number, wB: number) => { const p = new Path2D(), a = Math.atan2(B[1] - A[1], B[0] - A[0]), n = a + Math.PI / 2;
+  p.moveTo(A[0] + Math.cos(n) * wA / 2, A[1] + Math.sin(n) * wA / 2); p.lineTo(B[0] + Math.cos(n) * wB / 2, B[1] + Math.sin(n) * wB / 2); p.arc(B[0], B[1], wB / 2, n, n - Math.PI, true);
+  p.lineTo(A[0] - Math.cos(n) * wA / 2, A[1] - Math.sin(n) * wA / 2); p.arc(A[0], A[1], wA / 2, n - Math.PI, n - TAU, true); p.closePath(); return p; };
+const ell = (x: number, y: number, rx: number, ry: number, a = 0) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, a, 0, TAU); return p; };
+const circ = (x: number, y: number, r: number) => { const p = new Path2D(); p.arc(x, y, r, 0, TAU); return p; };
+const suave = (pts: P2[], fechado = true, k = .5) => { const n = pts.length, p = new Path2D(), g = (i: number) => fechado ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]; p.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 0; i < (fechado ? n : n - 1); i++) { const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2); p.bezierCurveTo(p1[0] + (p2[0] - p0[0]) * k / 3 * 2 * .5 * 1, p1[1] + (p2[1] - p0[1]) * k / 3 * 2 * .5, p2[0] - (p3[0] - p1[0]) * k / 3 * 2 * .5, p2[1] - (p3[1] - p1[1]) * k / 3 * 2 * .5, p2[0], p2[1]); } if (fechado) p.closePath(); return p; };
+
+// ================= MANGUEIRA (portado de huashu 33_rubberhose.js) =================
+const INK = '#16130f', PAPEL = '#efe7d2', LT = '#d9d0b8', MID = '#a39a84', DK = '#5e574b', BEAT = 60 / 128;
+const bnc = (tq: number, ph = 0) => Math.abs(Math.sin(Math.PI * (tq / BEAT + ph)));   // 0 = no chão, 1 = no ponto mais alto
+function boing(c: Ctx, ax: number, ay: number, b: number, amp: number, fn: () => void, k = 1) { c.save(); c.translate(ax, ay - b * amp); const sq = (1 - b) * .09 * k, st = b * .05 * k; c.scale(1 + sq - st * .6, 1 - sq + st); c.translate(-ax, -ay); fn(); c.restore(); }
+const tinta = (c: Ctx, w = 6) => { c.strokeStyle = INK; c.lineWidth = w; c.lineJoin = 'round'; c.lineCap = 'round'; };
+const F = (c: Ctx, p: Path2D, cor: string, w = 6) => { c.fillStyle = cor; c.fill(p); tinta(c, w); c.stroke(p); };
+function olhoTorta(c: Ctx, x: number, y: number, rx: number, ry: number, olha: number, pisca: boolean, cilios: boolean) {   // olho: órbita branca + pupila preta com uma cunha cortada
+  if (pisca) { tinta(c, 5); c.beginPath(); c.ellipse(x, y + ry * .2, rx, ry * .5, 0, .15, Math.PI - .15); c.stroke(); return; }
+  F(c, ell(x, y, rx, ry), '#fbf7ec', 4.5); const px = x + olha * rx * .35, py = y + ry * .25;
+  c.save(); c.clip(ell(x, y, rx, ry)); c.fillStyle = INK; c.beginPath(); c.ellipse(px, py, rx * .62, ry * .7, 0, 0, TAU); c.fill(); c.fillStyle = '#fbf7ec'; c.beginPath(); c.moveTo(px + rx * .05, py - ry * .05); c.arc(px, py, ry, -1.45, -.85); c.closePath(); c.fill(); c.restore();
+  if (cilios) { tinta(c, 4); for (let k = 0; k < 3; k++) { const a = -2.5 + k * .45; c.beginPath(); c.moveTo(x + Math.cos(a) * rx, y + Math.sin(a) * ry); c.lineTo(x + Math.cos(a) * (rx + 14), y + Math.sin(a) * (ry + 14) - 4); c.stroke(); } }
+}
+function mangueira_(c: Ctx, A: P2, B: P2, dobra: number, w: number, cor: string) {   // mangueira: um arco do ombro ao pulso, sem cotovelo; contorno de tinta + miolo claro
+  const m = arco(A, B, dobra); c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = w + 10; c.beginPath(); c.moveTo(A[0], A[1]); c.quadraticCurveTo(m[0], m[1], B[0], B[1]); c.stroke(); c.strokeStyle = cor; c.lineWidth = w; c.stroke(); }
+function luva(c: Ctx, x: number, y: number, ang: number, s = 1) {   // luva branca: palma, 4 dedos, punho aberto e 3 costuras
+  c.save(); c.translate(x, y); c.rotate(ang); c.scale(s, s);
+  F(c, suave([[-30, -14], [-8, -24], [16, -22], [30, -12], [34, 4], [24, 20], [4, 24], [-20, 18], [-32, 4]]), '#fbf7ec', 5); [[22, -18], [30, -6], [30, 8]].forEach(([fx, fy]) => F(c, ell(fx + 6, fy, 11, 8, .2), '#fbf7ec', 5));
+  F(c, suave([[-30, -20], [-46, -26], [-50, 0], [-46, 26], [-30, 20], [-26, 0]]), '#fbf7ec', 5); tinta(c, 3); [-6, 2, 10].forEach((xx) => { c.beginPath(); c.moveTo(xx - 10, xx * .2 - 2); c.lineTo(xx + 2, xx * .2 - 4); c.stroke(); }); c.restore(); }
+
 function mangueira(c: Ctx, cena: Cena, mundo: Mundo, lf: number, n: number) {
-  const f2 = Math.floor(lf / 2), t = lf / 30, wob = (i: number, a = 3) => (R(f2 * 13 + i, 5) - .5) * a * 2;   // o traço ferve de 2 em 2 quadros
-  const noite = mundo === 'noite', bg = noite ? '#bdb5a0' : PAPEL; c.fillStyle = bg; c.fillRect(0, 0, W, H);
-  c.fillStyle = noite ? '#a79f89' : '#e3dac2'; for (let x = 0; x < W; x += 90) c.fillRect(x, 0, 42, 1180);   // papel de parede de listras
-  c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = INK; c.lineWidth = 7;
-  const hz = 1180; c.fillStyle = '#cdc3a8'; c.fillRect(0, hz, W, H - hz); c.beginPath(); c.moveTo(0, hz); c.lineTo(W, hz); c.stroke(); c.strokeStyle = '#8a816c'; c.lineWidth = 4; for (let y = hz + 90; y < H; y += 120) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.strokeStyle = INK; c.lineWidth = 7;
-  const sol = (x: number, y: number) => { c.fillStyle = '#fbf7ec'; c.beginPath(); c.arc(x, y, 90, 0, 7); c.fill(); c.stroke(); c.fillStyle = INK; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(x + d * 30, y - 12, 8, 16, 0, 0, 7); c.fill(); } c.beginPath(); c.arc(x, y + 20, 30, .2, Math.PI - .2); c.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28 + t; c.beginPath(); c.moveTo(x + Math.cos(a) * 110, y + Math.sin(a) * 110); c.lineTo(x + Math.cos(a) * 150, y + Math.sin(a) * 150); c.stroke(); } };
-  if (mundo === 'campo' || mundo === 'praia') { sol(W - 200, 330); c.fillStyle = '#d9d0b8'; c.beginPath(); c.moveTo(0, hz); c.bezierCurveTo(200, hz - 220, 420, hz - 220, 620, hz - 60); c.bezierCurveTo(780, hz - 200, 940, hz - 160, W, hz - 20); c.lineTo(W, hz); c.fill(); c.stroke(); }
-  else if (mundo === 'cidade' || mundo === 'noite') { [[40, 480], [300, 360], [560, 520], [800, 400]].forEach(([x, h], i) => { c.fillStyle = i % 2 ? '#d9d0b8' : '#cfc6ac'; c.fillRect(x, hz - h, 210, h); c.strokeRect(x, hz - h, 210, h); c.fillStyle = '#fbf7ec'; for (let y = hz - h + 40; y < hz - 60; y += 90) for (const dx of [36, 120]) { c.fillRect(x + dx, y, 54, 56); c.strokeRect(x + dx, y, 54, 56); } }); if (noite) sol(180, 260); }
-  else { c.fillStyle = '#fbf7ec'; c.fillRect(W - 360, 280, 280, 360); c.strokeRect(W - 360, 280, 280, 360); c.beginPath(); c.moveTo(W - 220, 280); c.lineTo(W - 220, 640); c.moveTo(W - 360, 460); c.lineTo(W - 80, 460); c.stroke(); }
-  for (const fg of figuras(cena, lf, n)) {
-    const sq = 1 + .035 * Math.sin(t * Math.PI * 4), cx0 = fg.j.pelvis[0], base = Math.max(fg.j.ankleL[1], fg.j.ankleR[1]);   // bate no ritmo: aperta e estica em volta dos pés
-    c.save(); c.translate(cx0, base); c.scale(1 / sq, sq); c.translate(-cx0, -base);
-    const hose = (a: P2, b: P2, w: number, dobra: number, cor = INK) => { const m = arco(a, b, dobra); c.strokeStyle = INK; c.lineWidth = w; c.beginPath(); c.moveTo(a[0] + wob(1, 2), a[1] + wob(2, 2)); c.quadraticCurveTo(m[0], m[1], b[0], b[1]); c.stroke(); void cor; };
-    const luva = (p: P2, a: number) => { c.save(); c.translate(p[0], p[1]); c.rotate(a); c.fillStyle = '#fbf7ec'; c.strokeStyle = INK; c.lineWidth = 6; c.beginPath(); c.ellipse(0, 0, 32, 28, 0, 0, 7); c.fill(); c.stroke(); for (const [dx, dy] of [[-22, -22], [-6, -34], [12, -32], [26, -20]]) { c.beginPath(); c.ellipse(dx, dy, 12, 10, 0, 0, 7); c.fill(); c.stroke(); } c.restore(); };
-    for (const s of ['L', 'R']) { const hp = fg.j['hip' + s], an = fg.j['ankle' + s]; hose(hp, an, 38, s === 'L' ? 22 : -22); c.fillStyle = INK; c.beginPath(); c.ellipse(an[0] + 22, an[1] + 8, 62, 30, 0, 0, 7); c.fill(); c.fillStyle = '#fbf7ec'; c.beginPath(); c.ellipse(an[0] + 36, an[1] - 4, 14, 7, -.3, 0, 7); c.fill(); }
-    const pe = fg.j.pelvis, ch = fg.j.chest, nk = fg.j.neck; c.fillStyle = fg.quem === 'mira' ? '#a9a291' : '#8d8776'; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.ellipse((pe[0] + ch[0]) / 2, (pe[1] + ch[1]) / 2 - 10, 138, Math.abs(pe[1] - ch[1]) / 2 + 120, 0, 0, 7); c.fill(); c.stroke();
-    c.fillStyle = '#5e574b'; c.beginPath(); c.ellipse(pe[0], pe[1] + 30, 110, 62, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = '#fbf7ec'; for (const d of [-1, 1]) { c.beginPath(); c.arc(pe[0] + d * 38, pe[1] + 24, 11, 0, 7); c.fill(); c.stroke(); }
-    for (const s of ['L', 'R']) { const sh = fg.j['shoulder' + s], wr = fg.j['wrist' + s]; hose(sh, wr, 26, s === 'L' ? -30 : 30); luva(wr, Math.atan2(wr[1] - sh[1], wr[0] - sh[0]) + 1.57); }
-    const hr = fg.head * 1.05, hx = fg.j.head[0] + 6, hy = nk[1] - hr * .55; c.fillStyle = '#fbf7ec'; c.strokeStyle = INK; c.lineWidth = 7; c.beginPath(); c.ellipse(hx, hy, hr, hr * .96, 0, 0, 7); c.fill(); c.stroke();
-    c.fillStyle = INK; if (fg.quem === 'mira') { c.beginPath(); c.ellipse(hx, hy - hr * .35, hr * 1.02, hr * .7, 0, Math.PI, 0); c.fill(); c.beginPath(); c.ellipse(hx - hr * .95, hy + hr * .1, hr * .25, hr * .5, .3, 0, 7); c.ellipse(hx + hr * .95, hy + hr * .1, hr * .25, hr * .5, -.3, 0, 7); c.fill(); } else { c.beginPath(); c.moveTo(hx - hr * .9, hy - hr * .3); c.quadraticCurveTo(hx, hy - hr * 1.6, hx + hr * .9, hy - hr * .3); c.quadraticCurveTo(hx, hy - hr * .6, hx - hr * .9, hy - hr * .3); c.fill(); }
-    for (const d of [-1, 1]) { const ex = hx + d * hr * .36, ey = hy - hr * .02; c.fillStyle = '#fff'; c.strokeStyle = INK; c.lineWidth = 5; c.beginPath(); c.ellipse(ex, ey, hr * .22, hr * .34, 0, 0, 7); c.fill(); c.stroke(); c.fillStyle = INK; c.beginPath(); c.moveTo(ex, ey + 6); c.ellipse(ex, ey + 6, hr * .13, hr * .22, 0, -2.2, 3.6); c.closePath(); c.fill(); }   // pupila de torta cortada
-    c.fillStyle = INK; c.beginPath(); c.ellipse(hx, hy + hr * .3, hr * .13, hr * .1, 0, 0, 7); c.fill(); const boca = Math.abs(Math.sin(lf * .8)) * .9; c.beginPath(); c.moveTo(hx - hr * .5, hy + hr * .52); c.quadraticCurveTo(hx, hy + hr * (.6 + boca), hx + hr * .5, hy + hr * .52); c.quadraticCurveTo(hx, hy + hr * .5, hx - hr * .5, hy + hr * .52); c.fill();
-    if (fg.sentado) { c.fillStyle = '#a39a84'; c.fillRect(pe[0] - 120, pe[1] + 70, 240, 26); c.strokeRect(pe[0] - 120, pe[1] + 70, 240, 26); }
-    c.restore();
-  }
-  // acabamento de filme: cinza quente, grão, poeira, riscos, piscar da lâmpada, janela arredondada
+  const f2 = Math.floor(lf / 2), tq = f2 * 2 / 30, noite = mundo === 'noite';   // um desenho a cada 2 quadros (12 por segundo): é o "tranco" do celuloide
+  c.fillStyle = noite ? '#bdb5a0' : PAPEL; c.fillRect(0, 0, W, H); c.fillStyle = noite ? '#a79f89' : '#e5dcc5'; for (let x = 0; x < W; x += 90) c.fillRect(x, 0, 42, 1180);
+  c.fillStyle = '#cfc5ab'; for (let y = 40; y < 1170; y += 100) for (let x = 64; x < W; x += 90) { c.beginPath(); c.moveTo(x, y - 9); c.lineTo(x + 7, y); c.lineTo(x, y + 9); c.lineTo(x - 7, y); c.fill(); }   // losangos do papel de parede
+  const hz = 1180; c.fillStyle = '#cdc3a8'; c.fillRect(0, hz, W, H - hz); tinta(c, 4); c.strokeStyle = '#8a816c'; for (let y = hz + 90; y < H; y += 120) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); } c.fillStyle = DK; c.fillRect(0, hz - 24, W, 24); tinta(c, 6); c.beginPath(); c.moveTo(0, hz - 24); c.lineTo(W, hz - 24); c.moveTo(0, hz); c.lineTo(W, hz); c.stroke();
+  const sol = (x: number, y: number) => { for (let k = 0; k < 8; k++) { c.save(); c.translate(x, y); c.rotate(k / 8 * TAU + tq * 2); F(c, ell(0, -64, 15, 24), '#fbf7ec', 4.5); c.restore(); } F(c, circ(x, y, 42), LT, 5); olhoTorta(c, x - 13, y - 7, 8, 12, .3, false, false); olhoTorta(c, x + 13, y - 7, 8, 12, .3, false, false); tinta(c, 4); c.beginPath(); c.arc(x, y + 8, 15, .3, Math.PI - .3); c.stroke(); };
+  if (mundo === 'campo' || mundo === 'praia') { sol(W - 190, 300); F(c, suave([[0, hz - 24], [200, hz - 240], [430, hz - 230], [620, hz - 90], [800, hz - 210], [W, hz - 80], [W, hz - 24]], true), LT, 6); }
+  else if (mundo === 'cidade' || noite) { [[40, 480], [300, 360], [560, 520], [800, 400]].forEach(([x, h], i) => { c.fillStyle = i % 2 ? LT : '#cfc6ac'; c.fillRect(x, hz - 24 - h, 210, h); tinta(c, 6); c.strokeRect(x, hz - 24 - h, 210, h); c.fillStyle = '#fbf7ec'; for (let y = hz - h + 30; y < hz - 90; y += 90) for (const dx of [36, 120]) { c.fillRect(x + dx, y, 54, 56); tinta(c, 4); c.strokeRect(x + dx, y, 54, 56); } }); if (noite) sol(190, 260); }
+  else { F(c, suave([[W - 380, 250], [W - 60, 250], [W - 60, 650], [W - 380, 650]], true, .01), '#fbf7ec', 7); tinta(c, 6); c.beginPath(); c.moveTo(W - 220, 250); c.lineTo(W - 220, 650); c.moveTo(W - 380, 450); c.lineTo(W - 60, 450); c.stroke(); }
+  cena.gente.forEach((p, i) => { const fg = figuras(cena, f2 * 2, n)[i], mira = fg.quem === 'mira', j = fg.j, tqF = tq, b = bnc(tqF, .25 + i * .25);
+    const base = Math.max(j.ankleL[1], j.ankleR[1]) + 40, cx0 = j.pelvis[0], R0 = fg.head * .92, nk = j.neck, pe = j.pelvis, ch = j.chest;
+    boing(c, cx0, base, b, 18, () => {
+      // pernas: mangueiras (contorno + miolo) e sapatos ovais pretos com um brilho
+      for (const s of ['L', 'R']) { const hp = j['hip' + s], an = j['ankle' + s]; mangueira_(c, hp, an, s === 'L' ? 18 : -18, 34, mira ? '#f4eedc' : MID); F(c, ell(an[0] + 24, an[1] + 14, 58, 28), INK, 4); c.fillStyle = '#fbf7ec'; c.beginPath(); c.ellipse(an[0] + 40, an[1] + 3, 14, 6, -.3, 0, TAU); c.fill(); }
+      // corpo: vestido ou camisa escura com bolinhas de papel; o braço de trás já fica por baixo
+      const farS = j.shoulderL, farW = j.wristL; mangueira_(c, farS, farW, -30, 30, '#f4eedc'); luva(c, farW[0], farW[1] + 14, Math.atan2(farW[1] - farS[1], farW[0] - farS[0]) + 1.57, .9);
+      const cor = mira ? DK : '#7a7260', cxT = (pe[0] + ch[0]) / 2, cyT = (pe[1] + ch[1]) / 2 - 6, ryT = Math.abs(pe[1] - ch[1]) / 2 + 100; const corpo = ell(cxT, cyT, 124, ryT);
+      F(c, corpo, cor, 6); c.save(); c.clip(corpo); c.fillStyle = PAPEL; for (let y = cyT - ryT; y < cyT + ryT; y += 40) for (let x = cxT - 130; x < cxT + 130; x += 40) { c.beginPath(); c.arc(x + ((y / 40 | 0) % 2) * 20, y, 7, 0, TAU); c.fill(); } c.restore(); tinta(c, 6); c.stroke(corpo);
+      // PESCOÇO: pescoço claro entre o corpo e a cabeça, com gola redonda (como no original)
+      F(c, ell(nk[0], nk[1] - 26, 20, 34), '#f4eedc', 5); F(c, suave([[nk[0] - 50, nk[1] + 4], [nk[0] - 18, nk[1] + 32], [nk[0] + 8, nk[1] + 12], [nk[0] + 34, nk[1] + 32], [nk[0] + 60, nk[1] + 2], [nk[0], nk[1] - 8]]), '#fbf7ec', 5);
+      // braço da frente: manga bufante, mangueira e luva
+      const S = [j.shoulderR[0], j.shoulderR[1] + 4] as P2, Hd = j.wristR; F(c, ell(S[0], S[1], 34, 28), '#fbf7ec', 5); mangueira_(c, S, Hd, 30, 30, '#f4eedc'); luva(c, Hd[0], Hd[1] + 14, Math.atan2(Hd[1] - S[1], Hd[0] - S[0]) + 1.57, 1);
+      // cabeça grande e redonda, mais alta que o pescoço
+      const hc: P2 = [nk[0] + 6, nk[1] - 46 - R0 * .9];
+      if (mira) F(c, suave([[hc[0] + 10, hc[1] - R0 * .95], [hc[0] + R0 * .85, hc[1] - R0 * .75], [hc[0] + R0 * 1.2, hc[1] - 10], [hc[0] + R0 * 1.15, hc[1] + R0 * .6], [hc[0] + R0 * .8, hc[1] + R0 * 1.0], [hc[0] + R0 * .4, hc[1] + R0 * .75], [hc[0] + 10, hc[1]]]), '#ddd2ae', 6);   // cabelo de trás
+      F(c, ell(hc[0], hc[1] + 4, R0 * .9, R0 * .95), '#f8f3e6', 6);
+      if (mira) { F(c, suave([[hc[0] - R0 * .85, hc[1] - R0 * .35], [hc[0] - R0 * .6, hc[1] - R0 * .9], [hc[0] + 10, hc[1] - R0 * 1.07], [hc[0] + R0 * .85, hc[1] - R0 * .8], [hc[0] + R0 * 1.0, hc[1] - 6], [hc[0] + R0 * .5, hc[1] - R0 * .35], [hc[0] + 6, hc[1] - R0 * .55], [hc[0] - R0 * .45, hc[1] - R0 * .46]]), '#ddd2ae', 6);
+        const bb = bnc(tqF, .05 + i * .25) * 10; c.save(); c.translate(hc[0] + R0 * .5, hc[1] - R0 * 1.02 - bb); c.rotate(.3); F(c, suave([[0, 0], [-46, -30], [-52, 18]]), INK, 4); F(c, suave([[0, 0], [46, -30], [52, 18]]), INK, 4); F(c, circ(0, 0, 12), INK, 4); c.restore(); }   // laço no topo, um pouco atrasado (segue o corpo)
+      else F(c, suave([[hc[0] - R0 * .95, hc[1] - R0 * .25], [hc[0] - R0 * .6, hc[1] - R0 * .95], [hc[0] + R0 * .1, hc[1] - R0 * 1.15], [hc[0] + R0 * .8, hc[1] - R0 * .85], [hc[0] + R0 * .95, hc[1] - R0 * .2], [hc[0] + R0 * .4, hc[1] - R0 * .5], [hc[0] - R0 * .3, hc[1] - R0 * .5]]), DK, 6);
+      const pisca = (lf % 90) < 4, ox = R0 * .33, oy = R0 * .02, ry = R0 * .3 * (mira ? 1 : .85);
+      olhoTorta(c, hc[0] - ox, hc[1] + oy, R0 * .2, ry, -.3, pisca, mira); olhoTorta(c, hc[0] + ox, hc[1] + oy - 2, R0 * .22, ry * 1.05, -.3, pisca, mira);
+      c.fillStyle = INK; c.beginPath(); c.arc(hc[0], hc[1] + R0 * .34, 8, 0, TAU); c.fill();   // nariz-bolinha
+      c.fillStyle = MID; for (const d of [-1, 1]) { c.beginPath(); c.arc(hc[0] + d * R0 * .6, hc[1] + R0 * .42, 12, 0, TAU); c.fill(); }   // bochechas
+      const aberta = Math.abs(Math.sin(lf * .8)) * .8; tinta(c, 5); c.fillStyle = INK; c.beginPath(); c.moveTo(hc[0] - R0 * .38, hc[1] + R0 * .58); c.quadraticCurveTo(hc[0], hc[1] + R0 * (.66 + aberta * .55), hc[0] + R0 * .38, hc[1] + R0 * .58); c.quadraticCurveTo(hc[0], hc[1] + R0 * .54, hc[0] - R0 * .38, hc[1] + R0 * .58); c.fill(); c.stroke();
+      if (fg.sentado) { c.fillStyle = MID; c.fillRect(pe[0] - 120, pe[1] + 70, 240, 26); tinta(c, 5); c.strokeRect(pe[0] - 120, pe[1] + 70, 240, 26); }
+    }, 1.2); });
+  // filme: cinza quente, grão, poeira, riscos, piscar, janela arredondada do projetor
   const im = c.getImageData(0, 0, W, H), d = im.data; for (let i = 0; i < d.length; i += 4) { const g = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11; d[i] = g * .96; d[i + 1] = g * .9; d[i + 2] = g * .78; } c.putImageData(im, 0, 0);
   c.fillStyle = `rgba(255,250,235,${.04 + R(f2, 3) * .05})`; c.fillRect(0, 0, W, H);
   for (let i = 0; i < 90; i++) { c.fillStyle = R(f2 * 5 + i, 8) < .6 ? 'rgba(20,16,12,.55)' : 'rgba(255,250,235,.6)'; c.fillRect(R(f2 * 5 + i, 1) * W, R(f2 * 5 + i, 2) * H, 2 + R(i, 4) * 5, 2 + R(i, 5) * 5); }
@@ -67,28 +104,41 @@ function mangueira(c: Ctx, cena: Cena, mundo: Mundo, lf: number, n: number) {
   c.fillStyle = '#0d0b09'; c.beginPath(); c.rect(0, 0, W, H); c.roundRect(34, 50, W - 68, H - 100, 90); c.fill('evenodd');
 }
 
-// ================= HARING =================
-const FUNDO: Record<Mundo, string> = { campo: '#ffe600', cidade: '#1ea7ff', praia: '#ff5fa8', interior: '#ff8a00', noite: '#6a1bff' };
+// ================= HARING (portado de huashu 31_haring.js) =================
+// uma figura = cápsulas de membro; TODAS são riscadas grossas em preto primeiro e só depois preenchidas, o que dá um contorno único (a união);
+// sem rosto; marcador de ponta redonda de 13 px; poses duras a 8 quadros por segundo; tudo pula a 128 BPM; linhas de ação em pares; arcos junto às mãos.
+const HC = { yel: '#ffd51c', green: '#16a54a', red: '#e8262b', blue: '#1f62d6', pink: '#ff6fb0', org: '#ff8a1c', white: '#ffffff', ink: '#111111' };
+const FUNDO: Record<Mundo, [string, string]> = { campo: [HC.yel, HC.green], cidade: [HC.blue, HC.yel], praia: [HC.pink, HC.blue], interior: [HC.org, HC.green], noite: ['#4a1fc9', '#111111'] };
+const LW = 13, hbounce = (t: number, ph = 0) => Math.pow(Math.abs(Math.sin((t * (128 / 60) + ph) * Math.PI)), .6);
+function acao(c: Ctx, cx: number, cy: number, rx: number, ry: number, n: number, t: number, seed: number, len = 34, lw = 9) {   // pares de riscos radiais, trocam de ângulo a 8 por segundo
+  const st = Math.floor(t * 8); c.save(); c.strokeStyle = HC.ink; c.lineWidth = lw; c.lineCap = 'round';
+  for (let i = 0; i < n; i++) { const a = i / n * TAU + R(seed * 97 + st * 13 + i, 1) * .5, x0 = cx + Math.cos(a) * rx, y0 = cy + Math.sin(a) * ry, L = len * (.7 + R(st + i, seed) * .6); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x0 + Math.cos(a) * L, y0 + Math.sin(a) * L); c.stroke(); } c.restore(); }
+const POSES_H = [{ head: [0, -210], neck: [0, -168], hip: [0, -86], hl: [-74, -150], hr: [70, -250], kl: [-30, -42], kr: [34, -42], fl: [-46, 0], fr: [44, 0] }, { head: [10, -200], neck: [6, -160], hip: [0, -84], hl: [-90, -220], hr: [86, -200], kl: [-40, -50], kr: [58, -64], fl: [-36, 0], fr: [96, -40] },
+  { head: [-12, -206], neck: [-6, -166], hip: [0, -86], hl: [-70, -250], hr: [80, -150], kl: [-50, -60], kr: [26, -40], fl: [-100, -36], fr: [40, 0] }, { head: [0, -224], neck: [0, -182], hip: [0, -100], hl: [-84, -256], hr: [84, -256], kl: [-40, -54], kr: [40, -54], fl: [-60, -14], fr: [60, -14] }];
+function dancarino(c: Ctx, x: number, y: number, s: number, cor: string, t: number, ph: number) {   // os mini-bonecos dançando na parede (original)
+  const k = (Math.floor(t * 8) + ph) % 4, p = POSES_H[k], T = (q: number[]): P2 => [x + q[0] * s, y + q[1] * s];
+  const partes = [limb(T(p.neck), T(p.hip), 64 * s, 54 * s), limb(T(p.neck), T(p.hl), 34 * s, 30 * s), limb(T(p.neck), T(p.hr), 34 * s, 30 * s), limb(T(p.hip), T(p.kl), 36 * s, 32 * s), limb(T(p.kl), T(p.fl), 32 * s, 30 * s), limb(T(p.hip), T(p.kr), 36 * s, 32 * s), limb(T(p.kr), T(p.fr), 32 * s, 30 * s), circ(T(p.head)[0], T(p.head)[1], 38 * s)];
+  c.save(); c.lineJoin = 'round'; c.strokeStyle = HC.ink; c.lineWidth = LW * 2 * Math.max(.7, s); partes.forEach((q) => c.stroke(q)); c.fillStyle = cor; partes.forEach((q) => c.fill(q)); c.restore(); }
 function haring(c: Ctx, cena: Cena, mundo: Mundo, lf: number, n: number) {
-  const t = lf / 30, bg = FUNDO[mundo]; c.fillStyle = bg; c.fillRect(0, 0, W, H); c.lineJoin = 'round'; c.lineCap = 'round';
-  c.strokeStyle = '#111'; c.lineWidth = 10; const alt = ['#ffffff', '#111', '#ff2a2a', '#00c853'];
-  for (let x = -40; x < W + 80; x += 90) { const y = 1790 + (Math.floor(x / 90) % 2) * 50; c.fillStyle = alt[Math.floor(x / 90) % 4]; c.beginPath(); c.moveTo(x, 1920); c.lineTo(x + 45, y); c.lineTo(x + 90, 1920); c.closePath(); c.fill(); c.stroke(); }   // faixa em zigue-zague
-  const coracao = (x: number, y: number, s: number, cor: string) => { c.save(); c.translate(x, y); c.scale(s, s); c.beginPath(); c.moveTo(0, 40); c.bezierCurveTo(-90, -30, -50, -90, 0, -40); c.bezierCurveTo(50, -90, 90, -30, 0, 40); c.fillStyle = cor; c.fill(); c.lineWidth = 10 / s; c.stroke(); c.restore(); };
-  coracao(180, 330 + Math.sin(t * 4) * 14, 1.6, '#ff2a2a'); coracao(W - 190, 520 + Math.cos(t * 4) * 14, 1.2, '#fff');
-  const cao = (x: number, y: number) => { c.save(); c.translate(x, y); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(0, 0, 100, 60, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.moveTo(70, -30); c.lineTo(150, -90); c.lineTo(160, -30); c.lineTo(110, 10); c.fill(); c.stroke(); for (const d of [-60, 50]) { c.fillRect(d, 50, 22, 60); c.strokeRect(d, 50, 22, 60); } c.restore(); };
-  if (mundo !== 'interior') cao(W - 250, 1560); else coracao(W - 260, 1500, 1.4, '#fff');
-  const cores = ['#ff2a2a', '#1146ff', '#00c853', '#ff5fa8'];
-  figuras(cena, lf, n).forEach((fg, i) => {
-    const cor = cores[(i + (fg.quem === 'theo' ? 1 : 0)) % 4], quica = Math.abs(Math.sin(t * Math.PI * 3)) * 18, sq = 1 + .05 * Math.sin(t * Math.PI * 6);
-    const cx0 = fg.j.pelvis[0], base = Math.max(fg.j.ankleL[1], fg.j.ankleR[1]); c.save(); c.translate(cx0, base - quica); c.scale(1 / sq, sq); c.translate(-cx0, -base);
-    const tubo = (pts: P2[], w: number) => { c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = '#111'; c.lineWidth = w + 22; c.stroke(); c.beginPath(); pts.forEach(([x, y], k) => k ? c.lineTo(x, y) : c.moveTo(x, y)); c.strokeStyle = cor; c.lineWidth = w; c.stroke(); };
-    for (const s of ['L', 'R']) tubo([fg.j['hip' + s], fg.j['knee' + s], fg.j['ankle' + s], [fg.j['ball' + s][0] + 30, fg.j['ball' + s][1]]], 46);
-    const pe = fg.j.pelvis, ch = fg.j.chest, nk = fg.j.neck; tubo([pe, ch, nk], 150);
-    for (const s of ['L', 'R']) tubo([fg.j['shoulder' + s], fg.j['elbow' + s], fg.j['wrist' + s]], 40);
-    const hr = fg.head * 1.05, hx = fg.j.head[0], hy = nk[1] - hr * .9; c.fillStyle = cor; c.strokeStyle = '#111'; c.lineWidth = 12; c.beginPath(); c.ellipse(hx, hy, hr * .95, hr * 1.1, 0, 0, 7); c.fill(); c.stroke();
-    c.strokeStyle = '#111'; c.lineWidth = 9; for (let k = 0; k < 9; k++) { const a = -2.6 + k * .33 + Math.sin(t * 6 + k) * .05; c.beginPath(); c.moveTo(hx + Math.cos(a) * (hr * 1.4), hy + Math.sin(a) * (hr * 1.5)); c.lineTo(hx + Math.cos(a) * (hr * 1.4 + 46), hy + Math.sin(a) * (hr * 1.5 + 46)); c.stroke(); }   // linhas de brilho em volta da cabeça
-    for (const s of ['L', 'R']) { const w = fg.j['wrist' + s]; for (let k = 0; k < 3; k++) { const a = -1 + k * 1; c.beginPath(); c.moveTo(w[0] + Math.cos(a) * 52, w[1] + Math.sin(a) * 52 - 20); c.lineTo(w[0] + Math.cos(a) * 92, w[1] + Math.sin(a) * 92 - 20); c.stroke(); } }
-    if (fg.sentado) { c.fillStyle = '#111'; c.fillRect(pe[0] - 110, pe[1] + 70, 220, 24); }
+  const q8 = Math.floor(lf / (30 / 8)) * (30 / 8), t = q8 / 30, [parede, chao] = FUNDO[mundo], hz = 1380;   // poses sem interpolar: corte duro a 8/s
+  c.fillStyle = parede; c.fillRect(0, 0, W, H); c.fillStyle = chao; c.fillRect(0, hz, W, H - hz); c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = HC.ink; c.lineWidth = LW; c.beginPath(); c.moveTo(0, hz); c.lineTo(W, hz); c.stroke();
+  [[150, 470, .9, HC.red], [W - 150, 560, .8, HC.white], [W - 330, 330, .6, HC.pink]].forEach(([x, y, s, k], i) => dancarino(c, x as number, (y as number), s as number, k as string, t, i));   // três bonequinhos na parede
+  // bebê radiante (o motivo mais conhecido): luz em volta e um bebê engatinhando
+  { const st = Math.floor(t * 8), x = W / 2 + 40, y = 330, s = 1; c.save(); c.strokeStyle = HC.ink; c.lineWidth = 10; c.lineCap = 'round'; for (let i = 0; i < 14; i++) { const a = -Math.PI + i / 13 * Math.PI, L = (i + st) % 2 ? 40 : 66; c.beginPath(); c.moveTo(x + Math.cos(a) * 120 * s, y + Math.sin(a) * 96 * s); c.lineTo(x + Math.cos(a) * (120 * s + L), y + Math.sin(a) * (96 * s + L)); c.stroke(); } c.restore();
+    const cr = st % 2, B = (q: number[]): P2 => [x + q[0] * s, y + q[1] * s], ps = [limb(B([-40, -10]), B([40, -20]), 70, 60), limb(B([-34, 0]), B([-60 + cr * 14, 50]), 26, 24), limb(B([30, -8]), B([60 - cr * 14, 50]), 26, 24), circ(B([-82, -40])[0], B([-82, -40])[1], 40)]; c.save(); c.strokeStyle = HC.ink; c.lineWidth = 22; ps.forEach((q) => c.stroke(q)); c.fillStyle = HC.white; ps.forEach((q) => c.fill(q)); c.restore(); }
+  const coracao = (x: number, y: number, s: number) => { const b = 1 + .15 * hbounce(t, .5), p = new Path2D(); p.moveTo(x, y + 40 * s * b); p.bezierCurveTo(x - 70 * s * b, y - 10 * s * b, x - 40 * s * b, y - 60 * s * b, x, y - 28 * s * b); p.bezierCurveTo(x + 40 * s * b, y - 60 * s * b, x + 70 * s * b, y - 10 * s * b, x, y + 40 * s * b); p.closePath(); c.fillStyle = HC.red; c.fill(p); c.strokeStyle = HC.ink; c.lineWidth = 11; c.stroke(p); acao(c, x, y - 6, 78 * s, 70 * s, 10, t, 5, 30, 8); };
+  coracao(W - 170, 860, 1.5);
+  const cores = [HC.red, HC.blue, HC.green, HC.pink];
+  figuras(cena, q8, n).forEach((fg, i) => {
+    const cor = cores[(i + (fg.quem === 'theo' ? 1 : 0)) % 4], j = fg.j, s = fg.head / 76, quica = hbounce(t, i * .25) * 22, base = Math.max(j.ankleL[1], j.ankleR[1]), cx0 = j.pelvis[0];
+    c.save(); c.translate(0, -quica); const sq = 1 + .05 * hbounce(t, i * .25 + .5); c.translate(cx0, base); c.scale(1 / sq, sq); c.translate(-cx0, -base);
+    const nk = j.neck, pe = j.pelvis, hc: P2 = [(j.head[0] + j.crown[0]) / 2, (j.head[1] + j.crown[1]) / 2];
+    const partes: Path2D[] = [limb(nk, pe, 64 * s, 54 * s), circ(hc[0], hc[1], 38 * s)];
+    for (const sd of ['L', 'R']) { partes.push(limb(nk, j['shoulder' + sd], 34 * s, 34 * s), limb(j['shoulder' + sd], j['elbow' + sd], 34 * s, 32 * s), limb(j['elbow' + sd], j['wrist' + sd], 32 * s, 30 * s), limb(j['hip' + sd], j['knee' + sd], 36 * s, 32 * s), limb(j['knee' + sd], j['ankle' + sd], 32 * s, 30 * s), limb(j['ankle' + sd], [j['ball' + sd][0] + 10, j['ball' + sd][1]], 28 * s, 24 * s)); }
+    c.lineJoin = 'round'; c.strokeStyle = HC.ink; c.lineWidth = LW * 2 * Math.max(.7, s); partes.forEach((q) => c.stroke(q)); c.fillStyle = cor; partes.forEach((q) => c.fill(q));   // primeiro o contorno de todas, depois a cor de todas
+    c.strokeStyle = HC.ink; c.lineWidth = 8 * s; c.lineCap = 'round'; ['L', 'R'].forEach((sd, k) => { const w = j['wrist' + sd]; c.beginPath(); c.arc(w[0], w[1], 40 * s, k ? -.6 : 2.4, k ? .4 : 3.4); c.stroke(); });
+    acao(c, hc[0], hc[1], 62 * s, 66 * s, 9, t, 11 + i, 34 * s, 9);
+    if (fg.sentado) { c.fillStyle = HC.ink; c.fillRect(pe[0] - 120, pe[1] + 70, 240, 24); }
     c.restore();
   });
 }
