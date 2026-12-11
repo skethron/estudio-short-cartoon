@@ -45,7 +45,7 @@ export async function criaRoteiro(tema: string, estilo: string, prog: (m: string
 }
 
 // ================= ROTEIRO COM APROVAÇÃO (estudo da Fábrica de Canais) =================
-export type Pedido = { modo: 'tema' | 'assuntos' | 'roteiro' | 'narracao'; tema: string; dur: number; lingua: string; titulo?: string; tese?: string; publico?: string; tom?: string };
+export type Pedido = { canal?: string; modo: 'tema' | 'assuntos' | 'roteiro' | 'narracao'; tema: string; dur: number; lingua: string; titulo?: string; tese?: string; publico?: string; tom?: string };
 export type Rascunho = { titulo: string; tese: string; pergunta: string; capa: { texto: string; ideia: string }; titulos: string[]; h: Historia; dur: number };
 export const LINGUAS = ['Português (Brasil)', 'English', 'Español', 'Français', 'Deutsch', 'Italiano'];
 const json = (t: string) => { const i = t.indexOf('{'), j = t.lastIndexOf('}'); if (i < 0 || j < i) throw new Error('A IA não devolveu o formato pedido.'); return JSON.parse(t.slice(i, j + 1)); };
@@ -57,7 +57,7 @@ export async function criaRascunho(p: Pedido, estilo: string, prog: (m: string) 
   const n = Math.max(4, Math.min(24, Math.round(p.dur / 4.2)));
   prog('A IA está escrevendo o roteiro…');
   const base = pedido(p.tema, n, elenco, objetos).replace(/Escreva um Short sobre: "[^"]*"\./, `Escreva um Short de cerca de ${p.dur} segundos sobre: "${p.tema}".`);
-  const pedidoFinal = base + `\nIdioma das falas: ${p.lingua}.${p.titulo ? `\nTítulo já escolhido (use-o como promessa): "${p.titulo}".` : ''}${p.tese ? `\nTese: ${p.tese}.` : ''}${p.publico ? `\nPúblico: ${p.publico}.` : ''}${p.tom ? `\nTom: ${p.tom}.` : ''}
+  const pedidoFinal = base + `\nIdioma das falas: ${p.lingua}.${p.titulo ? `\nTítulo já escolhido (use-o como promessa): "${p.titulo}".` : ''}${p.tese ? `\nTese: ${p.tese}.` : ''}${p.publico ? `\nPúblico: ${p.publico}.` : ''}${p.tom ? `\nTom: ${p.tom}.` : ''}${p.canal ? `\nPadrão do canal (siga):\n${p.canal}` : ''}
 Além das cenas, devolva: "tese" (a ideia central em uma frase), "pergunta" (a pergunta que prende o espectador até o fim), "capa" {"texto":"palavras curtas para a capa","ideia":"o que aparece na imagem da capa"}, "titulos" (4 títulos alternativos) e, em cada cena, "bloco": "gancho" (primeira cena), "desenvolvimento" ou "fecho" (última cena). A primeira fala é o gancho: curta e com tensão. Nada de saudação nem pedido de inscrição. A última fala fecha a ideia e deixa uma frase que fica na cabeça.
 Formato extra: {"titulo":"...","tese":"...","pergunta":"...","capa":{"texto":"...","ideia":"..."},"titulos":["..."],"cenas":[...]}`;
   let erro: unknown = null;

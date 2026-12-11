@@ -11,7 +11,7 @@ const el = (x: number) => { x = cl(x); return x === 0 ? 0 : x === 1 ? 1 : 2 ** (
 const R = (i: number, k = 0) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 const mk = (w: number, h: number) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const cache: Record<string, HTMLCanvasElement> = {}; const buf = (k: string, w = W, h = H) => cache[k] ??= mk(w, h);
-export const FONTES = ['Poppins-800', 'Anton-400', 'Bangers-400', 'LilitaOne-400', 'PressStart2P-400', 'ArchivoBlack-400', 'Righteous-400', 'Exo2-800i', 'Kalam-700', 'RobotoCondensed-var'];
+export const FONTES = ['Poppins-800', 'Anton-400', 'Bangers-400', 'LilitaOne-400', 'PressStart2P-400', 'ArchivoBlack-400', 'Righteous-400', 'Exo2-800i', 'Kalam-700', 'RobotoCondensed-var', 'PlayfairDisplay-700i', 'Inter-var'];
 let fontesOk: Promise<void> | null = null;
 export const carregaFontes = (base = './huashu/lib/fonts/') => fontesOk ??= (async () => { await Promise.all(FONTES.map(async (f) => { try { const ff = new FontFace(f, `url(${base}${f}.woff)`); await ff.load(); document.fonts.add(ff); } catch { /* fonte opcional */ } })); })();
 const quebra = (c: C, s: string, max: number) => { const ps = s.split(/\s+/).filter(Boolean), out: string[] = []; let l = ''; for (const p of ps) { const t = l ? l + ' ' + p : p; if (c.measureText(t).width > max && l) { out.push(l); l = p; } else l = t; } if (l) out.push(l); return out; };

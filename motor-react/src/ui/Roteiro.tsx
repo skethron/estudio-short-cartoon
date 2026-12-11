@@ -1,7 +1,10 @@
 import { useState } from 'react';
+import type { Canal } from '../motor/canais';
+import { regrasDoCanal } from '../motor/canais';
+import { useEffect, useRef } from 'react';
 import { criaRascunho, sugereTitulos, sugereAssuntos, reescreveTrecho, dividirRoteiro, conferencia, durDe, LINGUAS, type Pedido, type Rascunho } from '../motor/roteiro';
 import type { Historia as H, Cena } from '../motor/historia';
-import type { Som } from '../motor/audio';
+import { leAudio, gravaMicrofone, type Som } from '../motor/audio';
 
 const MODOS: { id: Pedido['modo']; nome: string; dica: string }[] = [
   { id: 'tema', nome: 'Tenho um tema', dica: 'A IA escreve o roteiro a partir do tema.' },
@@ -12,17 +15,15 @@ const MODOS: { id: Pedido['modo']; nome: string; dica: string }[] = [
 const DURS = [30, 45, 60, 90, 120];
 const NOME_BLOCO = { gancho: 'GANCHO', desenvolvimento: 'DESENVOLVIMENTO', fecho: 'FECHO' } as const;
 
-// decodifica o áudio enviado em mono (para a trilha) e devolve a duração
-async function leAudio(f: File): Promise<Som> { const ac = new AudioContext(), b = await ac.decodeAudioData(await f.arrayBuffer()), m = new Float32Array(b.length);
-  for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); for (let i = 0; i < b.length; i++) m[i] += d[i] / b.numberOfChannels; } ac.close(); return { samples: m, sr: b.sampleRate }; }
-
-export function Roteiro({ h, setH, status, setVoz }: { h: H; setH: (h: H) => void; status: (m: string) => void; setVoz: (v: Som | null) => void }) {
+export function Roteiro({ h, setH, status, setVoz, canal, aprovado }: { h: H; setH: (h: H) => void; status: (m: string) => void; setVoz: (v: Som | null) => void; canal?: Canal; aprovado?: () => void }) {
   const [modo, setModo] = useState<Pedido['modo']>('tema'), [tema, setTema] = useState(''), [dur, setDur] = useState(60), [lingua, setLingua] = useState(LINGUAS[0]), [nicho, setNicho] = useState('');
   const [tituloAntes, setTituloAntes] = useState(false), [titulos, setTitulos] = useState<{ titulo: string; capa: string }[]>([]), [escolhido, setEscolhido] = useState('');
   const [tese, setTese] = useState(''), [publico, setPublico] = useState(''), [tom, setTom] = useState(''), [texto, setTexto] = useState(''), [audio, setAudio] = useState<File | null>(null);
   const [assuntos, setAssuntos] = useState<{ titulo: string; porque: string; abordagem: string }[]>([]), [r, setR] = useState<Rascunho | null>(null), [ocupado, setOcupado] = useState(false), [vozLida, setVozLida] = useState<Som | null>(null);
   const [mudando, setMudando] = useState<number | null>(null), [pedidoTrecho, setPedidoTrecho] = useState(''), [abertura, setAbertura] = useState(true);
-  const pedido = (): Pedido => ({ modo, tema: tema.trim(), dur, lingua, titulo: escolhido || undefined, tese: tese || undefined, publico: publico || undefined, tom: tom || undefined });
+  const [gravando, setGravando] = useState(false), [gravado, setGravado] = useState<Som | null>(null), rec = useRef<{ para: () => Promise<Som> } | null>(null);
+  useEffect(() => { if (canal) { setDur(canal.padrao.dur); setLingua(canal.padrao.lingua); } }, [canal?.id, canal?.versao]);   // eslint-disable-line
+  const pedido = (): Pedido => ({ canal: canal ? regrasDoCanal(canal) : undefined, modo, tema: tema.trim(), dur, lingua, titulo: escolhido || undefined, tese: tese || undefined, publico: publico || undefined, tom: tom || undefined });
   const roda = async (fn: () => Promise<void>) => { setOcupado(true); try { await fn(); } catch (e) { status(String(e instanceof Error ? e.message : e)); } setOcupado(false); };
 
   const escreve = () => roda(async () => { if (!tema.trim()) throw new Error('Escreva o tema primeiro.');
@@ -30,13 +31,13 @@ export function Roteiro({ h, setH, status, setVoz }: { h: H; setH: (h: H) => voi
     setR(await criaRascunho(pedido(), h.estilo, status, h.elenco, h.objetos)); status('Roteiro pronto: confira abaixo e aprove.'); });
   const descobre = () => roda(async () => { if (!nicho.trim()) throw new Error('Escreva o nicho (ex.: curiosidades de ciência).'); status('A IA está pensando em assuntos…'); setAssuntos(await sugereAssuntos(nicho, lingua)); status('Escolha uma direção.'); });
   const dividir = () => roda(async () => { const x = dividirRoteiro(texto, h.estilo, tema.trim()); setVozLida(null); setVoz(null); setR(x); status(`Roteiro dividido em ${x.h.cenas.length} cenas, sem mudar nenhuma palavra.`); });
-  const comNarracao = () => roda(async () => { if (!audio) throw new Error('Escolha o arquivo de áudio.'); status('Lendo o áudio…'); const x = dividirRoteiro(texto, h.estilo, tema.trim()), som = await leAudio(audio), total = som.samples.length / som.sr, pal = x.h.cenas.map((c) => c.fala.split(/\s+/).length), soma = pal.reduce((a, b) => a + b, 0);
+  const comNarracao = () => roda(async () => { if (!audio && !gravado) throw new Error('Escolha o arquivo de áudio ou grave a sua voz.'); status('Lendo o áudio…'); const x = dividirRoteiro(texto, h.estilo, tema.trim()), som = gravado ?? await leAudio(audio!), total = som.samples.length / som.sr, pal = x.h.cenas.map((c) => c.fala.split(/\s+/).length), soma = pal.reduce((a, b) => a + b, 0);
     x.h.cenas = x.h.cenas.map((c, i) => ({ ...c, dur: Math.max(1.2, Math.round(total * pal[i] / soma * 30) / 30) })); x.dur = Math.round(total); setVozLida(som); setR(x); status(`Áudio de ${total.toFixed(1)} s dividido em ${x.h.cenas.length} cenas pelo número de palavras (aproximado: ajuste a duração de cada cena depois).`); });
 
   const troca = (i: number, c: Partial<Cena>) => r && setR({ ...r, h: { ...r.h, cenas: r.h.cenas.map((x, k) => k === i ? { ...x, ...c } : x) } });
   const muda = (i: number) => roda(async () => { if (!r || !pedidoTrecho.trim()) throw new Error('Diga o que mudar neste trecho.'); const cs = r.h.cenas, nova = await reescreveTrecho(cs[i].fala, pedidoTrecho, [cs[i - 1]?.fala, cs[i + 1]?.fala].filter(Boolean).join(' | ')); troca(i, { fala: nova, dur: durDe(nova) }); setMudando(null); setPedidoTrecho(''); status('Trecho reescrito.'); });
   const aprova = () => { if (!r) return; const cenas = [...r.h.cenas]; if (abertura) cenas.unshift({ dur: 3, fala: r.capa.texto || r.titulo, mundo: 'campo', gente: [{ quem: 'mira', acao: 'parado', rosto: 'neutro', lado: 0 }], cartela: 'cel', sub: r.titulo === r.capa.texto ? '' : r.titulo.slice(0, 60) });
-    setH({ ...h, cenas }); setVoz(vozLida); setR(null); status('Roteiro aprovado: as cenas estão no passo 4. Ajuste o que quiser e depois narre.'); };
+    setH({ ...h, cenas, ...(canal ? { canal: canal.id } : {}) }); setVoz(vozLida); setR(null); aprovado?.(); status('Roteiro aprovado: as cenas estão no passo 4. Ajuste o que quiser e depois narre.'); };
 
   const conf = r ? conferencia(r) : [], ok = conf.filter((c) => c.ok).length;
   return <div>
@@ -63,8 +64,10 @@ export function Roteiro({ h, setH, status, setVoz }: { h: H; setH: (h: H) => voi
     {(modo === 'roteiro' || modo === 'narracao') && <>
       <input value={tema} onChange={(e) => setTema(e.target.value)} placeholder="Título (opcional)" aria-label="Título" style={{ width: '100%', marginBottom: 6 }} />
       <textarea value={texto} onChange={(e) => setTexto(e.target.value)} rows={6} placeholder="Cole aqui o texto da narração. Cada frase vira parte de uma cena." aria-label="Texto do roteiro" style={{ width: '100%', padding: 8, border: '1px solid var(--borda)', borderRadius: 8, font: 'inherit' }} />
-      {modo === 'narracao' && <label className="rot" style={{ display: 'block', margin: '6px 0' }}>Arquivo de áudio (mp3, wav, m4a) <input type="file" accept="audio/*" onChange={(e) => setAudio(e.target.files?.[0] ?? null)} aria-label="Arquivo de áudio" /></label>}
-      <button className="pri" disabled={ocupado || !texto.trim() || (modo === 'narracao' && !audio)} onClick={modo === 'roteiro' ? dividir : comNarracao}>{modo === 'roteiro' ? 'Dividir em cenas' : 'Montar as cenas com esta narração'}</button></>}
+      {modo === 'narracao' && <div className="linha" style={{ margin: '6px 0' }}><label className="rot">Arquivo de áudio (mp3, wav, m4a) <input type="file" accept="audio/*" onChange={(e) => { setAudio(e.target.files?.[0] ?? null); setGravado(null); }} aria-label="Arquivo de áudio" /></label>
+        <span className="nota">ou</span>{!gravando ? <button onClick={async () => { try { rec.current = await gravaMicrofone(); setGravando(true); status('Gravando… leia o texto acima em voz alta e clique em “Parar”.'); } catch (e) { status('Não consegui usar o microfone: ' + (e instanceof Error ? e.message : e)); } }}>● Gravar minha voz agora</button> : <button className="pri" onClick={async () => { setGravando(false); try { const s = await rec.current!.para(); setGravado(s); setAudio(null); status(`Gravação pronta: ${(s.samples.length / s.sr).toFixed(1)} s. Clique em “Montar as cenas com esta narração”.`); } catch (e) { status(String(e)); } }}>■ Parar</button>}
+        {gravado && <span className="nota">gravação de {(gravado.samples.length / gravado.sr).toFixed(1)} s</span>}</div>}
+      <button className="pri" disabled={ocupado || !texto.trim() || (modo === 'narracao' && !audio && !gravado)} onClick={modo === 'roteiro' ? dividir : comNarracao}>{modo === 'roteiro' ? 'Dividir em cenas' : 'Montar as cenas com esta narração'}</button></>}
 
     {r && <div className="aprov" aria-label="Aprovação do roteiro">
       <h3>Confira o roteiro antes de montar as cenas</h3>

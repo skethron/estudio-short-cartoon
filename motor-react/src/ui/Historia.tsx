@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ACOES, ROSTOS, paraImg, quadroHistoria, quadros, FPS, type Historia as H, type Cena } from '../motor/historia';
+import { ACOES, ROSTOS, paraImg, quadroHistoria, audioDe, FPS, type Historia as H, type Cena } from '../motor/historia';
 import { MUNDOS, carregaPintor, W, H as HH } from '../motor/pintura';
 import { GRUPOS, TODOS, posMini, COLS } from './miniaturas';
-import { exporta } from '../motor/exporta';
+import { exportaEmSegundoPlano } from '../motor/exportaTarefa';
+import { tarefa } from '../motor/tarefas';
+import { Previa } from './Previa';
 import { CARTELAS, carregaFontes } from '../motor/cartelas';
-import { narra, trilha, wav, type Som } from '../motor/audio';
+import { narraPorBloco, trilha, VOZES, type Som } from '../motor/audio';
 import { Roteiro } from './Roteiro';
 import { OBJETOS, criaObjetoIA, type Objeto } from '../motor/objetos';
 import { FICHAS, criaEstiloIA, type Ficha } from '../motor/livre';
@@ -33,27 +35,22 @@ function MiniLivre({ h, f }: { h: H; f: Ficha }) {
     quadroHistoria(c.getContext('2d')!, { estilo: 'livre:' + f.id, estilos: [f], cenas: [cena] }, 24); ref.current?.getContext('2d')!.drawImage(c, 0, 0, 90, 160); }, [f]);
   return <canvas ref={ref} width={90} height={160} className="mini" style={{ width: '100%', height: 'auto' }} />;
 }
-export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
+export type Ctx = { canal?: import("../motor/canais").Canal; aprovado?: () => void; f: number; setF: (f: number | ((x: number) => number)) => void; voz: Som | null; setVoz: (v: Som | null) => void; som: Som | null; setSom: (s: Som | null) => void; titulo: string };
+export function Historia({ h, setH, ctx }: { h: H; setH: (h: H) => void; ctx: Ctx }) {
+  const { f, setF, voz, setVoz, som, setSom } = ctx, au = audioDe(h);
   const [ok, setOk] = useState(false), [descAtor, setDescAtor] = useState(''), [descObj, setDescObj] = useState(''), [descEst, setDescEst] = useState('');
-  const [tema, setTema] = useState(''), [voz, setVoz] = useState<Som | null>(null), [quemFala, setQuemFala] = useState('antonio'), [som, setSom] = useState<Som | null>(null), [musica, setMusica] = useState(true), [efeitos, setEfeitos] = useState(true), [ocupado, setOcupado] = useState(''), audio = useRef<HTMLAudioElement | null>(null);
+  const [ocupado, setOcupado] = useState('');
   const [provImg, setProvImg] = useState<Prov>('gemini'), [chaveImg, setChaveImg] = useState(''), [, forca] = useState(0);
-  const [f, setF] = useState(0), [toca, setToca] = useState(false), [msg, setMsg] = useState(''), [video, setVideo] = useState(''), ref = useRef<HTMLCanvasElement>(null), cancela = useRef(false);
   useEffect(() => { Promise.all([carregaPintor(), carregaFontes()]).then(() => setOk(true)); }, []);
-  useEffect(() => { localStorage.setItem('motor_historia', JSON.stringify(h)); }, [h]);
-  const total = quadros(h);
-  useEffect(() => { if (!ok) return; const c = Object.assign(document.createElement('canvas'), { width: W, height: HH }); quadroHistoria(c.getContext('2d')!, h, Math.min(f, total - 1)); ref.current!.getContext('2d')!.drawImage(c, 0, 0, 360, 640); }, [ok, h, f, total]);
-  useEffect(() => { if (!toca) { audio.current?.pause(); return; } let vivo = true; const a = audio.current; if (a) { a.currentTime = f / FPS; a.play().catch(() => {}); }
-    const passo = () => { if (!vivo) return; setF((x) => a && !a.paused ? Math.min(total - 1, Math.round(a.currentTime * FPS)) : (x + 2) % total); setTimeout(passo, 60); }; passo(); return () => { vivo = false; a?.pause(); }; }, [toca, total]);
-  useEffect(() => { if (!som) { audio.current = null; return; } const a = new Audio(URL.createObjectURL(wav(som))); audio.current = a; return () => { a.pause(); URL.revokeObjectURL(a.src); }; }, [som]);
-  useEffect(() => { setSom(null); }, [h]);   // mudou a história: a trilha precisa ser refeita
-  const fazTrilha = async (hh: H, v: Som | null) => { setOcupado('Montando a trilha (música e efeitos, -14 LUFS)…'); try { setSom(await trilha(hh, v, musica, efeitos)); setOcupado('Trilha pronta.'); } catch (e) { setOcupado('Não consegui montar a trilha: ' + e); } };
+  const setAu = (c: Partial<typeof au>) => setH({ ...h, audio: { ...au, ...c } });
+  const fazTrilha = (hh: H, v: Som | null) => tarefa('Montar a trilha (música e efeitos, −14 LUFS)', async (t) => { t.prog(.1, 'Montando…'); setSom(await trilha(hh, v, au.musica, au.efeitos)); }).then(() => setOcupado('Trilha pronta.'));
   const geraImagens = async (soFaltam: boolean) => { const ch = chaveImg.trim() || chaves()[provImg] || ''; if (!ch) { setOcupado('Cole a chave de ' + PROVS.find((x) => x.id === provImg)!.nome + ' (ou conecte a IA no estúdio).'); return; } if (chaveImg.trim()) guardaChave(provImg, chaveImg);
     try { const folha = await folhaZelva().catch(() => null); let k = 0; for (const c of h.cenas) { k++; if (c.cartela) continue; const ci = paraImg(h, c); if (soFaltam && temImagem(ci)) continue; setOcupado(`Gerando a imagem da cena ${k} de ${h.cenas.length}…`); await geraCena(provImg, ch, ci, folha); forca((x) => x + 1); }
       setOcupado('Imagens prontas. Toque em Tocar ou Baixar o vídeo.'); setF((x) => x + 1); } catch (e) { setOcupado(String(e)); } };
-  const narrar = async () => { try { const r = await narra(h, quemFala, setOcupado); setH(r.h); setVoz(r.voz); await fazTrilha(r.h, r.voz); setOcupado('Narração pronta: cada cena dura o tempo da sua fala.'); } catch (e) { setOcupado('Não consegui narrar: ' + e); } };
+  const narrar = () => tarefa('Narrar a história', async (t) => { const r = await narraPorBloco(h, au.voz, (m) => t.prog(.3, m)); setH(r.h); setVoz(r.voz); t.prog(.8, 'Montando a trilha…'); setSom(await trilha(r.h, r.voz, au.musica, au.efeitos)); }).then(() => setOcupado('Narração pronta: cada cena dura o tempo da sua fala.'));
   const muda = (i: number, c: Partial<Cena>) => setH({ ...h, cenas: h.cenas.map((x, k) => k === i ? { ...x, ...c } : x) });
   const mudaP = (i: number, k: number, c: Record<string, unknown>) => muda(i, { gente: h.cenas[i].gente.map((x, j) => j === k ? { ...x, ...c } as any : x) });
-  const baixa = async () => { cancela.current = false; setVideo(''); try { let s2 = som; if (!s2 && (voz || musica || efeitos)) { setMsg('Montando a trilha…'); s2 = await trilha(h, voz, musica, efeitos); setSom(s2); } const b = await exporta(h, (k, m) => setMsg(`${Math.round(k * 100)}% · ${m}`), () => cancela.current, s2); setVideo(URL.createObjectURL(b)); setMsg('Vídeo pronto. Baixe abaixo.'); } catch (e) { setMsg(String(e)); } };
+  const baixa = () => { exportaEmSegundoPlano(h, voz, som, setSom, ctx.titulo); setOcupado('Exportando em segundo plano: você pode continuar editando. O aviso aparece no topo.'); };
   if (!ok) return <p>Carregando o pintor e as fontes…</p>;
   const atual = TODOS.find((x) => x.id === h.estilo) ?? (h.estilo.startsWith('livre:') ? (() => { const f = [...FICHAS, ...(h.estilos ?? [])].find((x) => 'livre:' + x.id === h.estilo); return f ? { id: h.estilo, nome: f.nome, nota: f.nota } : undefined; })() : undefined), elenco = h.elenco ?? [];
   const setElenco = (l: Ator[]) => setH({ ...h, elenco: l });
@@ -69,7 +66,7 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
   return <div className="grade">
     <section>
       <div className="passo"><h2><i>1</i> Roteiro: sobre o que é o Short?</h2>
-        <Roteiro h={h} setH={setH} status={setOcupado} setVoz={setVoz} /></div>
+        <Roteiro h={h} setH={setH} status={setOcupado} setVoz={setVoz} canal={ctx.canal} aprovado={ctx.aprovado} /></div>
 
       <div className="passo"><h2><i>2</i> Escolha o estilo do desenho</h2>
         <p className="dica">Cada estilo desenha a cena inteira do seu jeito: traço, forma, cor e movimento. Clique para trocar; o vídeo ao lado muda na hora.</p>
@@ -122,15 +119,15 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
           {!c.cartela && c.gente.length < 2 && <button style={{ marginTop: 8 }} onClick={() => muda(i, { gente: [...c.gente, { quem: c.gente[0]?.quem === 'mira' ? 'theo' : 'mira', acao: 'parado', rosto: 'neutro', lado: c.gente[0]?.lado === 1 ? -1 : 1 }] })}>+ Adicionar pessoa</button>}
         </div>)}
         <div className="linha"><button className="pri" onClick={() => setH({ ...h, cenas: [...h.cenas, nova()] })}>+ Nova cena</button>
-          <button onClick={() => setH({ ...h, cenas: [nova({ fala: tema || 'Título da história', cartela: 'synthwave' }), ...h.cenas] })}>+ Cartela de abertura</button>
+          <button onClick={() => setH({ ...h, cenas: [nova({ fala: 'Título da história', cartela: 'synthwave' }), ...h.cenas] })}>+ Cartela de abertura</button>
           <button onClick={() => { if (confirm('Voltar ao exemplo? Suas cenas atuais serão perdidas.')) setH(EXEMPLO); }}>Recomeçar do exemplo</button></div>
       </div>
 
       <div className="passo"><h2><i>5</i> Voz e música</h2>
-        <p className="dica">“Narrar” gera a voz de cada cena e ajusta a duração ao tempo da fala; a trilha (música e efeitos) é montada junto. A voz Antônio usa as ferramentas do computador; sem elas, entra a voz Nicola.</p>
-        <div className="linha"><label>Voz <select value={quemFala} onChange={(e) => { setQuemFala(e.target.value); setVoz(null); setSom(null); }}><option value="antonio">Antônio (padrão)</option><option value="kokoro-nicola">Nicola</option><option value="kokoro-alex-grave">Alex grave</option><option value="kokoro-alex-santa">Alex e Santa</option></select></label>
+        <p className="dica">“Narrar” gera a voz de cada cena e ajusta a duração ao tempo da fala; a trilha (música e efeitos) é montada junto. Para ouvir as vozes, trocar a voz de uma cena só e gravar a sua, abra a aba <b>Editor</b>. A voz Antônio usa as ferramentas do computador; sem elas, entra a voz Nicola.</p>
+        <div className="linha"><label>Voz <select value={au.voz} onChange={(e) => { setAu({ voz: e.target.value }); setVoz(null); setSom(null); }}>{VOZES.map((v) => <option key={v.id} value={v.id}>{v.nome} ({v.genero === 'mulher' ? 'feminina' : 'masculina'}, {v.tom})</option>)}</select></label>
           <button className="pri" onClick={narrar}>Narrar a história</button>
-          <label><input type="checkbox" checked={musica} onChange={(e) => setMusica(e.target.checked)} /> música</label> <label><input type="checkbox" checked={efeitos} onChange={(e) => setEfeitos(e.target.checked)} /> efeitos</label>
+          <label><input type="checkbox" checked={au.musica} onChange={(e) => setAu({ musica: e.target.checked })} /> música</label> <label><input type="checkbox" checked={au.efeitos} onChange={(e) => setAu({ efeitos: e.target.checked })} /> efeitos</label>
           <button onClick={() => fazTrilha(h, voz)}>Só montar a trilha</button></div>
         <p className="nota">{voz ? 'Com narração' : 'Sem narração'}{som ? ' · trilha pronta' : ' · trilha ainda não montada'}</p></div>
     </section>
@@ -138,12 +135,9 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
     <aside className="lado">
       <h2 style={{ fontSize: 18, margin: '0 0 6px' }}><i style={{ fontStyle: 'normal', color: 'var(--cor)' }}>6</i> Veja e baixe</h2>
       {ocupado && <p role="status" className="status">{ocupado}</p>}
-      <canvas ref={ref} width={360} height={640} />
-      <input type="range" min={0} max={total - 1} value={f} onChange={(e) => setF(+e.target.value)} style={{ width: '100%' }} aria-label="Quadro" />
-      <div className="linha"><button onClick={() => setToca(!toca)}>{toca ? '⏸ Pausar' : '▶ Tocar'}</button> <span className="nota">{(f / FPS).toFixed(1)}s de {(total / FPS).toFixed(1)}s</span></div>
-      <div className="linha" style={{ marginTop: 10 }}><button className="pri" onClick={baixa}>Gerar vídeo (MP4)</button> <button onClick={() => { cancela.current = true; }}>Cancelar</button></div>
-      {msg && <p className="nota">{msg}</p>}
-      {video && <p><video src={video} controls style={{ width: '100%', maxWidth: 360 }} /><br /><a href={video} download="short.mp4"><b>Baixar o MP4</b></a></p>}
+      <Previa h={h} som={som} f={f} setF={setF} />
+      <div className="linha" style={{ marginTop: 10 }}><button className="pri" onClick={baixa}>Gerar vídeo (MP4)</button></div>
+      <p className="nota">O vídeo é feito em segundo plano. Quando terminar, o aviso com o botão de baixar aparece no topo da página.</p>
     </aside>
   </div>;
 }

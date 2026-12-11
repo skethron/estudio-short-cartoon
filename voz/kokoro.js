@@ -29,8 +29,10 @@ let carregado = null;
 const LOCAL = 'http://127.0.0.1:8790';
 let antonioOk = null;
 export const antonioDisponivel = () => antonioOk ??= fetch(LOCAL + '/saude', { signal: AbortSignal.timeout(1500) }).then(r => r.json()).then(j => !!(j && j.ok && j.versoes && j.versoes.edge_tts)).catch(() => false);
-async function falaAntonio(texto, sr) {
-  const r = await fetch(LOCAL + '/voz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto, voz: 'pt-BR-AntonioNeural' }) });
+// vozes da Microsoft (pt-BR) pelas ferramentas do computador: o Antônio é o padrão; Francisca e Thalita são femininas
+const EDGE = { antonio: 'pt-BR-AntonioNeural', 'edge-francisca': 'pt-BR-FranciscaNeural', 'edge-thalita': 'pt-BR-ThalitaMultilingualNeural' };
+async function falaAntonio(texto, sr, nome = 'pt-BR-AntonioNeural') {
+  const r = await fetch(LOCAL + '/voz', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto, voz: nome }) });
   if (!r.ok) throw new Error('Antônio: ' + ((await r.json().catch(() => ({}))).erro || r.status));
   const buf = await new AudioContext().decodeAudioData(await r.arrayBuffer()), n = Math.round(buf.duration * sr), off = new OfflineAudioContext(1, n, sr), src = off.createBufferSource();
   src.buffer = buf; src.connect(off.destination); src.start(); return (await off.startRendering()).getChannelData(0).slice();
@@ -38,7 +40,7 @@ async function falaAntonio(texto, sr) {
 const PADRAO = 'kokoro-nicola';   // voz que fica no aparelho (sem internet), a que já vinha como padrão, quando o Antônio não está disponível
 export async function carrega(progresso = () => { }, voz = 'antonio') {
   if (!info) info = await (await fetch(BASE + 'kokoro-vozes.json')).json();
-  if (voz === 'antonio') { if (await antonioDisponivel()) { progresso('Voz do Antônio pronta.'); return; } progresso('O Antônio precisa das ferramentas do computador abertas (INICIAR-FERRAMENTAS.bat): usando a voz Nicola, que fica no aparelho.'); voz = PADRAO; }
+  if (EDGE[voz]) { if (await antonioDisponivel()) { progresso('Voz da Microsoft pronta.'); return; } progresso('O Antônio precisa das ferramentas do computador abertas (INICIAR-FERRAMENTAS.bat): usando a voz Nicola, que fica no aparelho.'); voz = PADRAO; }
   if (!carregado) carregado = (async () => {
     progresso('Carregando o motor de voz...');
     ort = await import(PIPER + 'ort.js');
@@ -87,7 +89,7 @@ async function fonemas(texto) {
 }
 const cache = new Map();
 async function fala(texto, voz, velocidade) {
-  if (voz === 'antonio') { if (await antonioDisponivel()) { try { return await falaAntonio(texto, info.taxa); } catch (e) { console.warn(e); } } voz = PADRAO; if (!sessao) throw new Error('A voz do Antônio precisa das ferramentas do computador abertas (INICIAR-FERRAMENTAS.bat).'); if (!estilos[voz]) await carrega(() => { }, voz); }
+  if (EDGE[voz]) { if (await antonioDisponivel()) { try { return await falaAntonio(texto, info.taxa, EDGE[voz]); } catch (e) { console.warn(e); } } voz = PADRAO; if (!sessao) throw new Error('A voz do Antônio precisa das ferramentas do computador abertas (INICIAR-FERRAMENTAS.bat).'); if (!estilos[voz]) await carrega(() => { }, voz); }
   let ids = cache.get(texto);
   if (!ids) { const f = await fonemas(texto); ids = [...f].map(c => info.vocab[c]).filter(x => x != null).slice(0, 508); cache.set(texto, ids); }
   const est = estilos[voz], i = Math.min(ids.length, 509) * 256;
