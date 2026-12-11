@@ -45,6 +45,8 @@ const H = { estilo: 'livre:giz', cenas: [
   await p.getByRole('button', { name: 'Abrir' }).click(); await p.waitForSelector('.tl'); await p.getByRole('button', { name: 'Meus vídeos' }).click(); await p.getByRole('button', { name: 'Apagar' }).click(); assert((await p.locator('.cartao').count()) === 0); console.log('✓ meus vídeos: salvar, abrir e apagar');
   // config
   await p.getByRole('button', { name: 'Configurações' }).click(); await p.waitForSelector('text=Ferramentas do computador'); console.log('✓ configurações abrem');
+  // "Usar este canal" troca o estilo da história pelo do canal (pintura, lenta sem placa de vídeo): volta ao estilo rápido para exportar
+  await p.evaluate(() => { const h = JSON.parse(localStorage.getItem('motor_historia')); h.estilo = 'livre:giz'; localStorage.setItem('motor_historia', JSON.stringify(h)); }); await p.reload(); await p.waitForSelector('.passo');
   // exportar em segundo plano (sem legenda: a exportação por software, sem placa de vídeo, fica bem mais rápida)
   await p.getByRole('button', { name: 'Editor' }).click(); await p.getByRole('tab', { name: 'Legenda' }).click(); await p.getByRole('button', { name: 'Sem legenda' }).click(); await p.getByRole('button', { name: 'Exportar vídeo' }).click();
   await p.waitForSelector('.tarefa.andando, .tarefa.pronta'); await p.waitForSelector('.tarefa.pronta a[download]', { timeout: 120000 }).catch(async (e) => { throw new Error('exportação não terminou: ' + (await p.locator('.tarefa').allInnerTexts()).join(' // ')); });
