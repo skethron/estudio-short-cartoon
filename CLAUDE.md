@@ -72,3 +72,8 @@
 - `motor-react/` (Vite + React + TS) é publicado em `novo/`. Estilos: 7 guias (via `motor-legado.html`), 16 técnicas de pintura do huashu (`pintura.ts`), 9 mãos do anidoodle (`maos.ts`), mangueira e Haring (`bonecos.ts`, portados de huashu 33 e 31), 15 cartelas do mg-styles (`cartelas.ts`), Zelva por IA de imagem (`imagem.ts`: Gemini gemini-2.5-flash-image e ChatGPT gpt-image-1 com a folha de `novo/zelva/folha.jpg`; Flow só pelo MCP no Claude).
 - O cartão "Estilo do vídeo" do estúdio atual tem a aba "Motor novo", alimentada por `exemplos/novos.json` + `exemplos/novos/*.jpg` (gerados por `testes/gera-novos.cjs`; rode de novo ao mexer num estilo). Os botões abrem `novo/index.html?estilo=<id>` ou `?cartela=<id>`.
 - Mangueira e Haring devem seguir o código original do huashu (cápsulas + contorno de união no Haring; pescoço, olho de torta e luvas na mangueira). Conferir com os quadros antes de publicar.
+
+## Google Flow (flow-mcp)
+O MCP GTAI-1/flow-mcp roda só no PC (controla um Chrome local; não funciona na nuvem).
+Conectar: `ferramentas-locais/CONECTAR-FLOW.bat` (compila, `claude mcp add --scope user flow`, login Google).
+Depois, em sessão nova no PC, usar o prompt de cada cena (`promptZelva`) + `novo/zelva/folha.jpg` como referência.
