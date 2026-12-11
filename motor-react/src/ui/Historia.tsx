@@ -5,7 +5,7 @@ import { GRUPOS, TODOS, posMini, COLS } from './miniaturas';
 import { exporta } from '../motor/exporta';
 import { CARTELAS, carregaFontes } from '../motor/cartelas';
 import { narra, trilha, wav, type Som } from '../motor/audio';
-import { criaRoteiro } from '../motor/roteiro';
+import { Roteiro } from './Roteiro';
 import { OBJETOS, criaObjetoIA, type Objeto } from '../motor/objetos';
 import { FICHAS, criaEstiloIA, type Ficha } from '../motor/livre';
 import { MODELOS, PADRAO, criaAtorIA, descLook, type Ator, type Look } from '../motor/elenco';
@@ -50,7 +50,6 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
   const geraImagens = async (soFaltam: boolean) => { const ch = chaveImg.trim() || chaves()[provImg] || ''; if (!ch) { setOcupado('Cole a chave de ' + PROVS.find((x) => x.id === provImg)!.nome + ' (ou conecte a IA no estúdio).'); return; } if (chaveImg.trim()) guardaChave(provImg, chaveImg);
     try { const folha = await folhaZelva().catch(() => null); let k = 0; for (const c of h.cenas) { k++; if (c.cartela) continue; const ci = paraImg(h, c); if (soFaltam && temImagem(ci)) continue; setOcupado(`Gerando a imagem da cena ${k} de ${h.cenas.length}…`); await geraCena(provImg, ch, ci, folha); forca((x) => x + 1); }
       setOcupado('Imagens prontas. Toque em Tocar ou Baixar o vídeo.'); setF((x) => x + 1); } catch (e) { setOcupado(String(e)); } };
-  const roteiro = async () => { if (!tema.trim()) { setOcupado('Escreva o tema do Short primeiro.'); return; } try { const r = await criaRoteiro(tema, h.estilo, setOcupado, h.elenco, h.objetos); setH({ ...r.h, elenco: h.elenco, objetos: h.objetos, estilos: h.estilos }); setVoz(null); setF(0); setOcupado(r.avisos.length ? 'Ajustes: ' + r.avisos.join('; ') : 'Roteiro pronto' + (r.titulo ? ': ' + r.titulo : '.') + ' Confira as cenas no passo 4.'); } catch (e) { setOcupado(String(e) + ' (sem IA conectada? Monte as cenas à mão no passo 4.)'); } };
   const narrar = async () => { try { const r = await narra(h, quemFala, setOcupado); setH(r.h); setVoz(r.voz); await fazTrilha(r.h, r.voz); setOcupado('Narração pronta: cada cena dura o tempo da sua fala.'); } catch (e) { setOcupado('Não consegui narrar: ' + e); } };
   const muda = (i: number, c: Partial<Cena>) => setH({ ...h, cenas: h.cenas.map((x, k) => k === i ? { ...x, ...c } : x) });
   const mudaP = (i: number, k: number, c: Record<string, unknown>) => muda(i, { gente: h.cenas[i].gente.map((x, j) => j === k ? { ...x, ...c } as any : x) });
@@ -69,9 +68,8 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
   const nova = (extra: Partial<Cena> = {}): Cena => ({ dur: 3, fala: 'Nova cena', mundo: 'campo', gente: [{ quem: 'mira', acao: 'parado', rosto: 'neutro', lado: 0 }], ...extra });
   return <div className="grade">
     <section>
-      <div className="passo"><h2><i>1</i> Sobre o que é o Short?</h2>
-        <p className="dica">Escreva o tema e a IA monta o roteiro em cenas. Se não tiver IA conectada, pule este passo e monte as cenas no passo 4.</p>
-        <div className="linha"><input value={tema} onChange={(e) => setTema(e.target.value)} placeholder="Ex.: a menina que perdeu o guarda-chuva" style={{ flex: 1, minWidth: 200 }} aria-label="Tema" /><button className="pri" onClick={roteiro}>Criar roteiro com IA</button></div></div>
+      <div className="passo"><h2><i>1</i> Roteiro: sobre o que é o Short?</h2>
+        <Roteiro h={h} setH={setH} status={setOcupado} setVoz={setVoz} /></div>
 
       <div className="passo"><h2><i>2</i> Escolha o estilo do desenho</h2>
         <p className="dica">Cada estilo desenha a cena inteira do seu jeito: traço, forma, cor e movimento. Clique para trocar; o vídeo ao lado muda na hora.</p>

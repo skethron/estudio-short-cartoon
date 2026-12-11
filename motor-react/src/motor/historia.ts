@@ -27,7 +27,7 @@ export type Acao = 'parado' | 'andar' | 'correr' | 'acenar' | 'sentar' | 'agacha
 export const move = (a: Acao) => a === 'andar' || a === 'correr';
 export type Rosto = 'neutro' | 'contente' | 'riso' | 'surpresa' | 'triste' | 'bravo' | 'pensativo';
 export type Pessoa = { quem: 'mira' | 'theo'; acao: Acao; rosto: Rosto; lado: -1 | 0 | 1; ator?: string; look?: Look };   // ator: id do personagem novo em Historia.elenco
-export type Cena = { dur: number; fala: string; mundo: Mundo; gente: Pessoa[]; cartela?: string; sub?: string; objetos?: ObjetoNaCena[] };   // cartela: id de CARTELAS (a fala vira o título)
+export type Cena = { dur: number; fala: string; mundo: Mundo; gente: Pessoa[]; cartela?: string; sub?: string; objetos?: ObjetoNaCena[]; bloco?: 'gancho' | 'desenvolvimento' | 'fecho' };   // cartela: id de CARTELAS (a fala vira o título)
 export type Historia = { estilo: string; cenas: Cena[]; elenco?: Ator[]; objetos?: Objeto[]; estilos?: Ficha[] };
 export const ACOES: Acao[] = ['parado', 'andar', 'correr', 'acenar', 'sentar', 'agachar', 'alcancar', 'pular', 'apontar', 'dancar'];
 export const ROSTOS: Rosto[] = ['neutro', 'contente', 'riso', 'surpresa', 'triste', 'bravo', 'pensativo'];

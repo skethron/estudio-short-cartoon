@@ -36,3 +36,9 @@ select,input[type=text],input[type=password],input:not([type]),input[type=number
 .galeria{display:grid;gap:14px}
 .nota{color:var(--mudo);font-size:14px}
 figure{margin:0}
+.rot{font-size:14px;color:var(--mudo);display:inline-flex;gap:6px;align-items:center}
+.opc{display:block;padding:4px 0}
+.aprov{margin-top:12px;padding:12px;border:2px solid var(--cor);border-radius:12px;background:#fffdfa}
+.aprov h3{margin:0 0 8px;font-size:17px}
+.conf{margin:8px 0;padding:8px 10px;background:var(--cor2);border-radius:8px;font-size:14px}.conf .ok{color:#1b6b3a}.conf .falha{color:#a02020}
+.trecho{margin:6px 0}.bloco{margin:10px 0 2px;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--cor)}
