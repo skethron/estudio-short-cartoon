@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { ACOES, ROSTOS, quadroHistoria, quadros, FPS, type Historia as H, type Cena } from '../motor/historia';
 import { MAOS } from '../motor/maos';
+import { BONECOS } from '../motor/bonecos';
 import { TECNICAS, MUNDOS, carregaPintor, W, H as HH } from '../motor/pintura';
 import { exporta } from '../motor/exporta';
+import { CARTELAS, carregaFontes } from '../motor/cartelas';
 import { narra, trilha, wav, type Som } from '../motor/audio';
 import { criaRoteiro } from '../motor/roteiro';
 
@@ -18,7 +20,7 @@ export function Historia() {
   const [ok, setOk] = useState(false), [h, setH] = useState<H>(() => { try { return JSON.parse(localStorage.getItem('motor_historia') || '') as H; } catch { return EXEMPLO; } });
   const [tema, setTema] = useState(''), [voz, setVoz] = useState<Som | null>(null), [quemFala, setQuemFala] = useState('antonio'), [som, setSom] = useState<Som | null>(null), [musica, setMusica] = useState(true), [efeitos, setEfeitos] = useState(true), [ocupado, setOcupado] = useState(''), audio = useRef<HTMLAudioElement | null>(null);
   const [f, setF] = useState(0), [toca, setToca] = useState(false), [msg, setMsg] = useState(''), [video, setVideo] = useState(''), ref = useRef<HTMLCanvasElement>(null), cancela = useRef(false);
-  useEffect(() => { carregaPintor().then(() => setOk(true)); }, []);
+  useEffect(() => { Promise.all([carregaPintor(), carregaFontes()]).then(() => setOk(true)); }, []);
   useEffect(() => { localStorage.setItem('motor_historia', JSON.stringify(h)); }, [h]);
   const total = quadros(h);
   useEffect(() => { if (!ok) return; const c = Object.assign(document.createElement('canvas'), { width: W, height: HH }); quadroHistoria(c.getContext('2d')!, h, Math.min(f, total - 1)); ref.current!.getContext('2d')!.drawImage(c, 0, 0, 360, 640); }, [ok, h, f, total]);
@@ -40,10 +42,12 @@ export function Historia() {
         <button onClick={() => fazTrilha(h, voz)}>Montar trilha</button> <small>{voz ? 'com narração' : 'sem narração'}{som ? ' · trilha pronta' : ''}</small></div>
       {ocupado && <p role="status" style={{ color: '#555' }}>{ocupado}</p>}
       <label>Estilo: <select value={h.estilo} onChange={(e) => setH({ ...h, estilo: e.target.value })}>
+        <optgroup label="Personagem desenhado do zero">{BONECOS.map((m) => <option key={m.id} value={'boneco:' + m.id}>{m.nome}</option>)}</optgroup>
         <optgroup label="Mãos do anidoodle (traço e forma próprios)">{MAOS.map((m) => <option key={m.id} value={'mao:' + m.id}>{m.nome}</option>)}</optgroup>
-        <optgroup label="Pintura do huashu (16 técnicas)">{TECNICAS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</optgroup></select> <small>{MAOS.find((m) => 'mao:' + m.id === h.estilo)?.nota ?? TECNICAS.find((t) => t.id === h.estilo)?.nome}</small></label>
+        <optgroup label="Pintura do huashu (16 técnicas)">{TECNICAS.map((t) => <option key={t.id} value={t.id}>{t.nome}</option>)}</optgroup></select> <small>{MAOS.find((m) => 'mao:' + m.id === h.estilo)?.nota ?? BONECOS.find((m) => 'boneco:' + m.id === h.estilo)?.nota ?? TECNICAS.find((t) => t.id === h.estilo)?.nome}</small></label>
       {h.cenas.map((c, i) => <fieldset key={i} style={{ margin: '10px 0', borderRadius: 8 }}>
-        <legend>Cena {i + 1} · {c.dur}s</legend>
+        <legend>{c.cartela ? 'Cartela' : 'Cena'} {i + 1} · {c.dur}s</legend>
+        <label>Tipo <select value={c.cartela || ''} onChange={(e) => muda(i, { cartela: e.target.value || undefined })}><option value="">Cena com personagens</option>{CARTELAS.map((k) => <option key={k.id} value={k.id}>Cartela: {k.nome}</option>)}</select></label>
         <input value={c.fala} onChange={(e) => muda(i, { fala: e.target.value })} style={{ width: '100%' }} aria-label="Fala" />
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 6 }}>
           Cenário {sel(c.mundo, MUNDOS, (v) => muda(i, { mundo: v as Cena['mundo'] }))} Duração <input type="number" min={1} max={8} step={.5} value={c.dur} onChange={(e) => muda(i, { dur: +e.target.value || 2 })} style={{ width: 54 }} />
@@ -57,6 +61,7 @@ export function Historia() {
           <button onClick={() => muda(i, { gente: c.gente.filter((_, j) => j !== k) })} disabled={c.gente.length < 2}>×</button></div>)}
         {c.gente.length < 2 && <button onClick={() => muda(i, { gente: [...c.gente, { quem: 'theo', acao: 'parado', rosto: 'neutro', lado: 1 }] })}>+ pessoa</button>}
       </fieldset>)}
+      <button onClick={() => setH({ ...h, cenas: [{ dur: 3, fala: tema || 'Título da história', mundo: 'campo', gente: [{ quem: 'mira', acao: 'parado', rosto: 'neutro', lado: 0 }], cartela: 'synthwave' }, ...h.cenas] })}>+ Cartela de abertura</button>
       <button onClick={() => setH({ ...h, cenas: [...h.cenas, { dur: 3, fala: 'Nova cena', mundo: 'campo', gente: [{ quem: 'mira', acao: 'parado', rosto: 'neutro', lado: 0 }] }] })}>+ Cena</button>
       <button onClick={() => setH(EXEMPLO)}>Voltar ao exemplo</button>
     </section>

@@ -5,6 +5,7 @@ import { HUASHU, carregaHuashu, desenhaHuashu } from '../motor/huashu';
 import { Guias } from './Guias';
 import { Pintura } from './Pintura';
 import { Historia } from './Historia';
+import { Cartelas } from './Cartelas';
 
 const TW = 900, TH = 1200;
 function QuadroAnidoodle({ e, f }: { e: Estilo; f: number }) {
@@ -20,7 +21,7 @@ function QuadroHuashu({ id, t }: { id: string; t: number }) {
 }
 
 export function App() {
-  const [aba, setAba] = useState<'historia' | 'guias' | 'pintura' | 'huashu' | 'anidoodle'>('historia'), [f, setF] = useState(0), [toca, setToca] = useState(true), [hs, setHs] = useState(false), [pag, setPag] = useState(0);
+  const [aba, setAba] = useState<'historia' | 'cartelas' | 'guias' | 'pintura' | 'huashu' | 'anidoodle'>('historia'), [f, setF] = useState(0), [toca, setToca] = useState(true), [hs, setHs] = useState(false), [pag, setPag] = useState(0);
   useEffect(() => { if (aba !== 'huashu' || hs) return; carregaHuashu().then(() => setHs(true)).catch((e) => console.error(e)); }, [aba, hs]);
   useEffect(() => { if (!toca) return; let id = 0; const t0 = performance.now(); const loop = (t: number) => { setF(Math.floor((t - t0) / (1000 / 12))); id = requestAnimationFrame(loop); }; id = requestAnimationFrame(loop); return () => cancelAnimationFrame(id); }, [toca]);
   const POR = 6, lista = HUASHU.slice(pag * POR, pag * POR + POR);
@@ -29,6 +30,7 @@ export function App() {
       <h1 style={{ fontSize: 22 }}>Motor novo — estilos com o desenho original de cada repositório</h1>
       <nav style={{ display: 'flex', gap: 8, margin: '8px 0' }}>
         <button onClick={() => setAba('historia')} style={{ fontWeight: aba === 'historia' ? 700 : 400 }}>História</button>
+        <button onClick={() => setAba('cartelas')} style={{ fontWeight: aba === 'cartelas' ? 700 : 400 }}>Cartelas (15)</button>
         <button onClick={() => setAba('guias')} style={{ fontWeight: aba === 'guias' ? 700 : 400 }}>7 guias</button>
         <button onClick={() => setAba('pintura')} style={{ fontWeight: aba === 'pintura' ? 700 : 400 }}>Nossa cena pintada (16)</button>
         <button onClick={() => setAba('huashu')} style={{ fontWeight: aba === 'huashu' ? 700 : 400 }}>huashu ({HUASHU.length})</button>
@@ -36,6 +38,7 @@ export function App() {
         <button onClick={() => setToca(!toca)}>{toca ? 'Pausar' : 'Tocar'}</button>
       </nav>
       {aba === 'historia' && <Historia />}
+      {aba === 'cartelas' && <Cartelas />}
       {aba === 'guias' && <Guias />}
       {aba === 'pintura' && <Pintura />}
       {aba === 'anidoodle' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 14 }}>

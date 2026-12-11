@@ -14,12 +14,14 @@ import * as TP from '../vendor/anidoodle/characters/theo/poses';
 import { criaEnv } from './env';
 import { pinta, W, H, type Mundo, type Figura } from './pintura';
 import { quadroMao } from './maos';
+import { quadroBoneco } from './bonecos';
+import { desenhaCartela } from './cartelas';
 
 export const FPS = 30;
 export type Acao = 'parado' | 'andar' | 'acenar' | 'sentar' | 'agachar' | 'alcancar';
 export type Rosto = 'neutro' | 'contente' | 'riso' | 'surpresa' | 'triste' | 'bravo' | 'pensativo';
 export type Pessoa = { quem: 'mira' | 'theo'; acao: Acao; rosto: Rosto; lado: -1 | 0 | 1 };
-export type Cena = { dur: number; fala: string; mundo: Mundo; gente: Pessoa[] };
+export type Cena = { dur: number; fala: string; mundo: Mundo; gente: Pessoa[]; cartela?: string; sub?: string };   // cartela: id de CARTELAS (a fala vira o título)
 export type Historia = { estilo: string; cenas: Cena[] };
 export const ACOES: Acao[] = ['parado', 'andar', 'acenar', 'sentar', 'agachar', 'alcancar'];
 export const ROSTOS: Rosto[] = ['neutro', 'contente', 'riso', 'surpresa', 'triste', 'bravo', 'pensativo'];
@@ -72,6 +74,9 @@ const TELA = (() => { let c: HTMLCanvasElement | null = null; return () => c ??=
 // desenha o quadro f da história no ctx (1080x1920): o estilo pinta cenário + gente; a câmera empurra devagar; legenda por cima
 export function quadroHistoria(ctx: CanvasRenderingContext2D, h: Historia, f: number) {
   const { i, lf, n } = cenaEm(h, f), c = h.cenas[i], passo = Math.floor(lf / 2) * 2, varios = c.gente.length > 1;
+  if (c.cartela && desenhaCartela(ctx, c.cartela, lf / FPS, c.fala, c.sub || '')) return;   // cartela do mg-styles: ela mesma desenha o título
+  if (h.estilo.startsWith('boneco:')) { const t = TELA(), g = t.getContext('2d')!, k = JSON.stringify([h.estilo, c, i, passo]); if (k !== ultimoMao) { quadroBoneco(g, h.estilo.slice(7), c, c.mundo, passo, n); ultimoMao = k; }
+    const z = 1 + .05 * (lf / n); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(t, W * (1 - z) / 2, H * (1 - z) / 2, W * z, H * z); ctx.restore(); legenda(ctx, c.fala, lf, n); return; }
   if (h.estilo.startsWith('mao:')) { const t = TELA(), g = t.getContext('2d')!; const k = JSON.stringify([h.estilo, c, i, passo]); if (k !== ultimoMao) { quadroMao(g, h.estilo.slice(4), c, c.mundo, passo, n, passo); ultimoMao = k; }
     const z = 1 + .05 * (lf / n); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(t, W * (1 - z) / 2, H * (1 - z) / 2, W * z, H * z); ctx.restore(); legenda(ctx, c.fala, lf, n); return; }
   const chave = JSON.stringify([h.estilo, c, i, passo]), t = TELA();
