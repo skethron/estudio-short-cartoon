@@ -68,14 +68,13 @@ export function App() {
   const TELAS: [typeof tela, string][] = [['criar', 'Criar história'], ['editor', 'Editor'], ['canais', 'Canais'], ['biblioteca', 'Meus vídeos'], ['galeria', 'Galeria de estilos'], ['config', 'Configurações']];
   return (
     <main>
-      <p style={{ margin: '0 0 4px' }}><a href="../index.html" onClick={(e) => { if (window.parent !== window) { e.preventDefault(); window.parent.postMessage('modo-antigo', '*'); } }}>← Estúdio completo (motor antigo, 7 guias, aprender estilo)</a></p>
       <h1>Estúdio Short Cartoon · Motor novo</h1>
       <p className="sub">Crie um Short em pé (1080×1920): roteiro, estilo, cenas, voz, edição e exportação. Cada estilo desenha a cena inteira do seu jeito.</p>
       {tarefas.length > 0 && <div className="tarefas" aria-label="Tarefas em andamento">{tarefas.slice(0, 4).map((t) => <div key={t.id} className={'tarefa ' + t.estado} role="status"><b>{t.nome}</b>
         {t.estado === 'andando' && <><progress value={t.prog} max={1} /><span className="nota">{t.msg}</span><button onClick={() => t.cancela?.()}>Cancelar</button></>}
         {t.estado === 'pronta' && <>{t.url ? <><span>Vídeo gerado: é um rascunho, confira o roteiro, as imagens e os créditos antes de publicar.</span><a className="pri" href={t.url} download={t.arquivo ?? 'short.mp4'} style={{ padding: '6px 12px', borderRadius: 8, textDecoration: 'none' }}>Baixar o MP4</a></> : <span>Pronto.</span>}<button onClick={() => limpaTarefa(t.id)} aria-label="Fechar aviso">×</button></>}
         {(t.estado === 'erro' || t.estado === 'cancelada') && <><span>{t.msg}</span><button onClick={() => limpaTarefa(t.id)} aria-label="Fechar aviso">×</button></>}</div>)}</div>}
-      <nav className="abas" aria-label="Seções">{TELAS.map(([k, n]) => <button key={k} className={tela === k ? 'on' : ''} onClick={() => setTela(k)}>{n}</button>)}</nav>
+      <nav className="abas" aria-label="Seções">{TELAS.map(([k, n]) => <button key={k} className={tela === k ? 'on' : ''} onClick={() => setTela(k)}>{n}</button>)}<button title="Cenário 3D completo, Aprender estilo e exportação do motor antigo" onClick={() => { if (window.parent !== window) window.parent.postMessage('modo-antigo', '*'); else location.href = '../index.html?modo=antigo'; }}>Estúdio antigo ↗</button></nav>
       {tela === 'criar' && <Historia h={h} setH={setH} ctx={ctx} />}
       {tela === 'editor' && <Editor h={h} setH={setH} ctx={ctx} undo={undo} refaz={refaz} podeDesfazer={passado.current.length > 0} podeRefazer={futuro.current.length > 0} irCriar={() => setTela('criar')} />}
       {tela === 'canais' && <Canais ativo={canalId} setAtivo={setCanalId} aplica={aplicaCanal} />}

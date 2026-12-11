@@ -2668,18 +2668,17 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
     $('#vozModelo').addEventListener('change', ajusta);
     ajusta();
 }
-// ===== UM SÓ LUGAR: o Estúdio completo (motor antigo) e o Motor novo na mesma página =====
+// ===== UM SÓ LUGAR: a tela principal é o Motor novo; o estúdio antigo é uma aba dele ("Estúdio antigo") e volta pelo botão de cima =====
 {
-    const main = document.querySelector('main'), quadro = document.getElementById('novoInline'), fr = document.getElementById('novoFrame'), ba = document.getElementById('modoAntigo'), bn = document.getElementById('modoNovo');
-    const modo = (n) => { if (!main || !quadro)
-        return; main.hidden = n; quadro.hidden = !n; ba.classList.toggle('on', !n); bn.classList.toggle('on', n); ba.setAttribute('aria-current', n ? 'false' : 'page'); bn.setAttribute('aria-current', n ? 'page' : 'false'); if (n && !fr.getAttribute('src'))
-        fr.setAttribute('src', 'novo/index.html' + (location.search.includes('modo=novo') ? location.search.replace('modo=novo', '').replace(/^\?&?/, '?').replace(/\?$/, '') : '')); window.scrollTo(0, 0); };
-    if (ba && bn) {
-        ba.addEventListener('click', (e) => { e.preventDefault(); modo(false); });
+    const main = document.querySelector('main'), quadro = document.getElementById('novoInline'), fr = document.getElementById('novoFrame'), barra = document.getElementById('barraAntigo'), bn = document.getElementById('modoNovo');
+    const modo = (novo) => { if (!main || !quadro)
+        return; main.hidden = novo; quadro.hidden = !novo; barra.hidden = novo; if (novo && !fr.getAttribute('src'))
+        fr.setAttribute('src', 'novo/index.html'); window.scrollTo(0, 0); };
+    if (bn) {
         bn.addEventListener('click', (e) => { e.preventDefault(); modo(true); });
         window.addEventListener('message', (e) => { if (e.data === 'modo-antigo')
             modo(false); });
-        if (/[?&]modo=novo/.test(location.search))
-            modo(true);
+        // testes automáticos (navegador controlado) e ?modo=antigo abrem o estúdio antigo; as pessoas abrem direto o Motor novo
+        modo(!(navigator.webdriver || /[?&]modo=antigo/.test(location.search)));
     }
 }

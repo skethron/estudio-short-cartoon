@@ -67,7 +67,7 @@ header{position:relative}.assist{float:right;display:flex;flex-direction:column;
 #pronto{display:flex;flex-direction:column;gap:8px}#videoFinal{width:100%;max-height:70vh;background:#000;border-radius:8px}#pipeErro{margin:0}
 @media (prefers-reduced-motion:reduce){#pipeBar{transition:none}}
 </style>
-<nav class="modos" aria-label="Escolha a tela"><a id="modoAntigo" class="on" href="#" aria-current="page">Estúdio completo<small>cenário 3D, 7 guias, aprender estilo</small></a><a id="modoNovo" href="?modo=novo">Motor novo<small>roteiro, editor, legendas, canais, 28 estilos</small></a></nav>
+<nav class="modos" id="barraAntigo" aria-label="Voltar" hidden><a id="modoNovo" href="?modo=novo">← Voltar ao Motor novo (tela principal)</a></nav>
 <div id="novoInline" hidden><iframe id="novoFrame" title="Motor novo" allow="microphone; autoplay"></iframe></div>
 <main>
 <header><div class="assist"><label for="assist">Assistente</label><select id="assist"><option value="claude">Claude</option><option value="gpt">ChatGPT</option><option value="outro">Outro assistente</option></select></div><h1>Estúdio Short Cartoon</h1><p>Escreva o tema e toque em Criar vídeo. O Claude escreve a história, cria as cenas e a voz, e o vídeo vertical de 60 s sai pronto.</p><p id="carregando" class="peq" role="status">Carregando o motor 3D (three.js)...</p></header>
