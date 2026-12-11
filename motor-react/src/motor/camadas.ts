@@ -46,7 +46,7 @@ export function desenhaLegenda(c: C, cfg0: LegendaCfg | undefined, fala: string,
   const cur = e.modo === 'karaoke' || e.modo === 'destaque' ? Math.min(mostra.length - 1, Math.floor(tg * mostra.length)) : -1;
   linhas.forEach((l, li) => l.ws.forEach(({ w, x: wx, i }) => { const px0 = -l.larg / 2 + wx, py = -alt / 2 + lh * (li + .5), ativa = e.modo === 'karaoke' ? i <= cur : e.modo === 'destaque' ? i === cur : false;
     if (e.sombra) { c.shadowColor = 'rgba(0,0,0,.9)'; c.shadowBlur = e.sombra; c.shadowOffsetY = 3; }
-    if (e.brilho) { c.shadowColor = e.brilho; c.shadowBlur = 30; }
+    if (e.brilho) { c.shadowColor = e.brilho; c.shadowBlur = 16; }
     if (e.contorno) { c.strokeStyle = '#111'; c.lineWidth = e.contorno * (px / 76); c.strokeText(w, px0, py); }
     c.fillStyle = ativa && e.dest ? e.dest : e.cor; c.fillText(w, px0, py); c.shadowBlur = 0; c.shadowOffsetY = 0; }));
   c.restore();

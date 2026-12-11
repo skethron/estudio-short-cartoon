@@ -9,7 +9,7 @@ const H = { estilo: 'livre:giz', cenas: [
   { dur: 1.5, fala: 'Quem leva o que é seu deixa um rastro', mundo: 'campo', bloco: 'fecho', gente: [{ quem: 'mira', acao: 'parado', rosto: 'pensativo', lado: 0 }] }] };
 (async () => {
   await new Promise((ok) => srv.listen(0, ok)); const url = 'http://127.0.0.1:' + srv.address().port + '/index.html';
-  const NM = process.env.NM || '/tmp/claude-0/s/388681024550/scratchpad/hf/node_modules', b = await chromium.launch(), ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), er = [];
+  const NM = process.env.NM || '/tmp/claude-0/s/388681024550/scratchpad/hf/node_modules', b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), ctx = await b.newContext({ viewport: { width: 1280, height: 900 } }), p = await ctx.newPage(), er = [];
   await ctx.route('https://cdn.jsdelivr.net/npm/three@0.187.0/**', (r) => r.fulfill({ body: fs.readFileSync(NM + '/three/' + r.request().url().split('three@0.187.0/')[1]), contentType: 'text/javascript' }));   // o motor escondido carrega three e mp4-muxer da internet: o teste usa as cópias locais
   await ctx.route('https://cdn.jsdelivr.net/npm/gsap@3.15.0/**', (r) => r.fulfill({ body: fs.readFileSync(NM + '/gsap/dist/gsap.min.js'), contentType: 'text/javascript' }));
   await ctx.route('https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/**', (r) => r.fulfill({ body: fs.readFileSync(NM + '/mp4-muxer/build/mp4-muxer.js'), contentType: 'text/javascript' }));
@@ -45,8 +45,9 @@ const H = { estilo: 'livre:giz', cenas: [
   await p.getByRole('button', { name: 'Abrir' }).click(); await p.waitForSelector('.tl'); await p.getByRole('button', { name: 'Meus vídeos' }).click(); await p.getByRole('button', { name: 'Apagar' }).click(); assert((await p.locator('.cartao').count()) === 0); console.log('✓ meus vídeos: salvar, abrir e apagar');
   // config
   await p.getByRole('button', { name: 'Configurações' }).click(); await p.waitForSelector('text=Ferramentas do computador'); console.log('✓ configurações abrem');
-  // exportar em segundo plano
-  await p.getByRole('button', { name: 'Editor' }).click(); await p.getByRole('button', { name: 'Exportar vídeo' }).click(); await p.waitForSelector('.tarefa.andando, .tarefa.pronta'); await p.waitForSelector('.tarefa.pronta a[download]', { timeout: 180000 });
-  const href = await p.locator('.tarefa.pronta a[download]').getAttribute('href'); assert(href.startsWith('blob:')); console.log('✓ exportação em segundo plano termina com aviso e botão de baixar');
+  // exportar em segundo plano (sem legenda: a exportação por software, sem placa de vídeo, fica bem mais rápida)
+  await p.getByRole('button', { name: 'Editor' }).click(); await p.getByRole('tab', { name: 'Legenda' }).click(); await p.getByRole('button', { name: 'Sem legenda' }).click(); await p.getByRole('button', { name: 'Exportar vídeo' }).click();
+  await p.waitForSelector('.tarefa.andando, .tarefa.pronta'); await p.waitForSelector('.tarefa.pronta a[download]', { timeout: 120000 }).catch(async (e) => { throw new Error('exportação não terminou: ' + (await p.locator('.tarefa').allInnerTexts()).join(' // ')); });
+  const href = await p.evaluate(() => document.querySelector('.tarefa.pronta a[download]')?.getAttribute('href') ?? 'NAO ACHOU: ' + [...document.querySelectorAll('.tarefa')].map((x) => x.className + '|' + x.textContent.slice(0, 60)).join(' // ')); assert(href.startsWith('blob:'), href); console.log('✓ exportação em segundo plano termina com aviso e botão de baixar');
   assert(!er.length, 'erros de script: ' + er.join(' | ')); await p.screenshot({ path: '/tmp/editor-teste.png' }); await b.close(); srv.close();
 })().catch((e) => { console.error(e); process.exit(1); });
