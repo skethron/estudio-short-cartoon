@@ -7,6 +7,7 @@ import { CARTELAS, carregaFontes } from '../motor/cartelas';
 import { narra, trilha, wav, type Som } from '../motor/audio';
 import { criaRoteiro } from '../motor/roteiro';
 import { OBJETOS, criaObjetoIA, type Objeto } from '../motor/objetos';
+import { FICHAS, criaEstiloIA, type Ficha } from '../motor/livre';
 import { MODELOS, PADRAO, criaAtorIA, descLook, type Ator, type Look } from '../motor/elenco';
 import { PROVS, chaves, guardaChave, folhaZelva, geraCena, temImagem, type Prov } from '../motor/imagem';
 
@@ -26,8 +27,14 @@ const campo = (rot: string, ops: readonly string[], nomes: Record<string, string
 const Mini = ({ id }: { id: string }) => { const p = posMini(id); const k = TODOS.findIndex((x) => x.id === id), col = k % COLS, lin = Math.floor(k / COLS);
   return <span className="mini" style={p ? { backgroundImage: 'url(miniaturas.jpg)', backgroundSize: `${COLS * 100}% ${ROWS * 100}%`, backgroundPosition: `${col / (COLS - 1) * 100}% ${lin / (ROWS - 1) * 100}%` } : undefined} />; };
 
+function MiniLivre({ h, f }: { h: H; f: Ficha }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { const c = Object.assign(document.createElement('canvas'), { width: W, height: HH }), cena = { dur: 3, fala: '', mundo: 'campo' as const, gente: [{ quem: 'mira' as const, acao: 'acenar' as const, rosto: 'riso' as const, lado: -1 as const }, { quem: 'theo' as const, acao: 'sentar' as const, rosto: 'contente' as const, lado: 1 as const }] };
+    quadroHistoria(c.getContext('2d')!, { estilo: 'livre:' + f.id, estilos: [f], cenas: [cena] }, 24); ref.current?.getContext('2d')!.drawImage(c, 0, 0, 90, 160); }, [f]);
+  return <canvas ref={ref} width={90} height={160} className="mini" style={{ width: '100%', height: 'auto' }} />;
+}
 export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
-  const [ok, setOk] = useState(false), [descAtor, setDescAtor] = useState(''), [descObj, setDescObj] = useState('');
+  const [ok, setOk] = useState(false), [descAtor, setDescAtor] = useState(''), [descObj, setDescObj] = useState(''), [descEst, setDescEst] = useState('');
   const [tema, setTema] = useState(''), [voz, setVoz] = useState<Som | null>(null), [quemFala, setQuemFala] = useState('antonio'), [som, setSom] = useState<Som | null>(null), [musica, setMusica] = useState(true), [efeitos, setEfeitos] = useState(true), [ocupado, setOcupado] = useState(''), audio = useRef<HTMLAudioElement | null>(null);
   const [provImg, setProvImg] = useState<Prov>('gemini'), [chaveImg, setChaveImg] = useState(''), [, forca] = useState(0);
   const [f, setF] = useState(0), [toca, setToca] = useState(false), [msg, setMsg] = useState(''), [video, setVideo] = useState(''), ref = useRef<HTMLCanvasElement>(null), cancela = useRef(false);
@@ -43,17 +50,19 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
   const geraImagens = async (soFaltam: boolean) => { const ch = chaveImg.trim() || chaves()[provImg] || ''; if (!ch) { setOcupado('Cole a chave de ' + PROVS.find((x) => x.id === provImg)!.nome + ' (ou conecte a IA no estúdio).'); return; } if (chaveImg.trim()) guardaChave(provImg, chaveImg);
     try { const folha = await folhaZelva().catch(() => null); let k = 0; for (const c of h.cenas) { k++; if (c.cartela) continue; const ci = paraImg(h, c); if (soFaltam && temImagem(ci)) continue; setOcupado(`Gerando a imagem da cena ${k} de ${h.cenas.length}…`); await geraCena(provImg, ch, ci, folha); forca((x) => x + 1); }
       setOcupado('Imagens prontas. Toque em Tocar ou Baixar o vídeo.'); setF((x) => x + 1); } catch (e) { setOcupado(String(e)); } };
-  const roteiro = async () => { if (!tema.trim()) { setOcupado('Escreva o tema do Short primeiro.'); return; } try { const r = await criaRoteiro(tema, h.estilo, setOcupado, h.elenco, h.objetos); setH({ ...r.h, elenco: h.elenco, objetos: h.objetos }); setVoz(null); setF(0); setOcupado(r.avisos.length ? 'Ajustes: ' + r.avisos.join('; ') : 'Roteiro pronto' + (r.titulo ? ': ' + r.titulo : '.') + ' Confira as cenas no passo 4.'); } catch (e) { setOcupado(String(e) + ' (sem IA conectada? Monte as cenas à mão no passo 4.)'); } };
+  const roteiro = async () => { if (!tema.trim()) { setOcupado('Escreva o tema do Short primeiro.'); return; } try { const r = await criaRoteiro(tema, h.estilo, setOcupado, h.elenco, h.objetos); setH({ ...r.h, elenco: h.elenco, objetos: h.objetos, estilos: h.estilos }); setVoz(null); setF(0); setOcupado(r.avisos.length ? 'Ajustes: ' + r.avisos.join('; ') : 'Roteiro pronto' + (r.titulo ? ': ' + r.titulo : '.') + ' Confira as cenas no passo 4.'); } catch (e) { setOcupado(String(e) + ' (sem IA conectada? Monte as cenas à mão no passo 4.)'); } };
   const narrar = async () => { try { const r = await narra(h, quemFala, setOcupado); setH(r.h); setVoz(r.voz); await fazTrilha(r.h, r.voz); setOcupado('Narração pronta: cada cena dura o tempo da sua fala.'); } catch (e) { setOcupado('Não consegui narrar: ' + e); } };
   const muda = (i: number, c: Partial<Cena>) => setH({ ...h, cenas: h.cenas.map((x, k) => k === i ? { ...x, ...c } : x) });
   const mudaP = (i: number, k: number, c: Record<string, unknown>) => muda(i, { gente: h.cenas[i].gente.map((x, j) => j === k ? { ...x, ...c } as any : x) });
   const baixa = async () => { cancela.current = false; setVideo(''); try { let s2 = som; if (!s2 && (voz || musica || efeitos)) { setMsg('Montando a trilha…'); s2 = await trilha(h, voz, musica, efeitos); setSom(s2); } const b = await exporta(h, (k, m) => setMsg(`${Math.round(k * 100)}% · ${m}`), () => cancela.current, s2); setVideo(URL.createObjectURL(b)); setMsg('Vídeo pronto. Baixe abaixo.'); } catch (e) { setMsg(String(e)); } };
   if (!ok) return <p>Carregando o pintor e as fontes…</p>;
-  const atual = TODOS.find((x) => x.id === h.estilo), elenco = h.elenco ?? [];
+  const atual = TODOS.find((x) => x.id === h.estilo) ?? (h.estilo.startsWith('livre:') ? (() => { const f = [...FICHAS, ...(h.estilos ?? [])].find((x) => 'livre:' + x.id === h.estilo); return f ? { id: h.estilo, nome: f.nome, nota: f.nota } : undefined; })() : undefined), elenco = h.elenco ?? [];
   const setElenco = (l: Ator[]) => setH({ ...h, elenco: l });
   const novoAtor = (a: Omit<Ator, 'id'>) => setElenco([...elenco, { ...a, id: 'p' + Date.now().toString(36) }]);
   const criados = h.objetos ?? [], todosObj = [...OBJETOS, ...criados];
   const criaObj = async () => { if (!descObj.trim()) { setOcupado('Descreva o objeto (ex.: uma padaria de esquina, um farol).'); return; } try { setOcupado('A IA está desenhando o objeto…'); const o = await criaObjetoIA(descObj); setH({ ...h, objetos: [...criados, { ...o, id: 'o' + Date.now().toString(36) }] }); setDescObj(''); setOcupado('Objeto criado. Escolha-o em “Objetos” nas cenas.'); } catch (e) { setOcupado(String(e)); } };
+  const meusEstilos = h.estilos ?? [], livres = [...FICHAS, ...meusEstilos];
+  const criaEst = async () => { if (!descEst.trim()) { setOcupado('Descreva o estilo (ex.: gravura de cordel em xilo vermelha, stop-motion de massinha).'); return; } try { setOcupado('A IA está inventando o estilo…'); const f = await criaEstiloIA(descEst), id = 'e' + Date.now().toString(36); setH({ ...h, estilos: [...meusEstilos, { ...f, id }], estilo: 'livre:' + id }); setDescEst(''); setOcupado('Estilo criado e escolhido: veja o resultado ao lado.'); } catch (e) { setOcupado(String(e)); } };
   const mudaObjs = (i: number, l: { ref: string; lado: -1 | 1 }[]) => muda(i, { objetos: l.length ? l : undefined });
   const mudaAtor = (id: string, c: Partial<Ator>) => setElenco(elenco.map((a) => a.id === id ? { ...a, ...c } : a));
   const criaIA = async () => { if (!descAtor.trim()) { setOcupado('Descreva o personagem (ex.: vovó de cabelo branco e vestido roxo).'); return; } try { setOcupado('A IA está criando o personagem…'); novoAtor(await criaAtorIA(descAtor)); setOcupado('Personagem criado. Escolha-o em “Quem” nas cenas.'); } catch (e) { setOcupado(String(e)); } };
@@ -67,6 +76,10 @@ export function Historia({ h, setH }: { h: H; setH: (h: H) => void }) {
       <div className="passo"><h2><i>2</i> Escolha o estilo do desenho</h2>
         <p className="dica">Cada estilo desenha a cena inteira do seu jeito: traço, forma, cor e movimento. Clique para trocar; o vídeo ao lado muda na hora.</p>
         {GRUPOS.map((g) => <div key={g.titulo}><div className="estgrp">{g.titulo}</div><div className="estgrade">{g.itens.map((x) => <button key={x.id} className={'est' + (h.estilo === x.id ? ' on' : '')} onClick={() => setH({ ...h, estilo: x.id })} aria-pressed={h.estilo === x.id} title={x.nota}><Mini id={x.id} /><small>{x.nome}</small></button>)}</div></div>)}
+        <div className="estgrp">Estilos livres (descritos por ficha; a IA cria novos)</div>
+        <div className="estgrade">{livres.map((f) => <button key={f.id} className={'est' + (h.estilo === 'livre:' + f.id ? ' on' : '')} onClick={() => setH({ ...h, estilo: 'livre:' + f.id })} aria-pressed={h.estilo === 'livre:' + f.id} title={f.nota}><MiniLivre h={h} f={f} /><small>{f.nome}</small></button>)}</div>
+        <div className="linha" style={{ marginTop: 10 }}><input value={descEst} onChange={(e) => setDescEst(e.target.value)} placeholder="Descreva um estilo novo: ex. gravura de cordel vermelha" style={{ flex: 1, minWidth: 200 }} aria-label="Descrição do estilo" /><button className="pri" onClick={criaEst}>Criar estilo com IA</button>
+          {meusEstilos.length > 0 && <button onClick={() => setH({ ...h, estilos: [], estilo: h.estilo.startsWith('livre:') && meusEstilos.some((x) => 'livre:' + x.id === h.estilo) ? 'livre:giz' : h.estilo })}>Apagar meus estilos</button>}</div>
         {atual && <p className="estinfo"><b>{atual.nome}.</b> {atual.nota}</p>}
         {h.estilo === 'zelva' && <fieldset style={{ margin: '10px 0 0', borderRadius: 8 }}><legend>Zelva: gerar as ilustrações</legend>
           <p className="dica">Cada cena vira uma ilustração gerada com a folha de estilo do Zelva como referência e depois é animada. Precisa de uma chave de Gemini ou ChatGPT com geração de imagem (cobra por imagem). Google Flow: use o Claude no PC com o MCP do Flow.</p>

@@ -15,6 +15,7 @@ import { criaEnv } from './env';
 import { pinta, W, H, type Mundo, type Figura } from './pintura';
 import { quadroMao } from './maos';
 import { quadroBoneco } from './bonecos';
+import { quadroLivre, FICHAS, type Ficha } from './livre';
 import { desenhaCartela } from './cartelas';
 import { imagemDe } from './imagem';
 import { desenhaObjetosDaCena, type Objeto, type ObjetoNaCena } from './objetos';
@@ -27,7 +28,7 @@ export const move = (a: Acao) => a === 'andar' || a === 'correr';
 export type Rosto = 'neutro' | 'contente' | 'riso' | 'surpresa' | 'triste' | 'bravo' | 'pensativo';
 export type Pessoa = { quem: 'mira' | 'theo'; acao: Acao; rosto: Rosto; lado: -1 | 0 | 1; ator?: string; look?: Look };   // ator: id do personagem novo em Historia.elenco
 export type Cena = { dur: number; fala: string; mundo: Mundo; gente: Pessoa[]; cartela?: string; sub?: string; objetos?: ObjetoNaCena[] };   // cartela: id de CARTELAS (a fala vira o título)
-export type Historia = { estilo: string; cenas: Cena[]; elenco?: Ator[]; objetos?: Objeto[] };
+export type Historia = { estilo: string; cenas: Cena[]; elenco?: Ator[]; objetos?: Objeto[]; estilos?: Ficha[] };
 export const ACOES: Acao[] = ['parado', 'andar', 'correr', 'acenar', 'sentar', 'agachar', 'alcancar', 'pular', 'apontar', 'dancar'];
 export const ROSTOS: Rosto[] = ['neutro', 'contente', 'riso', 'surpresa', 'triste', 'bravo', 'pensativo'];
 const EXPR: Record<Rosto, Record<string, number>> = { neutro: {}, contente: EXPRESSIONS.happy, riso: EXPRESSIONS.laughing, surpresa: EXPRESSIONS.surprised, triste: EXPRESSIONS.worried, bravo: EXPRESSIONS.determined, pensativo: EXPRESSIONS.curious };
@@ -95,6 +96,8 @@ export function quadroHistoria(ctx: CanvasRenderingContext2D, h: Historia, f: nu
   const { i, lf, n } = cenaEm(h, f), c0 = h.cenas[i], c: Cena = { ...c0, gente: c0.gente.map((p) => p.ator ? { ...p, look: lookDe(h.elenco, p.ator) } : p) }, passo = Math.floor(lf / 2) * 2, varios = c.gente.length > 1;
   if (h.estilo === 'zelva') { quadroZelva(ctx, h, c, lf, n); legenda(ctx, c.fala, lf, n); return; }
   if (c.cartela && desenhaCartela(ctx, c.cartela, lf / FPS, c.fala, c.sub || '')) return;   // cartela do mg-styles: ela mesma desenha o título
+  if (h.estilo.startsWith('livre:')) { const f = [...FICHAS, ...(h.estilos ?? [])].find((x) => 'livre:' + x.id === h.estilo) ?? FICHAS[0], t = TELA(), g = t.getContext('2d')!, k = JSON.stringify([h.estilo, f, c, i, passo]); if (k !== ultimoMao) { quadroLivre(g, f, c, c.mundo, passo, n); ultimoMao = k; }
+    const z = 1 + .05 * (lf / n); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(t, W * (1 - z) / 2, H * (1 - z) / 2, W * z, H * z); ctx.restore(); desenhaObjetosDaCena(ctx, h.estilo, c.objetos, h.objetos, c.gente.length > 1 || c.gente.some((g) => move(g.acao))); legenda(ctx, c.fala, lf, n); return; }
   if (h.estilo.startsWith('boneco:')) { const t = TELA(), g = t.getContext('2d')!, k = JSON.stringify([h.estilo, c, i, passo]); if (k !== ultimoMao) { quadroBoneco(g, h.estilo.slice(7), c, c.mundo, passo, n); ultimoMao = k; }
     const z = 1 + .05 * (lf / n); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(t, W * (1 - z) / 2, H * (1 - z) / 2, W * z, H * z); ctx.restore(); desenhaObjetosDaCena(ctx, h.estilo, c.objetos, h.objetos, c.gente.length > 1 || c.gente.some((g) => move(g.acao))); legenda(ctx, c.fala, lf, n); return; }
   if (h.estilo.startsWith('mao:')) { const t = TELA(), g = t.getContext('2d')!; const k = JSON.stringify([h.estilo, c, i, passo]); if (k !== ultimoMao) { quadroMao(g, h.estilo.slice(4), c, c.mundo, passo, n, passo); ultimoMao = k; }

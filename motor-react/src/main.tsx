@@ -11,5 +11,6 @@ import { narra, trilha } from './motor/audio';
 import { criaRoteiro, lerRoteiro } from './motor/roteiro';
 import { OBJETOS, criaObjetoIA } from './motor/objetos';
 import { criaAtorIA } from './motor/elenco';
-(window as any).__MOTOR = { OBJETOS, criaObjetoIA, criaAtorIA, carregaPintor, pinta, TECNICAS, quadroHistoria, quadros, exporta, geraCena, MAOS, BONECOS, CARTELAS, desenhaCartela, carregaFontes, narra, trilha, criaRoteiro, lerRoteiro };   // para os testes
+import { criaEstiloIA, FICHAS } from './motor/livre';
+(window as any).__MOTOR = { criaEstiloIA, FICHAS, OBJETOS, criaObjetoIA, criaAtorIA, carregaPintor, pinta, TECNICAS, quadroHistoria, quadros, exporta, geraCena, MAOS, BONECOS, CARTELAS, desenhaCartela, carregaFontes, narra, trilha, criaRoteiro, lerRoteiro };   // para os testes
 createRoot(document.getElementById('raiz')!).render(<App />);

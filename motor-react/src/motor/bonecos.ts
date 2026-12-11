@@ -17,9 +17,9 @@ export const BONECOS = [
 ];
 const R = (i: number, k = 0) => { const v = Math.sin(i * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
 type P2 = [number, number];
-type Fig = { look?: { roupa: string }; j: Record<string, P2>; head: number; quem: 'mira' | 'theo'; falando: boolean; acao: string; sentado: boolean };
+type Fig = { look?: import('./elenco').Look; j: Record<string, P2>; head: number; quem: 'mira' | 'theo'; falando: boolean; acao: string; sentado: boolean };
 
-function figuras(c: Cena, lf: number, n: number): Fig[] {
+export function figuras(c: Cena, lf: number, n: number): Fig[] {
   const lens = 4130, cy = 1207;
   return c.gente.map((p) => { const { pose, anda } = poseDe(p, lf, n, true), x0 = move(p.acao) ? anda : 0, cx = move(p.acao) ? (p.lado > 0 ? W - 220 : 220) + anda * 210 : W / 2 + p.lado * (c.gente.length > 1 ? 250 : 0);
     const cam = camera([x0, 0.95, 5.4], [x0, 0.88, 0], lens, Math.max(170, Math.min(W - 170, cx)), cy), rig = rigFor(p.quem === 'mira' ? MIRA_SPEC : THEO_SPEC, pose), j: Record<string, P2> = {};
@@ -32,11 +32,11 @@ const arco = (a: P2, b: P2, dobra: number): P2 => { const dx = b[0] - a[0], dy =
 
 // peças copiadas do huashu (MIT): cápsula de membro, elipse/círculo como Path2D, olho de torta, mangueira (contorno + miolo), luva de 4 dedos
 const TAU = Math.PI * 2;
-const limb = (A: P2, B: P2, wA: number, wB: number) => { const p = new Path2D(), a = Math.atan2(B[1] - A[1], B[0] - A[0]), n = a + Math.PI / 2;
+export const limb = (A: P2, B: P2, wA: number, wB: number) => { const p = new Path2D(), a = Math.atan2(B[1] - A[1], B[0] - A[0]), n = a + Math.PI / 2;
   p.moveTo(A[0] + Math.cos(n) * wA / 2, A[1] + Math.sin(n) * wA / 2); p.lineTo(B[0] + Math.cos(n) * wB / 2, B[1] + Math.sin(n) * wB / 2); p.arc(B[0], B[1], wB / 2, n, n - Math.PI, true);
   p.lineTo(A[0] - Math.cos(n) * wA / 2, A[1] - Math.sin(n) * wA / 2); p.arc(A[0], A[1], wA / 2, n - Math.PI, n - TAU, true); p.closePath(); return p; };
-const ell = (x: number, y: number, rx: number, ry: number, a = 0) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, a, 0, TAU); return p; };
-const circ = (x: number, y: number, r: number) => { const p = new Path2D(); p.arc(x, y, r, 0, TAU); return p; };
+export const ell = (x: number, y: number, rx: number, ry: number, a = 0) => { const p = new Path2D(); p.ellipse(x, y, rx, ry, a, 0, TAU); return p; };
+export const circ = (x: number, y: number, r: number) => { const p = new Path2D(); p.arc(x, y, r, 0, TAU); return p; };
 const suave = (pts: P2[], fechado = true, k = .5) => { const n = pts.length, p = new Path2D(), g = (i: number) => fechado ? pts[(i + n) % n] : pts[Math.max(0, Math.min(n - 1, i))]; p.moveTo(pts[0][0], pts[0][1]);
   for (let i = 0; i < (fechado ? n : n - 1); i++) { const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2); p.bezierCurveTo(p1[0] + (p2[0] - p0[0]) * k / 3 * 2 * .5 * 1, p1[1] + (p2[1] - p0[1]) * k / 3 * 2 * .5, p2[0] - (p3[0] - p1[0]) * k / 3 * 2 * .5, p2[1] - (p3[1] - p1[1]) * k / 3 * 2 * .5, p2[0], p2[1]); } if (fechado) p.closePath(); return p; };
 
