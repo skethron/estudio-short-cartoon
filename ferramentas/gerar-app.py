@@ -17,7 +17,7 @@ for nome in ['index.html', 'ui.js', 'biblioteca.js']:
     if nome == 'index.html':
         a = '<meta name="claude:viewport-fit-sides" content="cover">'
         assert a in s, 'cabeçalho do index.html mudou'
-        s = s.replace(a, a + '\n<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#b8531a"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="mobile-web-app-capable" content="yes">', 1)
+        s = s.replace(a, a + '\n<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e131a"><link rel="icon" href="icone-192.png"><link rel="apple-touch-icon" href="icone-192.png"><meta name="mobile-web-app-capable" content="yes">', 1)
         a = '<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.js"></script>'
         assert a in s, 'script do mp4-muxer mudou'
         s = s.replace(a, '<script src="ia.js"></script>\n<script src="ponte-cliente.js"></script>\n' + a, 1)

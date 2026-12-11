@@ -68,6 +68,7 @@ export function App() {
   const TELAS: [typeof tela, string][] = [['criar', 'Criar história'], ['editor', 'Editor'], ['canais', 'Canais'], ['biblioteca', 'Meus vídeos'], ['galeria', 'Galeria de estilos'], ['config', 'Configurações']];
   return (
     <main>
+      <p style={{ margin: '0 0 4px' }}><a href="../index.html" onClick={(e) => { if (window.parent !== window) { e.preventDefault(); window.parent.postMessage('modo-antigo', '*'); } }}>← Estúdio completo (motor antigo, 7 guias, aprender estilo)</a></p>
       <h1>Estúdio Short Cartoon · Motor novo</h1>
       <p className="sub">Crie um Short em pé (1080×1920): roteiro, estilo, cenas, voz, edição e exportação. Cada estilo desenha a cena inteira do seu jeito.</p>
       {tarefas.length > 0 && <div className="tarefas" aria-label="Tarefas em andamento">{tarefas.slice(0, 4).map((t) => <div key={t.id} className={'tarefa ' + t.estado} role="status"><b>{t.nome}</b>

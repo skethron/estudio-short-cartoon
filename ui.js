@@ -1116,11 +1116,21 @@ function cartaoEstilo(e, at) {
 }
 // estilos do motor novo (React, pasta novo/): cada um tem 4 miniaturas e um botão que abre o motor novo já com o estilo escolhido
 let NOVOS = null;
-function mostraNovos(D) {
-    D.innerHTML = '<p class="peq">Carregando os estilos do motor novo…</p>';
+function mostraNovos(D, anexa = false) {
+    if (!anexa)
+        D.innerHTML = '<p class="peq">Carregando os estilos do motor novo…</p>';
     const pinta = (j) => {
-        D.innerHTML = j.grupos.map((g) => `<div class="nvgrp">${esc(g.grupo)}</div>` + g.itens.map((it) => `<div class="estcard"><h4>${esc(it.nome)}</h4><p class="peq">${esc(it.nota || '')}</p><div class="nvgrid">${(it.imgs || []).map((u) => `<img src="${esc(u)}" loading="lazy" alt="4 exemplos de ${esc(it.nome)}">`).join('')}</div><a class="nvuse" href="novo/index.html?${it.estilo.startsWith('cartela:') ? 'cartela=' + encodeURIComponent(it.estilo.slice(8)) : 'estilo=' + encodeURIComponent(it.estilo)}" target="_blank" rel="noopener">${it.estilo.startsWith('cartela:') ? 'Usar como cartela' : 'Usar este estilo'} no motor novo</a></div>`).join('')).join('')
-            + `<div class="nvgrp">Ilustração por IA de imagem</div><div class="estcard"><h4>Zelva</h4><p class="peq">Cada cena vira uma ilustração a traço de nanquim, cor chapada e luz dourada, gerada por Gemini ou ChatGPT com a folha de estilo do Zelva como referência, e depois animada. Precisa de chave com geração de imagem.</p><div class="nvgrid"><img src="novo/zelva/folha.jpg" alt="Folha de estilo do Zelva" style="grid-column:span 4"></div><a class="nvuse" href="novo/index.html?estilo=zelva" target="_blank" rel="noopener">Usar este estilo no motor novo</a></div>`;
+        const html = j.grupos.map((g) => `<div class="nvgrp">${esc(g.grupo)}</div>` + g.itens.map((it) => `<div class="nvcard"><h4>${esc(it.nome)}</h4><p class="peq">${esc(it.nota || '')}</p><div class="nvgrid">${(it.imgs || []).map((u) => `<img src="${esc(u)}" loading="lazy" alt="4 exemplos de ${esc(it.nome)}">`).join('')}</div><a class="nvuse" href="novo/index.html?${it.estilo.startsWith('cartela:') ? 'cartela=' + encodeURIComponent(it.estilo.slice(8)) : 'estilo=' + encodeURIComponent(it.estilo)}" target="_blank" rel="noopener">${it.estilo.startsWith('cartela:') ? 'Usar como cartela' : 'Usar este estilo'} no motor novo</a></div>`).join('')).join('')
+            + `<div class="nvgrp">Ilustração por IA de imagem</div><div class="nvcard"><h4>Zelva</h4><p class="peq">Cada cena vira uma ilustração a traço de nanquim, cor chapada e luz dourada, gerada por Gemini ou ChatGPT com a folha de estilo do Zelva como referência, e depois animada. Precisa de chave com geração de imagem.</p><div class="nvgrid"><img src="novo/zelva/folha.jpg" alt="Folha de estilo do Zelva" style="grid-column:span 4"></div><a class="nvuse" href="novo/index.html?estilo=zelva" target="_blank" rel="noopener">Usar este estilo no motor novo</a></div>`;
+        if (anexa) {
+            if (abaEstilo !== 'todos')
+                return;
+            D.querySelectorAll('.nvcard,.nvgrp').forEach((x) => x.remove());
+        }
+        if (anexa)
+            D.insertAdjacentHTML('beforeend', '<div class="nvgrp" style="font-size:16px">Estilos do Motor novo (abrem o editor novo)</div>' + html);
+        else
+            D.innerHTML = html;
     };
     if (NOVOS)
         return pinta(NOVOS);
@@ -1141,7 +1151,9 @@ function mostraEstilos() {
     if (!L.length)
         D.innerHTML = '<p class="peq">Nenhum estilo aqui ainda. Toque em "Aprender um estilo novo".</p>';
     L.forEach((e) => D.appendChild(cartaoEstilo(e, at)));
-}
+    if (abaEstilo === 'todos')
+        mostraNovos(D, true);
+} // "Todos" mostra os antigos e os novos na mesma lista
 $('#estAbas').addEventListener('click', (ev) => { const b = ev.target.closest('button[data-aba]'); if (!b)
     return; abaEstilo = b.dataset.aba; mostraEstilos(); });
 $('#estilos').addEventListener('click', (ev) => {
@@ -2655,4 +2667,19 @@ Responda SOMENTE com JSON: {"fiel":true,"motivo":"","sem_solucao":[{"cena":5,"pr
     const ajusta = () => { const k = $('#vozModelo').value.startsWith('kokoro') || $('#vozModelo').value === 'antonio'; $('#rotTom').hidden = k; $('#rotEmo').hidden = k; };
     $('#vozModelo').addEventListener('change', ajusta);
     ajusta();
+}
+// ===== UM SÓ LUGAR: o Estúdio completo (motor antigo) e o Motor novo na mesma página =====
+{
+    const main = document.querySelector('main'), quadro = document.getElementById('novoInline'), fr = document.getElementById('novoFrame'), ba = document.getElementById('modoAntigo'), bn = document.getElementById('modoNovo');
+    const modo = (n) => { if (!main || !quadro)
+        return; main.hidden = n; quadro.hidden = !n; ba.classList.toggle('on', !n); bn.classList.toggle('on', n); ba.setAttribute('aria-current', n ? 'false' : 'page'); bn.setAttribute('aria-current', n ? 'page' : 'false'); if (n && !fr.getAttribute('src'))
+        fr.setAttribute('src', 'novo/index.html' + (location.search.includes('modo=novo') ? location.search.replace('modo=novo', '').replace(/^\?&?/, '?').replace(/\?$/, '') : '')); window.scrollTo(0, 0); };
+    if (ba && bn) {
+        ba.addEventListener('click', (e) => { e.preventDefault(); modo(false); });
+        bn.addEventListener('click', (e) => { e.preventDefault(); modo(true); });
+        window.addEventListener('message', (e) => { if (e.data === 'modo-antigo')
+            modo(false); });
+        if (/[?&]modo=novo/.test(location.search))
+            modo(true);
+    }
 }
